@@ -68,6 +68,16 @@ function bdRow(value, asOf) {
 // values always win. A prev section missing its as_of stamp is treated as
 // fresh-enough (rather than infinitely stale) — dropping every field because
 // a stamp is absent is worse than carrying values one extra cycle.
+//
+// BUGFIX (2026-11-29, found while verifying issue #15's fix): the old
+// emptiness test `cur == null || (typeof cur === 'object' && cur.value == null)`
+// treated EVERY plain-object field as empty (long_short/funding have no
+// .value), so the previous snapshot's values overwrote the fresh fetch's on
+// every run — a 6-day-old HL proxy (as_of 2026-11-23) was being served as
+// current while the run logs showed fresh data. Per-field staleness is now
+// judged by the FIELD's own as_of (not the section's, which is rewritten
+// every run): a plain object carries its own as_of stamp, and without one it
+// is only carried while the section itself is within maxAgeHours.
 function mergePrevious(section, prevSection, maxAgeHours) {
   if (!prevSection || typeof prevSection !== 'object') return section;
   const out = { ...section };
@@ -75,15 +85,32 @@ function mergePrevious(section, prevSection, maxAgeHours) {
   const prevAgeMs = prevAt ? Date.now() - new Date(prevAt).getTime() : 0; // unstamped → assume fresh
   const prevFresh = prevAgeMs <= maxAgeHours * 3600 * 1000;
   for (const [k, v] of Object.entries(prevSection)) {
+    if (v == null) continue;
     const cur = out[k];
-    const curEmpty = cur == null || (typeof cur === 'object' && cur.value == null);
-    if (curEmpty && v != null) {
-      if (!prevFresh && k !== 'history' && !Array.isArray(v)) continue; // too stale to carry
-      out[k] = v;
+    // Empty means: null/undefined, an empty array, or a parseNum-style
+    // sentinel {value: null, asOf}. A plain object WITHOUT a `value` key
+    // (funding/long_short section shapes) is DATA, not emptiness.
+    const curEmpty = cur == null
+      || (Array.isArray(cur) && cur.length === 0)
+      || (typeof cur === 'object' && !Array.isArray(cur) && Object.hasOwn(cur, 'value') && cur.value == null);
+    if (!curEmpty) continue;  // fresh value exists — it always wins
+    if (k === 'history' || Array.isArray(v)) {
+      out[k] = v;             // series data carries as far as it can
+      continue;
     }
+    // Scalar/plain-object: carry only if the FIELD's own stamp is fresh
+    const fieldAt = (typeof v === 'object' && v.as_of) ? v.as_of : null;
+    const fieldFresh = fieldAt
+      ? (Date.now() - new Date(fieldAt).getTime()) <= maxAgeHours * 3600 * 1000
+      : prevFresh;
+    if (fieldFresh) out[k] = v;
   }
   return out;
 }
+
+// Exported for unit tests (scripts/board/mergePrevious.test.mjs). Not used
+// by any runtime caller outside this module.
+export { mergePrevious };
 
 // SMA over the last n points of a numeric array. Returns null when the
 // window is incomplete (never a partial-window average — a partial 350W
