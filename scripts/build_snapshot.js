@@ -654,10 +654,21 @@ async function fetchBinanceOI() {
         .map(s => ({ base: s.baseAsset, symbol: s.symbol }));
 
       const premiumIndex = await fetchJson('https://fapi.binance.com/fapi/v1/premiumIndex');
+      // fundingInfo lists only symbols whose interval differs from the 8h
+      // default (4h/1h), with fundingIntervalHours per entry — used to
+      // normalize funding to per-8h (issue #15). Failure is non-fatal.
+      let intervalHrs = new Map();
+      try {
+        const fundingInfo = await fetchJson('https://fapi.binance.com/fapi/v1/fundingInfo');
+        if (Array.isArray(fundingInfo)) {
+          for (const fi of fundingInfo) intervalHrs.set(fi.symbol, parseFloat(fi.fundingIntervalHours) || 8);
+        }
+      } catch {}
       const fundingMap = new Map();
       for (const p of premiumIndex) {
+        const ih = intervalHrs.get(p.symbol) ?? 8;
         fundingMap.set(p.symbol, {
-          fundingRate: parseFloat(p.lastFundingRate || '0'),
+          fundingRate: parseFloat(p.lastFundingRate || '0') * (8 / ih),  // per-8h (issue #15)
           markPrice: parseFloat(p.markPrice || '0'),
         });
       }

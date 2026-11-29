@@ -28,6 +28,7 @@
 
 import { computeMetrics } from './boardEngine';
 import { fetchAllTickers as fetchHyperliquidTickers } from '../scanner/sources/hyperliquid';
+import { annualizeFunding8h } from './funding';
 import { fetchCandles as resolveCandles } from '../scanner/sourceResolver';
 import {
   fetchAllSwapTickers as fetchOkxSwapTickers,
@@ -238,7 +239,7 @@ export async function fetchWatchlistCryptoData(symbols, snapshotData, opts = {})
             : null,
           volRatio: m.volRatio,
           adrUsedPct: m.adrUsedPct,
-          oiRatio, fundingAnn: funding != null ? funding * 3 * 365 * 100 : null,
+          oiRatio, fundingAnn: annualizeFunding8h(funding),  // HL rate is per-8h (issue #15)
           dataSource: hit.source,
           live: true,
         });

@@ -2,6 +2,7 @@ import { calcEMA, calcVWAP, calcRSI } from './calculations';
 import { fetchCandles, fetch24hChange, preloadExchange, fetchTop500, CANDLES_PER_DAY } from './exchanges';
 import { fetchAllTickers as fetchHyperliquidTickers } from './sources/hyperliquid';
 import { fetchWithTimeout } from './fetchWithTimeout';
+import { toPer8h } from '../board/funding';
 
 // ── CoinGecko Market Data Cache ─────────────────────────────────────────────────
 let _cgMarketCache = null;
@@ -105,6 +106,8 @@ async function fetchHyperliquidOI() {
         map.set(symbol, {
           oiUsd: t.openInterestUsd ?? 0,
           oiCoin: t.openInterest ?? 0,
+          // t.fundingRate is already PER 8H (normalized in sources/hyperliquid.js — issue #15:
+          // HL pays hourly, so the raw ctx.funding is ×8 there)
           funding: t.fundingRate ?? null,
         });
       }
@@ -143,17 +146,33 @@ async function fetchOKXOI() {
 async function fetchBybitOI() {
   const map = new Map();
   try {
-    const res = await fetchWithTimeout('https://api.bybit.com/v5/market/tickers?category=linear');
+    // instruments-info carries the per-symbol funding interval in MINUTES
+    // (480=8h, 240=4h, 60=1h) — needed to normalize funding to per-8h (issue #15)
+    const [res, instrRes] = await Promise.all([
+      fetchWithTimeout('https://api.bybit.com/v5/market/tickers?category=linear'),
+      fetchWithTimeout('https://api.bybit.com/v5/market/instruments-info?category=linear&limit=1000'),
+    ]);
     if (res.ok) {
       const d = await res.json();
       if (d?.retCode === 0) {
+        const intervalHrs = new Map();
+        if (instrRes?.ok) {
+          const instr = await instrRes.json();
+          if (instr?.result?.list) {
+            for (const i of instr.result.list) {
+              const mins = parseInt(i.fundingInterval || '0');
+              if (mins > 0) intervalHrs.set(i.symbol, mins / 60);
+            }
+          }
+        }
         for (const item of (d?.result?.list || [])) {
           const sym = item.symbol || '';
           if (!sym.endsWith('USDT')) continue;
           const symbol = sym.replace('USDT', '');
           const oiUsd = parseFloat(item.openInterestValue || '0');
           const oiCoin = parseFloat(item.openInterest || '0');
-          const funding = parseFloat(item.fundingRate || '0');
+          const ih = intervalHrs.get(sym) ?? 8;
+          const funding = toPer8h(parseFloat(item.fundingRate || '0'), ih);
           if (oiUsd > 0) map.set(symbol, { oiUsd, oiCoin, funding });
         }
         console.info(`[scanEngine] Bybit OI: ${map.size} assets`);
@@ -168,10 +187,22 @@ async function fetchBybitOI() {
 async function fetchBitgetOI() {
   const map = new Map();
   try {
-    const res = await fetchWithTimeout('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES');
+    // current-fund-rate carries the per-symbol fundingRateInterval in hours
+    // (8/4/1) — needed to normalize funding to per-8h (issue #15)
+    const [res, fundRes] = await Promise.all([
+      fetchWithTimeout('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES'),
+      fetchWithTimeout('https://api.bitget.com/api/v2/mix/market/current-fund-rate?productType=USDT-FUTURES'),
+    ]);
     if (res.ok) {
       const d = await res.json();
       if (d?.code === '00000') {
+        const intervalHrs = new Map();
+        if (fundRes?.ok) {
+          const fd = await fundRes.json();
+          if (fd?.code === '00000' && Array.isArray(fd.data)) {
+            for (const f of fd.data) intervalHrs.set(f.symbol, parseFloat(f.fundingRateInterval) || 8);
+          }
+        }
         for (const item of (d.data || [])) {
           const sym = item.symbol || '';
           if (!sym.endsWith('USDT')) continue;
@@ -179,7 +210,8 @@ async function fetchBitgetOI() {
           const oiCoin = parseFloat(item.holdingAmount || '0');
           const price = parseFloat(item.lastPr || '0');
           const oiUsd = oiCoin * price;
-          const funding = parseFloat(item.fundingRate || '0');
+          const ih = intervalHrs.get(sym) ?? 8;
+          const funding = toPer8h(parseFloat(item.fundingRate || '0'), ih);
           if (oiUsd > 0) map.set(symbol, { oiUsd, oiCoin, funding });
         }
         console.info(`[scanEngine] Bitget OI: ${map.size} assets`);
@@ -207,7 +239,9 @@ async function fetchGateOI() {
           const markPrice = parseFloat(c.mark_price || '0');
           const oiUsd = positionSize * quantoMultiplier * markPrice;
           const oiCoin = positionSize * quantoMultiplier;
-          const funding = parseFloat(c.funding_rate || '0');
+          // funding_interval is SECONDS (28800=8h, 14400=4h, 3600=1h) — issue #15
+          const ih = parseFloat(c.funding_interval || '0') > 0 ? parseFloat(c.funding_interval) / 3600 : 8;
+          const funding = toPer8h(parseFloat(c.funding_rate || '0'), ih);
           if (oiUsd > 0) map.set(symbol, { oiUsd, oiCoin, funding });
         }
         console.info(`[scanEngine] Gate.io OI: ${map.size} assets`);
@@ -263,6 +297,9 @@ async function fetchOKXFunding() {
     if (swaps.length === 0) return map;
 
     // 2. Fetch funding rates in parallel batches of 20 (avoids OKX rate limit)
+    //    OKX's response has no explicit interval field, but fundingTime −
+    //    prevFundingTime IS the payment interval (verified live 2026-11-29:
+    //    8h on majors) — used to normalize each rate to per-8h (issue #15).
     const BATCH = 20;
     for (let i = 0; i < swaps.length; i += BATCH) {
       const batch = swaps.slice(i, i + BATCH);
@@ -273,7 +310,10 @@ async function fetchOKXFunding() {
             if (!r.ok) return null;
             const d = await r.json();
             if (d.code === '0' && d.data?.[0]) {
-              return { base, funding: parseFloat(d.data[0].fundingRate || '0') };
+              const f = d.data[0];
+              const gapMs = parseInt(f.fundingTime) - parseInt(f.prevFundingTime);
+              const ih = gapMs > 0 ? gapMs / 3600000 : 8;
+              return { base, funding: toPer8h(parseFloat(f.fundingRate || '0'), ih) };
             }
             return null;
           } catch { return null; }
@@ -306,19 +346,34 @@ async function fetchOKXFunding() {
 async function fetchBinanceFundingClientSide() {
   const map = new Map();
   try {
-    const res = await fetchWithTimeout('https://fapi.binance.com/fapi/v1/premiumIndex');
-    if (!res.ok) {
-      console.warn(`[scanEngine] Binance funding HTTP ${res.status} (likely geo-blocked; user needs VPN)`);
+    // fundingInfo lists ONLY the symbols whose interval differs from the 8h
+    // default (4h/1h — verified live 2026-11-29: {4: 466, 8: 364, 1: 5}),
+    // with fundingIntervalHours per entry. Fetched in parallel; failures are
+    // non-fatal (interval map stays empty → everything is treated as 8h).
+    const [res, infoRes] = await Promise.allSettled([
+      fetchWithTimeout('https://fapi.binance.com/fapi/v1/premiumIndex'),
+      fetchWithTimeout('https://fapi.binance.com/fapi/v1/fundingInfo'),
+    ]);
+    if (res.status !== 'fulfilled' || !res.value.ok) {
+      const status = res.status === 'fulfilled' ? res.value.status : 'network';
+      console.warn(`[scanEngine] Binance funding HTTP ${status} (likely geo-blocked; user needs VPN)`);
       return map;
     }
-    const data = await res.json();
+    const data = await res.value.json();
     if (!Array.isArray(data)) return map;
+    const intervalHrs = new Map();
+    if (infoRes.status === 'fulfilled' && infoRes.value.ok) {
+      const info = await infoRes.value.json();
+      if (Array.isArray(info)) {
+        for (const fi of info) intervalHrs.set(fi.symbol, parseFloat(fi.fundingIntervalHours) || 8);
+      }
+    }
     for (const p of data) {
       const sym = p.symbol || '';
       if (!sym.endsWith('USDT')) continue;
       const base = sym.replace('USDT', '');
-      const funding = parseFloat(p.lastFundingRate || '0');
-      map.set(base, funding);
+      const ih = intervalHrs.get(sym) ?? 8;
+      map.set(base, toPer8h(parseFloat(p.lastFundingRate || '0'), ih));  // per-8h (issue #15)
     }
     console.info(`[scanEngine] Binance funding (client-side): ${map.size} assets`);
   } catch (e) {

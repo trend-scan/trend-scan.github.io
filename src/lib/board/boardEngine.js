@@ -5,6 +5,7 @@ import { fetchCandles, preloadExchange } from '../scanner/exchanges';
 import { fetchAllTickers as fetchHyperliquidTickers } from '../scanner/sources/hyperliquid';
 import { fetchWithTimeout } from '../scanner/fetchWithTimeout';
 import { CRYPTO_UNIVERSE, BENCHMARKS, ROTATION_PAIRS } from './cryptoUniverse';
+import { annualizeFunding8h, toPer8h } from './funding';
 
 const TIMEFRAME = '1D';
 
@@ -724,8 +725,10 @@ function buildQuickView(rawResults, hlTickers) {
     const funding = hl?.fundingRate ?? null;
     const oi = hl?.openInterestUsd ?? null;
     // Crowding score: high funding (annualized) + price above MAs + positive ret5d
-    // Funding is typically 0.0001-0.001 per 8h; annualize: *3*365
-    const fundingAnn = funding != null ? funding * 3 * 365 * 100 : null; // as %
+    // Funding rates are stored PER 8H (normalized at ingestion — issue #15;
+    // Hyperliquid's hourly rate is converted ×8 in sources/hyperliquid.js);
+    // annualize per-8h: *3*365.
+    const fundingAnn = annualizeFunding8h(funding);
     const crowding = (fundingAnn != null ? fundingAnn : 0) +
                      (m.above20 === 1 ? 5 : 0) + (m.above50 === 1 ? 5 : 0) +
                      ((m.ret5d ?? 0) > 0 ? 5 : 0);
@@ -776,7 +779,7 @@ function buildExtremeOI(rawResults, hlTickers, snapshotMarketCaps) {
     const oiCoin = hl?.openInterest ?? null;
     const mcap = mcMap[r.asset.symbol] ?? null;
     const funding = hl?.fundingRate ?? null;
-    const fundingAnn = funding != null ? funding * 3 * 365 * 100 : null;
+    const fundingAnn = annualizeFunding8h(funding);  // rate is per-8h (issue #15)
     const oiRatio = (oiUsd != null && oiUsd > 0 && mcap != null && mcap > 0)
       ? oiUsd / mcap
       : null;
@@ -931,12 +934,30 @@ export async function runBoardAnalysis(exchange, onProgress, existingData, snaps
 
   // ── Fetch Bybit tickers (batch, ~679 USDT perps, includes OI + funding) ──
   // Store separately so we can SUM with HL + OKX for aggregated OI.
+  // Bybit's ticker endpoint doesn't include the funding interval, and ~60% of
+  // linear perps pay every 4h (not 8h) — verified live 2026-11-29 via
+  // /v5/market/instruments-info: {480: 492, 240: 409, 60: 6}. Funding stored
+  // PER 8H (issue #15) using the per-symbol interval from instruments-info.
   const bybitOIMap = new Map();
   try {
-    const bybitRes = await fetchWithTimeout('https://api.bybit.com/v5/market/tickers?category=linear');
+    const [bybitRes, bybitInstrRes] = await Promise.all([
+      fetchWithTimeout('https://api.bybit.com/v5/market/tickers?category=linear'),
+      fetchWithTimeout('https://api.bybit.com/v5/market/instruments-info?category=linear&limit=1000'),
+    ]);
     if (bybitRes.ok) {
       const bybitData = await bybitRes.json();
       if (bybitData?.retCode === 0) {
+        // fundingInterval is in MINUTES (480 = 8h, 240 = 4h, 60 = 1h)
+        const intervalHrs = new Map();
+        if (bybitInstrRes?.ok) {
+          const instr = await bybitInstrRes.json();
+          if (instr?.result?.list) {
+            for (const i of instr.result.list) {
+              const mins = parseInt(i.fundingInterval || '0');
+              if (mins > 0) intervalHrs.set(i.symbol, mins / 60);
+            }
+          }
+        }
         const items = bybitData?.result?.list || [];
         for (const item of items) {
           const sym = item.symbol || '';
@@ -944,11 +965,12 @@ export async function runBoardAnalysis(exchange, onProgress, existingData, snaps
           const symbol = sym.replace('USDT', '');
           const oiUsd = parseFloat(item.openInterestValue || '0');
           const oiCoin = parseFloat(item.openInterest || '0');
-          const funding = parseFloat(item.fundingRate || '0');
-          bybitOIMap.set(symbol, { oiUsd, oiCoin, funding });
+          const ih = intervalHrs.get(sym) ?? 8;
+          const funding = toPer8h(parseFloat(item.fundingRate || '0'), ih);
+          bybitOIMap.set(symbol, { oiUsd, oiCoin, funding, fundingIntervalHours: ih });
           // Also add to hlTickers if not already there
           if (!hlTickers.has(symbol)) {
-            hlTickers.set(symbol, { openInterest: oiCoin, openInterestUsd: oiUsd, fundingRate: funding, price: parseFloat(item.lastPrice || '0') });
+            hlTickers.set(symbol, { openInterest: oiCoin, openInterestUsd: oiUsd, fundingRate: funding, fundingIntervalHours: ih, price: parseFloat(item.lastPrice || '0') });
           }
         }
         console.info(`[boardEngine] Bybit OI: ${bybitOIMap.size} assets`);
@@ -986,12 +1008,26 @@ export async function runBoardAnalysis(exchange, onProgress, existingData, snaps
   console.info(`[boardEngine] Aggregated OI (HL+OKX+Bybit): ${aggregatedOI.size} assets`);
 
   // ── Fetch Bitget tickers (batch, ~733 USDT perps, includes holdingAmount=OI) ──
+  // Bitget's ticker endpoint omits the funding interval; /current-fund-rate
+  // carries fundingRateInterval (hours) per symbol — ~40% pay every 4h and a
+  // few hourly (verified live 2026-11-29: {8: 532, 4: 382, 1: 5}). Both are
+  // fetched in parallel; funding stored PER 8H (issue #15).
   const bitgetOIMap = new Map();
   try {
-    const bgRes = await fetchWithTimeout('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES');
+    const [bgRes, bgFundRes] = await Promise.all([
+      fetchWithTimeout('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES'),
+      fetchWithTimeout('https://api.bitget.com/api/v2/mix/market/current-fund-rate?productType=USDT-FUTURES'),
+    ]);
     if (bgRes.ok) {
       const bgData = await bgRes.json();
       if (bgData?.code === '00000') {
+        const intervalHrs = new Map();
+        if (bgFundRes?.ok) {
+          const fd = await bgFundRes.json();
+          if (fd?.code === '00000' && Array.isArray(fd.data)) {
+            for (const f of fd.data) intervalHrs.set(f.symbol, parseFloat(f.fundingRateInterval) || 8);
+          }
+        }
         for (const item of (bgData.data || [])) {
           const sym = item.symbol || '';
           if (!sym.endsWith('USDT')) continue;
@@ -999,8 +1035,9 @@ export async function runBoardAnalysis(exchange, onProgress, existingData, snaps
           const oiCoin = parseFloat(item.holdingAmount || '0');
           const price = parseFloat(item.lastPr || '0');
           const oiUsd = oiCoin * price;
-          const funding = parseFloat(item.fundingRate || '0');
-          if (oiUsd > 0) bitgetOIMap.set(symbol, { oiUsd, oiCoin, funding });
+          const ih = intervalHrs.get(sym) ?? 8;
+          const funding = toPer8h(parseFloat(item.fundingRate || '0'), ih);
+          if (oiUsd > 0) bitgetOIMap.set(symbol, { oiUsd, oiCoin, funding, fundingIntervalHours: ih });
         }
         console.info(`[boardEngine] Bitget OI: ${bitgetOIMap.size} assets`);
       }
@@ -1010,6 +1047,9 @@ export async function runBoardAnalysis(exchange, onProgress, existingData, snaps
   }
 
   // ── Fetch Gate.io contracts (batch, ~857 USDT perps, includes position_size=OI) ──
+  // funding_interval is in SECONDS (28800 = 8h, 14400 = 4h, 3600 = 1h); ~43%
+  // of contracts pay every 4h (verified live 2026-11-29: {28800: 667, 14400:
+  // 369, 3600: 6}). Funding stored PER 8H (issue #15).
   const gateOIMap = new Map();
   try {
     const gateRes = await fetchWithTimeout('https://api.gateio.ws/api/v4/futures/usdt/contracts');
@@ -1025,8 +1065,10 @@ export async function runBoardAnalysis(exchange, onProgress, existingData, snaps
           const markPrice = parseFloat(c.mark_price || '0');
           const oiUsd = positionSize * quantoMultiplier * markPrice;
           const oiCoin = positionSize * quantoMultiplier;
-          const funding = parseFloat(c.funding_rate || '0');
-          if (oiUsd > 0) gateOIMap.set(symbol, { oiUsd, oiCoin, funding });
+          const ih = parseFloat(c.funding_interval || '0') > 0
+            ? parseFloat(c.funding_interval) / 3600 : 8;
+          const funding = toPer8h(parseFloat(c.funding_rate || '0'), ih);
+          if (oiUsd > 0) gateOIMap.set(symbol, { oiUsd, oiCoin, funding, fundingIntervalHours: ih });
         }
         console.info(`[boardEngine] Gate.io OI: ${gateOIMap.size} assets`);
       }
@@ -1253,7 +1295,7 @@ export async function runBoardAnalysis(exchange, onProgress, existingData, snaps
       const mcap = mcMap[r.asset.symbol] ?? null;
       const oiRatio = (oiUsd != null && oiUsd > 0 && mcap != null && mcap > 0) ? oiUsd / mcap : null;
       const funding = agg?.fundingRate ?? null;
-      const fundingAnn = funding != null ? funding * 3 * 365 * 100 : null;
+      const fundingAnn = annualizeFunding8h(funding);  // rate is per-8h (issue #15)
       const oiSources = agg?.sources ?? 0;
       return {
         symbol: r.asset.symbol,

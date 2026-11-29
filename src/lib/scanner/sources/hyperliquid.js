@@ -7,6 +7,12 @@
  * Limits: undocumented but generous (CloudFront-cached)
  *
  * NOTE: Crypto-only. No tradfi. (PAXG ≈ gold is the only indirect tradfi exposure.)
+ *
+ * FUNDING CONVENTION (issue #15): Hyperliquid pays funding HOURLY —
+ * metaAndAssetCtxs' ctx.funding and predictedFundings' HlPerp entry are both
+ * 1-hour rates (fundingIntervalHours: 1). fetchAllTickers() stores
+ * fundingRate as the PER-8H equivalent (×8) so every consumer can treat all
+ * exchanges uniformly; fundingIntervalHours carries the provenance.
  */
 
 import { fetchWithTimeout } from '../fetchWithTimeout';
@@ -151,7 +157,14 @@ export async function fetchAllTickers() {
         volume24hBase: parseFloat(ctx.dayBaseVlm || '0'),
         openInterest: parseFloat(ctx.openInterest || '0'),  // base currency (e.g. 33017 BTC)
         openInterestUsd: parseFloat(ctx.openInterest || '0') * parseFloat(ctx.markPx || '0'),  // USD value
-        fundingRate: parseFloat(ctx.funding || '0'),
+        // ctx.funding is an HOURLY rate (issue #15): Hyperliquid pays funding
+        // every hour (predictedFundings reports fundingIntervalHours: 1 for
+        // HlPerp). Stored here normalized to the industry-standard per-8h
+        // convention (rate × 8) so downstream consumers can annualize with
+        // the shared funding.js helpers alongside Bybit/OKX/Bitget/Gate/
+        // Binance rates. fundingIntervalHours keeps the provenance.
+        fundingRate: parseFloat(ctx.funding || '0') * 8,
+        fundingIntervalHours: 1,
       });
     }
     _tickerCacheTime = now;

@@ -22,6 +22,7 @@ import FreshnessBanner from '@/components/FreshnessBanner';
 import { runBoardAnalysis } from '@/lib/board/boardEngine';
 import { fetchTradMarketData, buildTradDataFromSnapshot, rebuildTradDataFromFreshSnapshot } from '@/lib/board/traditionalMarkets';
 import { fetchAllTickers as fetchHyperliquidTickers } from '@/lib/scanner/sources/hyperliquid';
+import { annualizeFunding8h, toPer8h } from '@/lib/board/funding';
 import { getGloballyBlockedSources } from '@/lib/scanner/sourceResolver';
 
 // Two-row tab layout: crypto tabs on row 1, tradfi tabs on row 2.
@@ -113,6 +114,7 @@ export default function Board() {
           const hl = await fetchHyperliquidTickers();
           if (hl instanceof Map) {
             for (const [sym, t] of hl) {
+              // t.fundingRate is already PER 8H (normalized in sources/hyperliquid.js, issue #15)
               hlOIMap.set(sym, { oiUsd: t.openInterestUsd ?? 0, oiCoin: t.openInterest ?? 0, funding: t.fundingRate ?? null });
             }
           }
@@ -138,20 +140,35 @@ export default function Board() {
           console.warn('[Board] OKX OI fetch failed:', e.message);
         }
 
-        // Fetch Bybit tickers (batch, ~679 USDT perps)
+        // Fetch Bybit tickers (batch, ~679 USDT perps) + instruments-info for
+        // per-symbol funding intervals (issue #15: many pay 4h, not 8h)
         const bybitOIMap = new Map();
         try {
-          const res = await fetch('https://api.bybit.com/v5/market/tickers?category=linear');
+          const [res, instrRes] = await Promise.all([
+            fetch('https://api.bybit.com/v5/market/tickers?category=linear'),
+            fetch('https://api.bybit.com/v5/market/instruments-info?category=linear&limit=1000'),
+          ]);
           if (res.ok) {
             const d = await res.json();
             if (d?.retCode === 0) {
+              const intervalHrs = new Map();
+              if (instrRes?.ok) {
+                const instr = await instrRes.json();
+                if (instr?.result?.list) {
+                  for (const i of instr.result.list) {
+                    const mins = parseInt(i.fundingInterval || '0');
+                    if (mins > 0) intervalHrs.set(i.symbol, mins / 60);
+                  }
+                }
+              }
               for (const item of (d?.result?.list || [])) {
                 const sym = item.symbol || '';
                 if (!sym.endsWith('USDT')) continue;
+                const ih = intervalHrs.get(sym) ?? 8;
                 bybitOIMap.set(sym.replace('USDT', ''), {
                   oiUsd: parseFloat(item.openInterestValue || '0'),
                   oiCoin: parseFloat(item.openInterest || '0'),
-                  funding: parseFloat(item.fundingRate || '0'),
+                  funding: toPer8h(parseFloat(item.fundingRate || '0'), ih),  // per-8h (issue #15)
                 });
               }
             }
@@ -160,20 +177,32 @@ export default function Board() {
           console.warn('[Board] Bybit OI fetch failed:', e.message);
         }
 
-        // Fetch Bitget tickers (batch, ~733 USDT perps)
+        // Fetch Bitget tickers (batch, ~733 USDT perps) + current-fund-rate for
+        // per-symbol funding intervals (issue #15: ~40% pay 4h)
         const bitgetOIMap = new Map();
         try {
-          const res = await fetch('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES');
+          const [res, fundRes] = await Promise.all([
+            fetch('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES'),
+            fetch('https://api.bitget.com/api/v2/mix/market/current-fund-rate?productType=USDT-FUTURES'),
+          ]);
           if (res.ok) {
             const d = await res.json();
             if (d?.code === '00000') {
+              const intervalHrs = new Map();
+              if (fundRes?.ok) {
+                const fd = await fundRes.json();
+                if (fd?.code === '00000' && Array.isArray(fd.data)) {
+                  for (const f of fd.data) intervalHrs.set(f.symbol, parseFloat(f.fundingRateInterval) || 8);
+                }
+              }
               for (const item of (d.data || [])) {
                 const sym = item.symbol || '';
                 if (!sym.endsWith('USDT')) continue;
                 const symbol = sym.replace('USDT', '');
                 const oiCoin = parseFloat(item.holdingAmount || '0');
                 const price = parseFloat(item.lastPr || '0');
-                bitgetOIMap.set(symbol, { oiUsd: oiCoin * price, oiCoin, funding: parseFloat(item.fundingRate || '0') });
+                const ih = intervalHrs.get(sym) ?? 8;
+                bitgetOIMap.set(symbol, { oiUsd: oiCoin * price, oiCoin, funding: toPer8h(parseFloat(item.fundingRate || '0'), ih) });
               }
             }
           }
@@ -181,7 +210,8 @@ export default function Board() {
           console.warn('[Board] Bitget OI fetch failed:', e.message);
         }
 
-        // Fetch Gate.io contracts (batch, ~857 USDT perps)
+        // Fetch Gate.io contracts (batch, ~857 USDT perps; funding_interval is
+        // seconds — 28800=8h, 14400=4h, 3600=1h; issue #15)
         const gateOIMap = new Map();
         try {
           const res = await fetch('https://api.gateio.ws/api/v4/futures/usdt/contracts');
@@ -195,7 +225,8 @@ export default function Board() {
                 const ps = parseFloat(c.position_size || '0');
                 const qm = parseFloat(c.quanto_multiplier || '1');
                 const mp = parseFloat(c.mark_price || '0');
-                gateOIMap.set(symbol, { oiUsd: ps * qm * mp, oiCoin: ps * qm, funding: parseFloat(c.funding_rate || '0') });
+                const ih = parseFloat(c.funding_interval || '0') > 0 ? parseFloat(c.funding_interval) / 3600 : 8;
+                gateOIMap.set(symbol, { oiUsd: ps * qm * mp, oiCoin: ps * qm, funding: toPer8h(parseFloat(c.funding_rate || '0'), ih) });
               }
             }
           }
@@ -222,7 +253,7 @@ export default function Board() {
           const mcap = mcaps[symbol];
           if (totalOi > 0 && mcap != null && mcap > 0) {
             const funding = hlOIMap.get(symbol)?.funding ?? bybitOIMap.get(symbol)?.funding ?? bitgetOIMap.get(symbol)?.funding ?? gateOIMap.get(symbol)?.funding ?? binanceOI[symbol]?.fundingRate ?? null;
-            const fundingAnn = funding != null ? funding * 3 * 365 * 100 : null;
+            const fundingAnn = annualizeFunding8h(funding);  // rates are per-8h (issue #15)
             items.push({
               symbol,
               name: symbol,

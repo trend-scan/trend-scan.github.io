@@ -364,6 +364,10 @@ export function getCurrentFunding(fundingHistory, asOfTs) {
     if (fundingHistory[i].ts <= asOfTs) { latest = fundingHistory[i]; break; }
   }
   if (!latest) return null;
+  // Entries are PER 8H: compute_signal_metrics downsamples Hyperliquid's
+  // hourly rates via downsampleFundingTo8h and OKX/Binance feed native 8h
+  // cadences (see scripts/compute_signal_metrics.js, audit A-01). Annualized
+  // per-8h: *3*365. Board/UI live funding uses lib/board/funding.js helpers.
   return { rate: latest.rate, annualizedPct: latest.rate * 3 * 365 * 100 };
 }
 

@@ -413,7 +413,10 @@ async function fetchBtcDerivatives(prevSection) {
             source: 'hyperliquid',
             // Positioning proxies (no account ratio on HL):
             premium: parseFloat(ctx.premium),               // perp vs oracle (positive = longs pay)
-            funding_next_8h: parseFloat(ctx.funding),       // HL funding is hourly
+            // ctx.funding is HOURLY (issue #15) — normalized to per-8h (×8)
+            // so the field name matches its unit everywhere it's read.
+            funding_next_8h: parseFloat(ctx.funding) * 8,
+            funding_interval_hours: 1,
             oi_usd: parseFloat(ctx.openInterest) * parseFloat(ctx.markPx || '0'),
             mark_px: parseFloat(ctx.markPx),
             as_of: new Date().toISOString(),

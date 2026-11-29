@@ -482,7 +482,7 @@ function ResultRow({ row, index, maxPricePct, maxEmaPct, onSelectRow, isTradFi }
 
       {/* FUNDING RATE (user-selected exchange — HL/OKX/Bybit/Binance perps; null for spot exchanges) — crypto only */}
       {!isTradFi && (
-      <td className="py-2 px-2.5 text-right" title={row.fundingRate == null ? 'No funding rate available (selected exchange is spot-only, or symbol not listed on selected exchange perp market)' : 'Funding rate from selected exchange. Positive (green) = longs pay shorts. Negative (red) = shorts pay longs.'}>
+      <td className="py-2 px-2.5 text-right" title={row.fundingRate == null ? 'No funding rate available (selected exchange is spot-only, or symbol not listed on selected exchange perp market)' : 'Funding rate per 8h (normalized across exchanges — issue #15). Positive (green) = longs pay shorts. Negative (red) = shorts pay longs.'}>
         <span className="text-[11px] font-semibold tabular-nums" style={{
           color: row.fundingRate == null ? 'var(--scanner-text3)' :
                  row.fundingRate > 0 ? 'var(--scanner-green)' :
