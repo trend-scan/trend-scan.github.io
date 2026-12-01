@@ -778,6 +778,10 @@ export const TRAD_UNIVERSE = [
   { symbol: 'VRTX', name: 'Vertex Pharmaceuticals', category: 'Biotech', subtheme: 'Large Cap Biotech', tier: 'Active', type: 'Stock', source: 'massive' },
   { symbol: 'NVO', name: 'Novo Nordisk', category: 'Biotech', subtheme: 'GLP-1 Leader', tier: 'Active', type: 'Stock', source: 'massive' },
   { symbol: 'VKTX', name: 'Viking Therapeutics', category: 'Biotech', subtheme: 'Obesity/GLP', tier: 'Active', type: 'Stock', source: 'massive' },
+  // ABCL added 2026-12-01 (user request): AbCellera Biologics — AI-driven
+  // antibody drug discovery platform (NasdaqGS: ABCL, Yahoo-served, full
+  // daily history). Mid-cap biotech alongside CRSP/VKTX.
+  { symbol: 'ABCL', name: 'AbCellera Biologics', category: 'Biotech', subtheme: 'AI Drug Discovery', tier: 'Active', type: 'Stock', source: 'massive' },
   // Defense (Massive /prev)
   { symbol: 'PL', name: 'Planet Labs', category: 'Defense', subtheme: 'Space', tier: 'Active', type: 'Stock', source: 'massive' },
   // Optics (Massive /prev)
