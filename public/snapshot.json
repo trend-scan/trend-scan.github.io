@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-16T20:01:40.883Z",
+  "generated_at": "2026-12-16T21:08:45.868Z",
   "fred": {
     "M2SL": [
       {
@@ -9096,349 +9096,349 @@
       "id": "bitcoin",
       "name": "Bitcoin",
       "symbol": "BTC",
-      "price": 43733,
-      "marketCap": 879945838959,
-      "volume24h": 33114451205,
+      "price": 43771,
+      "marketCap": 880865265177,
+      "volume24h": 33461763724,
       "marketCapRank": 1,
-      "change24h": -3.64001,
-      "change7d": -14.7766,
-      "change30d": -33.2025
+      "change24h": -3.46775,
+      "change7d": -12.2268,
+      "change30d": -32.6358
     },
     "USDT": {
       "id": "tether",
       "name": "Tether",
       "symbol": "USDT",
-      "price": 0.999043,
-      "marketCap": 171560365053,
-      "volume24h": 47154008923,
+      "price": 0.998976,
+      "marketCap": 171548879537,
+      "volume24h": 47011834290,
       "marketCapRank": 2,
-      "change24h": -0.01186,
-      "change7d": -0.0682,
-      "change30d": -0.0154
+      "change24h": -0.00752,
+      "change7d": -0.0923,
+      "change30d": -0.0273
     },
     "ETH": {
       "id": "ethereum",
       "name": "Ethereum",
       "symbol": "ETH",
-      "price": 1349.41,
-      "marketCap": 165008714928,
-      "volume24h": 9796212410,
+      "price": 1352.23,
+      "marketCap": 165389481975,
+      "volume24h": 9978336401,
       "marketCapRank": 3,
-      "change24h": -3.99235,
-      "change7d": -10.9939,
-      "change30d": -26.3485
+      "change24h": -3.67235,
+      "change7d": -9.3372,
+      "change30d": -25.7297
     },
     "USDC": {
       "id": "usd-coin",
       "name": "USDC",
       "symbol": "USDC",
-      "price": 0.999551,
-      "marketCap": 69111538126,
-      "volume24h": 14480035933,
+      "price": 0.99956,
+      "marketCap": 69057124767,
+      "volume24h": 14265929333,
       "marketCapRank": 4,
-      "change24h": -0.00622,
-      "change7d": -0.035,
-      "change30d": -0.0049
+      "change24h": -0.00073,
+      "change7d": -0.0495,
+      "change30d": -0.0068
     },
     "BNB": {
       "id": "binancecoin",
       "name": "BNB",
       "symbol": "BNB",
-      "price": 425.94,
-      "marketCap": 56005978837,
-      "volume24h": 482063461,
+      "price": 426.68,
+      "marketCap": 56111771779,
+      "volume24h": 482127298,
       "marketCapRank": 5,
-      "change24h": -2.56437,
-      "change7d": -7.868,
-      "change30d": -28.1778
+      "change24h": -2.46794,
+      "change7d": -6.2108,
+      "change30d": -27.883
     },
     "XRP": {
       "id": "ripple",
       "name": "XRP",
       "symbol": "XRP",
-      "price": 0.731048,
-      "marketCap": 46589760269,
-      "volume24h": 1112094052,
+      "price": 0.728508,
+      "marketCap": 46439926796,
+      "volume24h": 1113512321,
       "marketCapRank": 6,
-      "change24h": -2.76797,
-      "change7d": -10.0763,
-      "change30d": -23.875
+      "change24h": -3.64056,
+      "change7d": -9.3044,
+      "change30d": -23.8815
     },
     "SOL": {
       "id": "solana",
       "name": "Solana",
       "symbol": "SOL",
-      "price": 53.72,
-      "marketCap": 31985654128,
-      "volume24h": 2144250481,
+      "price": 53.91,
+      "marketCap": 32105979035,
+      "volume24h": 2208168546,
       "marketCapRank": 7,
-      "change24h": -4.17941,
-      "change7d": -12.8698,
-      "change30d": -24.2053
+      "change24h": -3.43355,
+      "change7d": -12.502,
+      "change30d": -24.5742
     },
     "FIGR_HELOC": {
       "id": "figure-heloc",
       "name": "Figure Heloc",
       "symbol": "FIGR_HELOC",
       "price": 1.004,
-      "marketCap": 28253869143,
-      "volume24h": 350406588,
+      "marketCap": 28253834789,
+      "volume24h": 350406128,
       "marketCapRank": 8,
-      "change24h": -0.08248,
-      "change7d": -5.2576,
-      "change30d": -4.61
+      "change24h": -0.09801,
+      "change7d": -5.3155,
+      "change30d": -4.6502
     },
     "TRX": {
       "id": "tron",
       "name": "TRON",
       "symbol": "TRX",
-      "price": 0.279283,
-      "marketCap": 26556573944,
-      "volume24h": 387036184,
+      "price": 0.279504,
+      "marketCap": 26578188662,
+      "volume24h": 390003407,
       "marketCapRank": 9,
-      "change24h": -0.23952,
-      "change7d": 3.0507,
-      "change30d": -8.9118
+      "change24h": -0.16897,
+      "change7d": 2.9428,
+      "change30d": -8.7206
     },
     "HYPE": {
       "id": "hyperliquid",
       "name": "Hyperliquid",
       "symbol": "HYPE",
-      "price": 63.09,
-      "marketCap": 14975486042,
-      "volume24h": 954645839,
+      "price": 62.86,
+      "marketCap": 14930476464,
+      "volume24h": 913186257,
       "marketCapRank": 10,
-      "change24h": -1.66311,
-      "change7d": -0.0488,
-      "change30d": -5.1905
+      "change24h": -1.04125,
+      "change7d": 1.004,
+      "change30d": -8.0149
     },
     "ZEC": {
       "id": "zcash",
       "name": "Zcash",
       "symbol": "ZEC",
-      "price": 630.34,
-      "marketCap": 10772403396,
-      "volume24h": 485546023,
+      "price": 633.2,
+      "marketCap": 10827147962,
+      "volume24h": 498706249,
       "marketCapRank": 11,
-      "change24h": -0.05731,
-      "change7d": -17.3513,
-      "change30d": -29.3535
+      "change24h": 0.75179,
+      "change7d": -15.3312,
+      "change30d": -30.1209
     },
     "LEO": {
       "id": "leo-token",
       "name": "LEO Token",
       "symbol": "LEO",
-      "price": 9.48,
-      "marketCap": 8718029484,
-      "volume24h": 821104,
+      "price": 9.45,
+      "marketCap": 8696450310,
+      "volume24h": 658413,
       "marketCapRank": 12,
-      "change24h": -0.33914,
-      "change7d": 4.5261,
-      "change30d": 3.0625
+      "change24h": -0.57641,
+      "change7d": 4.7954,
+      "change30d": 3.5497
     },
     "USDS": {
       "id": "usds",
       "name": "USDS",
       "symbol": "USDS",
       "price": 1,
-      "marketCap": 7415200077,
-      "volume24h": 356876932,
+      "marketCap": 7411783109,
+      "volume24h": 342961675,
       "marketCapRank": 13,
-      "change24h": 0.00133,
-      "change7d": -0.0035,
-      "change30d": 0.0179
+      "change24h": 0.01437,
+      "change7d": -0.0109,
+      "change30d": 0.0258
     },
     "DOGE": {
       "id": "dogecoin",
       "name": "Dogecoin",
       "symbol": "DOGE",
-      "price": 0.04356958,
-      "marketCap": 6847314090,
-      "volume24h": 360370699,
+      "price": 0.04360503,
+      "marketCap": 6853981339,
+      "volume24h": 355708038,
       "marketCapRank": 14,
-      "change24h": -3.13316,
-      "change7d": -11.4985,
-      "change30d": -26.5252
+      "change24h": -3.06467,
+      "change7d": -10.4567,
+      "change30d": -26.6743
     },
     "XMR": {
       "id": "monero",
       "name": "Monero",
       "symbol": "XMR",
-      "price": 350.8,
-      "marketCap": 6609952785,
-      "volume24h": 39754315,
+      "price": 349.46,
+      "marketCap": 6585471113,
+      "volume24h": 39146896,
       "marketCapRank": 15,
-      "change24h": -1.42949,
-      "change7d": -1.4078,
-      "change30d": -30.1157
+      "change24h": -0.87283,
+      "change7d": 0.5327,
+      "change30d": -29.5856
     },
     "WBT": {
       "id": "whitebit",
       "name": "WhiteBIT Coin",
       "symbol": "WBT",
-      "price": 45.19,
-      "marketCap": 5354631071,
-      "volume24h": 190569102,
+      "price": 45.28,
+      "marketCap": 5365935407,
+      "volume24h": 202862691,
       "marketCapRank": 16,
-      "change24h": -3.77845,
-      "change7d": -14.044,
-      "change30d": -28.5719
+      "change24h": -3.46643,
+      "change7d": -11.677,
+      "change30d": -27.9132
     },
     "LINK": {
       "id": "chainlink",
       "name": "Chainlink",
       "symbol": "LINK",
       "price": 6.87,
-      "marketCap": 5269023533,
-      "volume24h": 162038575,
+      "marketCap": 5271242476,
+      "volume24h": 157854246,
       "marketCapRank": 17,
-      "change24h": -3.46975,
-      "change7d": -8.3044,
-      "change30d": -25.2122
+      "change24h": -2.77804,
+      "change7d": -6.9657,
+      "change30d": -25.3066
     },
     "USDE": {
       "id": "ethena-usde",
       "name": "Ethena USDe",
       "symbol": "USDE",
-      "price": 0.999352,
-      "marketCap": 4750295213,
-      "volume24h": 21322315,
+      "price": 0.9993,
+      "marketCap": 4750051797,
+      "volume24h": 18014390,
       "marketCapRank": 18,
-      "change24h": -0.0148,
-      "change7d": -0.0378,
-      "change30d": 0.0042
+      "change24h": -0.01072,
+      "change7d": -0.0651,
+      "change30d": -0.0109
     },
     "ADA": {
       "id": "cardano",
       "name": "Cardano",
       "symbol": "ADA",
-      "price": 0.119504,
-      "marketCap": 4494089607,
-      "volume24h": 208696214,
+      "price": 0.119493,
+      "marketCap": 4494072799,
+      "volume24h": 210144459,
       "marketCapRank": 19,
-      "change24h": -1.50942,
-      "change7d": -8.6599,
-      "change30d": -21.918
+      "change24h": -1.40317,
+      "change7d": -7.8848,
+      "change30d": -22.2886
     },
     "DAI": {
       "id": "dai",
       "name": "Dai",
       "symbol": "DAI",
       "price": 1,
-      "marketCap": 4209857594,
-      "volume24h": 167406182,
+      "marketCap": 4207019882,
+      "volume24h": 172878991,
       "marketCapRank": 20,
-      "change24h": -0.02011,
-      "change7d": -0.0099,
-      "change30d": -0.0011
+      "change24h": -0.03026,
+      "change7d": -0.013,
+      "change30d": 0.0154
     },
     "XLM": {
       "id": "stellar",
       "name": "Stellar",
       "symbol": "XLM",
-      "price": 0.11308,
-      "marketCap": 4026336400,
-      "volume24h": 72991280,
+      "price": 0.113091,
+      "marketCap": 4028914048,
+      "volume24h": 74610664,
       "marketCapRank": 21,
-      "change24h": -4.69617,
-      "change7d": -8.9309,
-      "change30d": -17.7443
+      "change24h": -5.06934,
+      "change7d": -7.0997,
+      "change30d": -17.7721
     },
     "BCH": {
       "id": "bitcoin-cash",
       "name": "Bitcoin Cash",
       "symbol": "BCH",
-      "price": 174.31,
-      "marketCap": 3507819289,
-      "volume24h": 107921854,
+      "price": 175.74,
+      "marketCap": 3537834793,
+      "volume24h": 110867224,
       "marketCapRank": 22,
-      "change24h": -3.58957,
-      "change7d": -6.1567,
-      "change30d": -15.3811
+      "change24h": -3.36808,
+      "change7d": -5.3118,
+      "change30d": -15.7249
     },
     "LTC": {
       "id": "litecoin",
       "name": "Litecoin",
       "symbol": "LTC",
-      "price": 40.88,
-      "marketCap": 3185803767,
-      "volume24h": 323509656,
+      "price": 40.46,
+      "marketCap": 3153419248,
+      "volume24h": 308718087,
       "marketCapRank": 23,
-      "change24h": 1.89566,
-      "change7d": 14.0915,
-      "change30d": -8.4703
+      "change24h": 0.897,
+      "change7d": 14.1415,
+      "change30d": -9.9126
     },
     "XAUT": {
       "id": "tether-gold",
       "name": "Tether Gold",
       "symbol": "XAUT",
-      "price": 3628.5,
-      "marketCap": 2935387258,
-      "volume24h": 112832945,
+      "price": 3638.59,
+      "marketCap": 2943600168,
+      "volume24h": 114672029,
       "marketCapRank": 24,
-      "change24h": -1.89748,
-      "change7d": -3.8854,
-      "change30d": -5.7864
+      "change24h": -1.39836,
+      "change7d": -3.437,
+      "change30d": -5.4182
     },
     "NEAR": {
       "id": "near",
       "name": "NEAR Protocol",
       "symbol": "NEAR",
-      "price": 2.19,
-      "marketCap": 2878211403,
-      "volume24h": 351886035,
+      "price": 2.22,
+      "marketCap": 2922619801,
+      "volume24h": 366414247,
       "marketCapRank": 25,
-      "change24h": -7.33245,
-      "change7d": -22.6317,
-      "change30d": -30.6205
+      "change24h": -5.78122,
+      "change7d": -20.3484,
+      "change30d": -30.274
     },
     "RLUSD": {
       "id": "ripple-usd",
       "name": "Ripple USD",
       "symbol": "RLUSD",
-      "price": 0.99973,
-      "marketCap": 2877536528,
-      "volume24h": 515130080,
+      "price": 0.999747,
+      "marketCap": 2877593278,
+      "volume24h": 530955570,
       "marketCapRank": 26,
-      "change24h": -0.01495,
-      "change7d": -0.0371,
-      "change30d": -0.0292
+      "change24h": -0.00847,
+      "change7d": -0.0391,
+      "change30d": -0.0235
     },
     "CC": {
       "id": "canton-network",
       "name": "Canton",
       "symbol": "CC",
-      "price": 0.070222,
-      "marketCap": 2824963417,
-      "volume24h": 10614481,
+      "price": 0.070256,
+      "marketCap": 2826561161,
+      "volume24h": 10516120,
       "marketCapRank": 27,
-      "change24h": -3.45915,
-      "change7d": -0.6079,
-      "change30d": -14.6021
+      "change24h": -4.13997,
+      "change7d": 0.688,
+      "change30d": -15.0176
     },
     "USDG": {
       "id": "global-dollar",
       "name": "Global Dollar",
       "symbol": "USDG",
       "price": 1,
-      "marketCap": 2573348715,
-      "volume24h": 224433124,
+      "marketCap": 2573420894,
+      "volume24h": 217013511,
       "marketCapRank": 28,
-      "change24h": -0.01004,
-      "change7d": -0.0241,
-      "change30d": 0.0093
+      "change24h": -0.0022,
+      "change7d": -0.0221,
+      "change30d": 0.0245
     },
     "PYUSD": {
       "id": "paypal-usd",
       "name": "PayPal USD",
       "symbol": "PYUSD",
       "price": 1,
-      "marketCap": 2528550103,
-      "volume24h": 69886626,
+      "marketCap": 2528275474,
+      "volume24h": 71856511,
       "marketCapRank": 29,
-      "change24h": 0.0073,
-      "change7d": -0.0205,
-      "change30d": 0.036
+      "change24h": 0.01219,
+      "change7d": -0.0228,
+      "change30d": 0.0313
     },
     "USYC": {
       "id": "hashnote-usyc",
@@ -9456,469 +9456,469 @@
       "id": "avalanche-2",
       "name": "Avalanche",
       "symbol": "AVAX",
-      "price": 5.57,
-      "marketCap": 2491377644,
-      "volume24h": 119886978,
+      "price": 5.59,
+      "marketCap": 2500026201,
+      "volume24h": 118463838,
       "marketCapRank": 31,
-      "change24h": -0.35917,
-      "change7d": -4.5576,
-      "change30d": -22.291
+      "change24h": 0.30912,
+      "change7d": -2.8759,
+      "change30d": -22.0395
     },
     "BTW": {
       "id": "bitway",
       "name": "Bitway",
       "symbol": "BTW",
-      "price": 3.4,
-      "marketCap": 2443229182,
-      "volume24h": 13141333,
+      "price": 3.34,
+      "marketCap": 2400713973,
+      "volume24h": 13019450,
       "marketCapRank": 32,
-      "change24h": -0.87236,
-      "change7d": 70.0525,
-      "change30d": 768.779
+      "change24h": -2.68661,
+      "change7d": 58.3805,
+      "change30d": 792.9186
     },
     "USDY": {
       "id": "ondo-us-dollar-yield",
       "name": "Ondo US Dollar Yield",
       "symbol": "USDY",
       "price": 1.16,
-      "marketCap": 2372699015,
-      "volume24h": 11932408,
+      "marketCap": 2373688651,
+      "volume24h": 8595515,
       "marketCapRank": 33,
-      "change24h": 0.10752,
-      "change7d": 0.0169,
-      "change30d": 0.2877
-    },
-    "UNI": {
-      "id": "uniswap",
-      "name": "Uniswap",
-      "symbol": "UNI",
-      "price": 3.79,
-      "marketCap": 2293029293,
-      "volume24h": 153880196,
-      "marketCapRank": 34,
-      "change24h": -3.33778,
-      "change7d": -3.4775,
-      "change30d": -26.0399
-    },
-    "EURSAFO": {
-      "id": "spiko-amundi-overnight-swap-fund-eur",
-      "name": "Spiko Amundi Overnight Swap Fund (EUR)",
-      "symbol": "EURSAFO",
-      "price": 1.088,
-      "marketCap": 2288785156,
-      "volume24h": 0,
-      "marketCapRank": 35,
-      "change24h": -0.99184,
-      "change7d": -1.8455,
-      "change30d": -2.8268
+      "change24h": 0.10643,
+      "change7d": 0.036,
+      "change30d": 0.3044
     },
     "BUIDL": {
       "id": "blackrock-usd-institutional-digital-liquidity-fund",
       "name": "BlackRock USD Institutional Digital Liquidity Fund",
       "symbol": "BUIDL",
       "price": 1,
-      "marketCap": 2266523867,
+      "marketCap": 2316483867,
       "volume24h": 0,
-      "marketCapRank": 36,
+      "marketCapRank": 34,
       "change24h": 0,
       "change7d": 0,
       "change30d": 0
+    },
+    "UNI": {
+      "id": "uniswap",
+      "name": "Uniswap",
+      "symbol": "UNI",
+      "price": 3.79,
+      "marketCap": 2293760270,
+      "volume24h": 153144582,
+      "marketCapRank": 35,
+      "change24h": -2.96641,
+      "change7d": -2.4682,
+      "change30d": -26.294
+    },
+    "EURSAFO": {
+      "id": "spiko-amundi-overnight-swap-fund-eur",
+      "name": "Spiko Amundi Overnight Swap Fund (EUR)",
+      "symbol": "EURSAFO",
+      "price": 1.088,
+      "marketCap": 2289163571,
+      "volume24h": 0,
+      "marketCapRank": 36,
+      "change24h": -0.91499,
+      "change7d": -1.8397,
+      "change30d": -2.853
     },
     "SUI": {
       "id": "sui",
       "name": "Sui",
       "symbol": "SUI",
-      "price": 0.52545,
-      "marketCap": 2185146933,
-      "volume24h": 207050586,
+      "price": 0.527578,
+      "marketCap": 2194534968,
+      "volume24h": 204097285,
       "marketCapRank": 37,
-      "change24h": -3.5815,
-      "change7d": -12.0999,
-      "change30d": -26.9171
+      "change24h": -2.45541,
+      "change7d": -10.9473,
+      "change30d": -27.0652
     },
     "GRAM": {
       "id": "the-open-network",
       "name": "Gram (prev. Toncoin)",
       "symbol": "GRAM",
-      "price": 0.713658,
-      "marketCap": 2089070010,
-      "volume24h": 31168017,
+      "price": 0.719034,
+      "marketCap": 2104787925,
+      "volume24h": 31782595,
       "marketCapRank": 38,
-      "change24h": -0.77975,
-      "change7d": -8.8528,
-      "change30d": -32.0652
+      "change24h": -0.40939,
+      "change7d": -7.3613,
+      "change30d": -31.2567
     },
     "USD1": {
       "id": "usd1-wlfi",
       "name": "USD1",
       "symbol": "USD1",
-      "price": 0.998895,
-      "marketCap": 2009886344,
-      "volume24h": 700217025,
+      "price": 0.998872,
+      "marketCap": 2009841527,
+      "volume24h": 688258775,
       "marketCapRank": 39,
-      "change24h": -0.01652,
-      "change7d": -0.0062,
-      "change30d": 0.0043
+      "change24h": 0.00202,
+      "change7d": -0.0288,
+      "change30d": 0.0331
     },
     "HBAR": {
       "id": "hedera-hashgraph",
       "name": "Hedera",
       "symbol": "HBAR",
-      "price": 0.04433181,
-      "marketCap": 1965689271,
-      "volume24h": 53123941,
+      "price": 0.04434865,
+      "marketCap": 1966832033,
+      "volume24h": 52985264,
       "marketCapRank": 40,
-      "change24h": -2.24635,
-      "change7d": -7.8083,
-      "change30d": -22.8053
+      "change24h": -2.64811,
+      "change7d": -7.431,
+      "change30d": -23.1934
     },
     "SHIB": {
       "id": "shiba-inu",
       "name": "Shiba Inu",
       "symbol": "SHIB",
       "price": 0.00000307,
-      "marketCap": 1806322324,
-      "volume24h": 39657039,
+      "marketCap": 1806980360,
+      "volume24h": 38988909,
       "marketCapRank": 41,
-      "change24h": -2.6718,
-      "change7d": -7.9199,
-      "change30d": -20.3726
+      "change24h": -2.73724,
+      "change7d": -7.1358,
+      "change30d": -20.9917
     },
     "TAO": {
       "id": "bittensor",
       "name": "Bittensor",
       "symbol": "TAO",
-      "price": 150.68,
-      "marketCap": 1767324884,
-      "volume24h": 90997720,
+      "price": 150.19,
+      "marketCap": 1762145076,
+      "volume24h": 91376401,
       "marketCapRank": 42,
-      "change24h": 2.72772,
-      "change7d": -0.268,
-      "change30d": -20.6598
+      "change24h": 3.14208,
+      "change7d": 0.7582,
+      "change30d": -21.5287
     },
     "U": {
       "id": "united-stables",
       "name": "United Stables",
       "symbol": "U",
-      "price": 0.999747,
-      "marketCap": 1747350146,
-      "volume24h": 211433397,
+      "price": 0.999873,
+      "marketCap": 1747423360,
+      "volume24h": 211169387,
       "marketCapRank": 43,
-      "change24h": -0.01583,
-      "change7d": -0.0297,
-      "change30d": 0.0539
+      "change24h": 0.0147,
+      "change7d": -0.0279,
+      "change30d": 0.0786
     },
     "CRO": {
       "id": "crypto-com-chain",
       "name": "Cronos",
       "symbol": "CRO",
-      "price": 0.03267632,
-      "marketCap": 1699111655,
-      "volume24h": 4539717,
+      "price": 0.03285686,
+      "marketCap": 1708495298,
+      "volume24h": 4564408,
       "marketCapRank": 44,
-      "change24h": -3.80701,
-      "change7d": -8.608,
-      "change30d": -24.1035
+      "change24h": -3.53682,
+      "change7d": -7.2749,
+      "change30d": -24.0752
     },
     "OKB": {
       "id": "okb",
       "name": "OKB",
       "symbol": "OKB",
-      "price": 77.45,
-      "marketCap": 1626620966,
-      "volume24h": 19605602,
+      "price": 77.86,
+      "marketCap": 1635059680,
+      "volume24h": 19718692,
       "marketCapRank": 45,
-      "change24h": -3.76917,
-      "change7d": -4.3592,
-      "change30d": -8.7908
+      "change24h": -2.61412,
+      "change7d": -4.1476,
+      "change30d": -8.8695
     },
     "QNT": {
       "id": "quant-network",
       "name": "Quant",
       "symbol": "QNT",
-      "price": 110.96,
-      "marketCap": 1614971634,
-      "volume24h": 35520766,
+      "price": 110.34,
+      "marketCap": 1606177988,
+      "volume24h": 35453620,
       "marketCapRank": 46,
-      "change24h": -3.81863,
-      "change7d": -6.6793,
-      "change30d": -29.6791
+      "change24h": -4.35805,
+      "change7d": -6.1109,
+      "change30d": -28.8271
     },
     "PAXG": {
       "id": "pax-gold",
       "name": "PAX Gold",
       "symbol": "PAXG",
-      "price": 3626.47,
-      "marketCap": 1581470924,
-      "volume24h": 72898438,
+      "price": 3635.98,
+      "marketCap": 1585625691,
+      "volume24h": 73163688,
       "marketCapRank": 47,
-      "change24h": -1.8978,
-      "change7d": -3.8114,
-      "change30d": -5.9006
+      "change24h": -1.40943,
+      "change7d": -3.4303,
+      "change30d": -5.5549
     },
     "PEPE": {
       "id": "pepe",
       "name": "Pepe",
       "symbol": "PEPE",
-      "price": 0.00000359,
-      "marketCap": 1508409143,
-      "volume24h": 270169979,
+      "price": 0.00000363,
+      "marketCap": 1526457076,
+      "volume24h": 275624066,
       "marketCapRank": 48,
-      "change24h": 3.41582,
-      "change7d": -0.9248,
-      "change30d": -6.0038
+      "change24h": 4.71541,
+      "change7d": 0.0594,
+      "change30d": -7.7334
     },
     "OUSD": {
       "id": "open-usd",
       "name": "Open USD",
       "symbol": "OUSD",
-      "price": 1,
-      "marketCap": 1504699089,
-      "volume24h": 690352,
+      "price": 0.99936,
+      "marketCap": 1501300382,
+      "volume24h": 691227,
       "marketCapRank": 49,
-      "change24h": 0.0524,
-      "change7d": -0.0332,
-      "change30d": 0.0345
+      "change24h": 0.03822,
+      "change7d": -0.148,
+      "change30d": 0.0205
     },
     "USDF": {
       "id": "falcon-finance",
       "name": "Falcon USD",
       "symbol": "USDF",
-      "price": 0.995365,
-      "marketCap": 1500806283,
-      "volume24h": 933223,
+      "price": 0.995268,
+      "marketCap": 1500660107,
+      "volume24h": 880400,
       "marketCapRank": 50,
-      "change24h": 0.00224,
-      "change7d": -0.0642,
-      "change30d": -0.0071
+      "change24h": -0.02414,
+      "change7d": -0.0985,
+      "change30d": -0.0026
     },
     "USDD": {
       "id": "usdd",
       "name": "USDD",
       "symbol": "USDD",
-      "price": 0.996401,
-      "marketCap": 1432698638,
-      "volume24h": 5174978,
+      "price": 0.996871,
+      "marketCap": 1440232488,
+      "volume24h": 5008134,
       "marketCapRank": 51,
-      "change24h": -0.09207,
-      "change7d": -0.1812,
-      "change30d": -0.1268
+      "change24h": 0.16436,
+      "change7d": -0.1932,
+      "change30d": -0.0719
     },
     "ENA": {
       "id": "ethena",
       "name": "Ethena",
       "symbol": "ENA",
-      "price": 0.100561,
-      "marketCap": 1365824278,
-      "volume24h": 287453831,
+      "price": 0.101178,
+      "marketCap": 1375393613,
+      "volume24h": 290399532,
       "marketCapRank": 52,
-      "change24h": -1.1824,
-      "change7d": -0.7255,
-      "change30d": -13.8632
-    },
-    "BFUSD": {
-      "id": "bfusd",
-      "name": "BFUSD",
-      "symbol": "BFUSD",
-      "price": 0.99825,
-      "marketCap": 1317689731,
-      "volume24h": 6589840,
-      "marketCapRank": 53,
-      "change24h": -0.03872,
-      "change7d": -0.061,
-      "change30d": -0.0127
+      "change24h": 1.71739,
+      "change7d": 2.0696,
+      "change30d": -13.4561
     },
     "AAVE": {
       "id": "aave",
       "name": "Aave",
       "symbol": "AAVE",
-      "price": 84.84,
-      "marketCap": 1310302489,
-      "volume24h": 125963531,
+      "price": 85.34,
+      "marketCap": 1318259422,
+      "volume24h": 126807887,
+      "marketCapRank": 53,
+      "change24h": -2.16971,
+      "change7d": -5.8961,
+      "change30d": -20.8134
+    },
+    "BFUSD": {
+      "id": "bfusd",
+      "name": "BFUSD",
+      "symbol": "BFUSD",
+      "price": 0.99845,
+      "marketCap": 1317954614,
+      "volume24h": 6594085,
       "marketCapRank": 54,
-      "change24h": -2.03936,
-      "change7d": -6.9085,
-      "change30d": -20.8965
+      "change24h": -0.01537,
+      "change7d": -0.0837,
+      "change30d": -0.0344
     },
     "PIEVERSE": {
       "id": "pieverse",
       "name": "Pieverse",
       "symbol": "PIEVERSE",
-      "price": 4.64,
-      "marketCap": 1275574166,
-      "volume24h": 14858668,
+      "price": 4.68,
+      "marketCap": 1285108037,
+      "volume24h": 14638596,
       "marketCapRank": 55,
-      "change24h": 5.99877,
-      "change7d": 2.9453,
-      "change30d": 119.0363
+      "change24h": 6.08199,
+      "change7d": 8.6381,
+      "change30d": 132.6252
     },
     "JST": {
       "id": "just",
       "name": "JUST",
       "symbol": "JST",
-      "price": 0.158236,
-      "marketCap": 1268862747,
-      "volume24h": 15793087,
+      "price": 0.15859,
+      "marketCap": 1271574246,
+      "volume24h": 15657737,
       "marketCapRank": 56,
-      "change24h": 1.09997,
-      "change7d": 8.6034,
-      "change30d": 11.5388
+      "change24h": 0.66545,
+      "change7d": 9.7313,
+      "change30d": 13.706
     },
     "VVV": {
       "id": "venice-token",
       "name": "Venice Token",
       "symbol": "VVV",
-      "price": 25.06,
-      "marketCap": 1242938345,
-      "volume24h": 53138932,
+      "price": 24.47,
+      "marketCap": 1213694084,
+      "volume24h": 52081311,
       "marketCapRank": 57,
-      "change24h": 8.91621,
-      "change7d": 2.1091,
-      "change30d": 23.6986
+      "change24h": 5.98189,
+      "change7d": 1.9878,
+      "change30d": 21.5295
     },
     "USDGO": {
       "id": "usdgo",
       "name": "USDGO",
       "symbol": "USDGO",
-      "price": 0.999628,
-      "marketCap": 1212978030,
-      "volume24h": 11165765,
+      "price": 0.999626,
+      "marketCap": 1212975866,
+      "volume24h": 10823489,
       "marketCapRank": 58,
-      "change24h": -0.04302,
-      "change7d": -0.0219,
-      "change30d": 0.0085
+      "change24h": -0.04312,
+      "change7d": -0.0475,
+      "change30d": -0.0045
     },
     "RAIN": {
       "id": "rain",
       "name": "Rain",
       "symbol": "RAIN",
-      "price": 0.00167518,
-      "marketCap": 1197516665,
-      "volume24h": 6848178,
+      "price": 0.00166978,
+      "marketCap": 1192915930,
+      "volume24h": 7117650,
       "marketCapRank": 59,
-      "change24h": 0.2014,
-      "change7d": 2.5505,
-      "change30d": -75.7551
+      "change24h": -0.08611,
+      "change7d": 2.0575,
+      "change30d": -75.1289
     },
     "M": {
       "id": "memecore",
       "name": "MemeCore",
       "symbol": "M",
-      "price": 0.504212,
-      "marketCap": 1164505870,
-      "volume24h": 904740,
+      "price": 0.505778,
+      "marketCap": 1168170942,
+      "volume24h": 929191,
       "marketCapRank": 60,
-      "change24h": -10.0383,
-      "change7d": -10.0564,
-      "change30d": -40.1854
+      "change24h": -9.04708,
+      "change7d": -7.9417,
+      "change30d": -40.1419
     },
     "HTX": {
       "id": "htx-dao",
       "name": "HTX DAO",
       "symbol": "HTX",
       "price": 0.0000013,
-      "marketCap": 1156947963,
-      "volume24h": 54890186,
+      "marketCap": 1157835910,
+      "volume24h": 52940072,
       "marketCapRank": 61,
-      "change24h": -0.7599,
-      "change7d": -0.4799,
-      "change30d": -11.963
+      "change24h": -0.68099,
+      "change7d": -0.3106,
+      "change30d": -11.9788
     },
     "ASTER": {
       "id": "aster-2",
       "name": "Aster",
       "symbol": "ASTER",
-      "price": 0.385779,
-      "marketCap": 975846007,
-      "volume24h": 56802300,
+      "price": 0.387171,
+      "marketCap": 979612713,
+      "volume24h": 56715107,
       "marketCapRank": 62,
-      "change24h": -1.20218,
-      "change7d": -3.421,
-      "change30d": -32.3777
+      "change24h": -1.1697,
+      "change7d": -2.1702,
+      "change30d": -31.6563
     },
     "ONDO": {
       "id": "ondo-finance",
       "name": "Ondo",
       "symbol": "ONDO",
-      "price": 0.199413,
-      "marketCap": 970800704,
-      "volume24h": 57614953,
+      "price": 0.19877,
+      "marketCap": 967878546,
+      "volume24h": 57988007,
       "marketCapRank": 63,
-      "change24h": -1.90803,
-      "change7d": -13.169,
-      "change30d": -34.9563
+      "change24h": -2.23382,
+      "change7d": -12.6812,
+      "change30d": -35.7834
     },
     "SKY": {
       "id": "sky",
       "name": "Sky",
       "symbol": "SKY",
-      "price": 0.04121264,
-      "marketCap": 957991537,
-      "volume24h": 7772085,
+      "price": 0.04137806,
+      "marketCap": 961859416,
+      "volume24h": 7295007,
       "marketCapRank": 64,
-      "change24h": -2.57393,
-      "change7d": -7.1207,
-      "change30d": -18.127
+      "change24h": -2.15345,
+      "change7d": -7.0924,
+      "change30d": -18.2811
     },
     "MORPHO": {
       "id": "morpho",
       "name": "Morpho",
       "symbol": "MORPHO",
-      "price": 1.33,
-      "marketCap": 941611607,
-      "volume24h": 18953225,
+      "price": 1.34,
+      "marketCap": 947183393,
+      "volume24h": 18925731,
       "marketCapRank": 65,
-      "change24h": 3.24195,
-      "change7d": 5.4833,
-      "change30d": -23.2077
+      "change24h": 1.93505,
+      "change7d": 7.716,
+      "change30d": -22.3199
     },
     "DOT": {
       "id": "polkadot",
       "name": "Polkadot",
       "symbol": "DOT",
-      "price": 0.531797,
-      "marketCap": 912954640,
-      "volume24h": 64876241,
+      "price": 0.531472,
+      "marketCap": 912543768,
+      "volume24h": 65043759,
       "marketCapRank": 66,
-      "change24h": -1.94844,
-      "change7d": -0.7018,
-      "change30d": -26.5661
+      "change24h": -1.62693,
+      "change7d": -0.3547,
+      "change30d": -27.2701
     },
     "ALGO": {
       "id": "algorand",
       "name": "Algorand",
       "symbol": "ALGO",
-      "price": 0.095695,
-      "marketCap": 869324986,
-      "volume24h": 77428044,
+      "price": 0.096357,
+      "marketCap": 875685429,
+      "volume24h": 79925072,
       "marketCapRank": 67,
-      "change24h": -5.151,
-      "change7d": 1.9803,
-      "change30d": 20.6108
+      "change24h": -2.61908,
+      "change7d": 3.8399,
+      "change30d": 20.1977
     },
     "BGB": {
       "id": "bitget-token",
       "name": "Bitget Token",
       "symbol": "BGB",
       "price": 1.19,
-      "marketCap": 835254541,
-      "volume24h": 5970665,
+      "marketCap": 834874836,
+      "volume24h": 5931092,
       "marketCapRank": 68,
-      "change24h": -1.39617,
-      "change7d": -9.2451,
-      "change30d": -26.1293
+      "change24h": -1.30474,
+      "change7d": -8.8699,
+      "change30d": -26.0458
     },
     "PUMP": {
       "id": "pump-fun",
       "name": "Pump.fun",
       "symbol": "PUMP",
-      "price": 0.00232521,
-      "marketCap": 810628366,
-      "volume24h": 62625777,
+      "price": 0.0023484,
+      "marketCap": 818982490,
+      "volume24h": 64266380,
       "marketCapRank": 69,
-      "change24h": -1.418,
-      "change7d": -5.5264,
-      "change30d": -18.0522
+      "change24h": 0.55754,
+      "change7d": -3.7769,
+      "change30d": -18.4369
     },
     "USTB": {
       "id": "superstate-short-duration-us-government-securities-fund-ustb",
@@ -9937,108 +9937,108 @@
       "name": "Internet Computer",
       "symbol": "ICP",
       "price": 1.36,
-      "marketCap": 762022307,
-      "volume24h": 34531738,
+      "marketCap": 762354356,
+      "volume24h": 33757324,
       "marketCapRank": 71,
-      "change24h": -5.87153,
-      "change7d": -13.2498,
-      "change30d": -46.2134
+      "change24h": -5.17914,
+      "change7d": -12.8592,
+      "change30d": -46.0295
     },
     "WLD": {
       "id": "worldcoin-wld",
       "name": "Worldcoin",
       "symbol": "WLD",
-      "price": 0.191838,
-      "marketCap": 735404898,
-      "volume24h": 141301615,
+      "price": 0.190571,
+      "marketCap": 730774674,
+      "volume24h": 143881121,
       "marketCapRank": 72,
-      "change24h": -1.2331,
-      "change7d": -2.8976,
-      "change30d": -24.0035
+      "change24h": -0.91549,
+      "change7d": -7.2407,
+      "change30d": -27.5902
     },
     "GHO": {
       "id": "gho",
       "name": "GHO",
       "symbol": "GHO",
-      "price": 0.998959,
-      "marketCap": 709260680,
-      "volume24h": 6431974,
+      "price": 0.998971,
+      "marketCap": 709269639,
+      "volume24h": 5365583,
       "marketCapRank": 73,
-      "change24h": -0.02388,
-      "change7d": -0.0601,
-      "change30d": 0.0887
+      "change24h": 0.02116,
+      "change7d": -0.0743,
+      "change30d": 0.0624
     },
     "GT": {
       "id": "gatechain-token",
       "name": "Gate",
       "symbol": "GT",
       "price": 6.05,
-      "marketCap": 708632335,
-      "volume24h": 3976984,
+      "marketCap": 708260497,
+      "volume24h": 4205373,
       "marketCapRank": 74,
-      "change24h": -1.55941,
-      "change7d": -4.8289,
-      "change30d": -20.1081
+      "change24h": -2.05855,
+      "change7d": -4.3838,
+      "change30d": -18.8222
     },
     "ETC": {
       "id": "ethereum-classic",
       "name": "Ethereum Classic",
       "symbol": "ETC",
-      "price": 4.43,
-      "marketCap": 705748461,
-      "volume24h": 16978302,
+      "price": 4.44,
+      "marketCap": 707671983,
+      "volume24h": 16854679,
       "marketCapRank": 75,
-      "change24h": -2.65307,
-      "change7d": -5.1236,
-      "change30d": -24.7493
+      "change24h": -2.17333,
+      "change7d": -4.3788,
+      "change30d": -24.8467
     },
     "SOFID": {
       "id": "sofiusd",
       "name": "SoFiUSD",
       "symbol": "SOFID",
-      "price": 0.99924,
-      "marketCap": 704994546,
-      "volume24h": 118684406,
+      "price": 0.999181,
+      "marketCap": 704953350,
+      "volume24h": 121995838,
       "marketCapRank": 76,
-      "change24h": -0.01377,
-      "change7d": -0.0532,
-      "change30d": 0.0105
+      "change24h": -0.01693,
+      "change7d": -0.0481,
+      "change30d": 0.0188
     },
     "ARB": {
       "id": "arbitrum",
       "name": "Arbitrum",
       "symbol": "ARB",
-      "price": 0.09837,
-      "marketCap": 688147914,
-      "volume24h": 84065650,
+      "price": 0.100227,
+      "marketCap": 701355180,
+      "volume24h": 86096746,
       "marketCapRank": 77,
-      "change24h": 0.7858,
-      "change7d": -1.6489,
-      "change30d": -24.8023
+      "change24h": 2.84208,
+      "change7d": -0.1561,
+      "change30d": -24.4463
     },
     "PEARL": {
       "id": "pearl-2",
       "name": "Pearl",
       "symbol": "PEARL",
       "price": 1.61,
-      "marketCap": 662074737,
-      "volume24h": 11424130,
+      "marketCap": 659949073,
+      "volume24h": 11188445,
       "marketCapRank": 78,
-      "change24h": -0.82246,
-      "change7d": 15.4058,
-      "change30d": -5.183
+      "change24h": -0.07113,
+      "change7d": 14.9005,
+      "change30d": -4.9919
     },
     "MNT": {
       "id": "mantle",
       "name": "Mantle",
       "symbol": "MNT",
-      "price": 0.197593,
-      "marketCap": 654488830,
-      "volume24h": 22641425,
+      "price": 0.198189,
+      "marketCap": 656402968,
+      "volume24h": 22487056,
       "marketCapRank": 79,
-      "change24h": -2.61652,
-      "change7d": -19.9589,
-      "change30d": -45.8375
+      "change24h": -2.72027,
+      "change7d": -21.6792,
+      "change30d": -46.1482
     },
     "JAAA": {
       "id": "janus-henderson-anemoy-aaa-clo-fund",
@@ -10050,247 +10050,247 @@
       "marketCapRank": 80,
       "change24h": -0.00452,
       "change7d": 0.0611,
-      "change30d": 0.4163
+      "change30d": 0.3722
     },
     "POL": {
       "id": "polygon-ecosystem-token",
       "name": "POL (ex-MATIC)",
       "symbol": "POL",
-      "price": 0.057149,
-      "marketCap": 609610404,
-      "volume24h": 34199823,
+      "price": 0.057256,
+      "marketCap": 610823346,
+      "volume24h": 33890524,
       "marketCapRank": 81,
-      "change24h": -1.11993,
-      "change7d": -7.4572,
-      "change30d": -27.6227
+      "change24h": -0.69757,
+      "change7d": -7.0612,
+      "change30d": -28.2222
     },
     "JUP": {
       "id": "jupiter-exchange-solana",
       "name": "Jupiter",
       "symbol": "JUP",
-      "price": 0.181136,
-      "marketCap": 600824466,
-      "volume24h": 32329274,
+      "price": 0.181767,
+      "marketCap": 603350375,
+      "volume24h": 32376025,
       "marketCapRank": 82,
-      "change24h": -1.53031,
-      "change7d": -9.251,
-      "change30d": -26.9378
+      "change24h": -0.59381,
+      "change7d": -10.2584,
+      "change30d": -26.6332
     },
     "KAS": {
       "id": "kaspa",
       "name": "Kaspa",
       "symbol": "KAS",
-      "price": 0.0214255,
-      "marketCap": 596929770,
-      "volume24h": 7017357,
+      "price": 0.0215678,
+      "marketCap": 600933210,
+      "volume24h": 6362298,
       "marketCapRank": 83,
-      "change24h": -2.2059,
-      "change7d": -15.8491,
-      "change30d": -17.868
+      "change24h": -0.78438,
+      "change7d": -16.5993,
+      "change30d": -18.3874
     },
     "PI": {
       "id": "pi-network",
       "name": "Pi Network",
       "symbol": "PI",
-      "price": 0.051093,
-      "marketCap": 584731841,
-      "volume24h": 3752473,
+      "price": 0.051235,
+      "marketCap": 586438238,
+      "volume24h": 3712378,
       "marketCapRank": 84,
-      "change24h": -2.7078,
-      "change7d": 3.4406,
-      "change30d": -16.7013
+      "change24h": -2.15429,
+      "change7d": 3.9397,
+      "change30d": -16.841
     },
     "LIT": {
       "id": "lighter",
       "name": "Lighter",
       "symbol": "LIT",
-      "price": 2.28,
-      "marketCap": 568713494,
-      "volume24h": 43858125,
+      "price": 2.26,
+      "marketCap": 564186722,
+      "volume24h": 42484547,
       "marketCapRank": 85,
-      "change24h": 1.58193,
-      "change7d": 19.1915,
-      "change30d": -16.1058
+      "change24h": 0.79407,
+      "change7d": 21.5883,
+      "change30d": -15.5608
     },
     "BDX": {
       "id": "beldex",
       "name": "Beldex",
       "symbol": "BDX",
-      "price": 0.069584,
-      "marketCap": 547895262,
-      "volume24h": 7758213,
+      "price": 0.070082,
+      "marketCap": 551722454,
+      "volume24h": 8169707,
       "marketCapRank": 86,
-      "change24h": 0.52905,
-      "change7d": -1.1492,
-      "change30d": -4.7719
+      "change24h": 1.17005,
+      "change7d": 2.9524,
+      "change30d": -2.1711
     },
     "RENDER": {
       "id": "render-token",
       "name": "Render",
       "symbol": "RENDER",
-      "price": 0.971743,
-      "marketCap": 540809572,
-      "volume24h": 21080031,
+      "price": 0.971851,
+      "marketCap": 540908191,
+      "volume24h": 21126219,
       "marketCapRank": 87,
-      "change24h": -0.76,
-      "change7d": -12.1293,
-      "change30d": -29.2225
+      "change24h": -0.43392,
+      "change7d": -12.1579,
+      "change30d": -29.2761
     },
     "NIGHT": {
       "id": "midnight-3",
       "name": "Midnight",
       "symbol": "NIGHT",
-      "price": 0.03239621,
-      "marketCap": 537869497,
-      "volume24h": 10067532,
+      "price": 0.03224865,
+      "marketCap": 535566129,
+      "volume24h": 10006569,
       "marketCapRank": 88,
-      "change24h": -6.49172,
-      "change7d": -26.3148,
-      "change30d": -25.7339
+      "change24h": -7.28656,
+      "change7d": -26.936,
+      "change30d": -25.3048
     },
     "USD0": {
       "id": "usual-usd",
       "name": "Usual USD",
       "symbol": "USD0",
-      "price": 0.998046,
-      "marketCap": 534194561,
-      "volume24h": 911339,
+      "price": 0.998063,
+      "marketCap": 534203847,
+      "volume24h": 913130,
       "marketCapRank": 89,
-      "change24h": -0.12185,
-      "change7d": -0.067,
-      "change30d": -0.1111
+      "change24h": -0.11271,
+      "change7d": -0.0826,
+      "change30d": -0.1106
     },
     "EURC": {
       "id": "euro-coin",
       "name": "EURC",
       "symbol": "EURC",
-      "price": 1.066,
-      "marketCap": 517826517,
-      "volume24h": 39189516,
+      "price": 1.067,
+      "marketCap": 517223237,
+      "volume24h": 37972437,
       "marketCapRank": 90,
-      "change24h": -1.00246,
-      "change7d": -1.9084,
-      "change30d": -3.0659
+      "change24h": -0.93553,
+      "change7d": -1.8363,
+      "change30d": -3.0086
     },
     "ATOM": {
       "id": "cosmos",
       "name": "Cosmos Hub",
       "symbol": "ATOM",
-      "price": 0.921446,
-      "marketCap": 504571706,
-      "volume24h": 24776797,
+      "price": 0.927125,
+      "marketCap": 507758642,
+      "volume24h": 25204754,
       "marketCapRank": 91,
-      "change24h": -1.36605,
-      "change7d": -9.4315,
-      "change30d": -30.9275
+      "change24h": -0.37953,
+      "change7d": -8.0649,
+      "change30d": -30.7984
     },
     "NEXO": {
       "id": "nexo",
       "name": "NEXO",
       "symbol": "NEXO",
-      "price": 0.501979,
-      "marketCap": 502196955,
-      "volume24h": 2443967,
+      "price": 0.50333,
+      "marketCap": 503330250,
+      "volume24h": 2440403,
       "marketCapRank": 92,
-      "change24h": -2.43089,
-      "change7d": -11.5745,
-      "change30d": -25.8689
+      "change24h": -2.35647,
+      "change7d": -10.0458,
+      "change30d": -25.8116
     },
     "TUSD": {
       "id": "true-usd",
       "name": "TrueUSD",
       "symbol": "TUSD",
-      "price": 0.998508,
-      "marketCap": 493767079,
-      "volume24h": 16594619,
+      "price": 0.998561,
+      "marketCap": 493803405,
+      "volume24h": 17028473,
       "marketCapRank": 93,
-      "change24h": 0.00235,
-      "change7d": -0.0921,
-      "change30d": -0.037
+      "change24h": 0.02077,
+      "change7d": -0.1193,
+      "change30d": -0.0293
     },
     "币安人生": {
       "id": "bianrensheng",
       "name": "币安人生 (BinanceLife)",
       "symbol": "币安人生",
-      "price": 0.484695,
-      "marketCap": 484691111,
-      "volume24h": 13832829,
+      "price": 0.482453,
+      "marketCap": 482452774,
+      "volume24h": 13818381,
       "marketCapRank": 94,
-      "change24h": 0.81621,
-      "change7d": -1.7692,
-      "change30d": 3.142
+      "change24h": -0.00037,
+      "change7d": -0.5153,
+      "change30d": 2.6116
     },
     "INJ": {
       "id": "injective-protocol",
       "name": "Injective",
       "symbol": "INJ",
-      "price": 4.73,
-      "marketCap": 472474404,
-      "volume24h": 47852503,
+      "price": 4.75,
+      "marketCap": 474935031,
+      "volume24h": 47617013,
       "marketCapRank": 95,
-      "change24h": -0.67856,
-      "change7d": -8.0388,
-      "change30d": -29.9627
+      "change24h": -0.19563,
+      "change7d": -8.0083,
+      "change30d": -31.5761
     },
     "XDC": {
       "id": "xdce-crowd-sale",
       "name": "XDC Network",
       "symbol": "XDC",
-      "price": 0.02359932,
-      "marketCap": 470719507,
-      "volume24h": 7760603,
+      "price": 0.02354646,
+      "marketCap": 469673922,
+      "volume24h": 7742075,
       "marketCapRank": 96,
-      "change24h": 0.05853,
-      "change7d": -2.0375,
-      "change30d": -18.8208
+      "change24h": -0.01507,
+      "change7d": -0.8379,
+      "change30d": -19.3886
     },
     "EUTBL": {
       "id": "eutbl",
       "name": "Spiko EU T-Bills Money Market Fund",
       "symbol": "EUTBL",
       "price": 1.14,
-      "marketCap": 467031127,
+      "marketCap": 467108344,
       "volume24h": 0,
       "marketCapRank": 97,
-      "change24h": -0.99337,
-      "change7d": -1.8641,
-      "change30d": -2.8636
+      "change24h": -0.91652,
+      "change7d": -1.8457,
+      "change30d": -2.8822
     },
     "CAKE": {
       "id": "pancakeswap-token",
       "name": "PancakeSwap",
       "symbol": "CAKE",
       "price": 1.36,
-      "marketCap": 455532842,
-      "volume24h": 27732007,
+      "marketCap": 456840238,
+      "volume24h": 27774794,
       "marketCapRank": 98,
-      "change24h": -0.73906,
-      "change7d": -0.4498,
-      "change30d": -14.8369
+      "change24h": -0.45274,
+      "change7d": 0.7135,
+      "change30d": -15.8417
     },
     "ZRO": {
       "id": "layerzero",
       "name": "LayerZero",
       "symbol": "ZRO",
-      "price": 0.641411,
-      "marketCap": 420057277,
-      "volume24h": 41389893,
+      "price": 0.643558,
+      "marketCap": 421798152,
+      "volume24h": 42383865,
       "marketCapRank": 99,
-      "change24h": 3.51678,
-      "change7d": -4.3685,
-      "change30d": -55.6578
+      "change24h": 2.34698,
+      "change7d": -2.8056,
+      "change30d": -54.9914
     },
     "HASH": {
       "id": "hash-2",
       "name": "Provenance Blockchain",
       "symbol": "HASH",
-      "price": 0.00645204,
-      "marketCap": 396231403,
-      "volume24h": 8015.47,
+      "price": 0.00644776,
+      "marketCap": 395970042,
+      "volume24h": 8184.67,
       "marketCapRank": 100,
-      "change24h": -0.36295,
-      "change7d": 17.8538,
-      "change30d": -5.6232
+      "change24h": -0.40791,
+      "change7d": 17.0418,
+      "change30d": -5.3979
     }
   },
   "crypto_universe": {
@@ -29948,1447 +29948,1447 @@
     "mostViewed": []
   },
   "global_metrics": {
-    "btcDominance": 54.277502545025,
-    "ethDominance": 10.183407863031,
-    "activeCryptocurrencies": 7685,
+    "btcDominance": 54.26558141407,
+    "ethDominance": 10.195238235812,
+    "activeCryptocurrencies": 7682,
     "activeExchanges": 989,
-    "totalMarketCap": 1621117713643.077,
-    "totalVolume24h": 68618139998.74,
-    "totalVolume24hReported": 552468526332.52,
-    "altcoinMarketCap": 741215505362.6001,
-    "altcoinVolume24h": 37052839791.9659,
-    "lastUpdated": "2026-12-16T19:58:59.999Z",
+    "totalMarketCap": 1621907240246.427,
+    "totalVolume24h": 68827994127.44,
+    "totalVolume24hReported": 559692804280.85,
+    "altcoinMarketCap": 741769846329.8024,
+    "altcoinVolume24h": 36897437374.668365,
+    "lastUpdated": "2026-12-16T21:05:59.999Z",
     "source": "cmc"
   },
   "binance_oi": {
     "ANTHROPIC": {
-      "oiUsd": 80595453.89974006,
-      "oiCoin": 604753.1620000004,
+      "oiUsd": 79686394.95146003,
+      "oiCoin": 602680.3430000002,
       "fundingRate": null
     },
     "BTC": {
-      "oiUsd": 142959325239.92862,
-      "oiCoin": 3265044.610000014,
+      "oiUsd": 140825029474.4505,
+      "oiCoin": 3218438.5000000116,
       "fundingRate": null
     },
     "ETH": {
-      "oiUsd": 9672287952.192616,
-      "oiCoin": 7155276.380000011,
+      "oiUsd": 9589210041.746014,
+      "oiCoin": 7091561.93000001,
       "fundingRate": null
     },
     "OKB": {
-      "oiUsd": 1600271856,
-      "oiCoin": 20622060,
+      "oiUsd": 1600877718.4399998,
+      "oiCoin": 20584772,
       "fundingRate": null
     },
     "SOL": {
-      "oiUsd": 152787296.85000005,
-      "oiCoin": 2842554.360000001,
+      "oiUsd": 152063632.85120007,
+      "oiCoin": 2824361.680000001,
       "fundingRate": null
     },
     "DOGE": {
-      "oiUsd": 37842.34002919997,
-      "oiCoin": 867148.0299999994,
+      "oiUsd": 37510.79884199998,
+      "oiCoin": 861129.4499999995,
       "fundingRate": null
     },
     "XRP": {
-      "oiUsd": 564560.7921539997,
-      "oiCoin": 771890.6099999995,
+      "oiUsd": 556081.7599289996,
+      "oiCoin": 763953.5099999994,
       "fundingRate": null
     },
     "BCH": {
-      "oiUsd": 146444415.91399997,
-      "oiCoin": 839559.7999999998,
+      "oiUsd": 146028009.32799998,
+      "oiCoin": 831405.2,
       "fundingRate": null
     },
     "DOOD": {
-      "oiUsd": 596.307752,
-      "oiCoin": 585764,
+      "oiUsd": 599.123821,
+      "oiCoin": 586801,
       "fundingRate": null
     },
     "ZEC": {
-      "oiUsd": 10267010037.9,
-      "oiCoin": 16242699,
+      "oiUsd": 10056085347.84,
+      "oiCoin": 15919588,
       "fundingRate": null
     },
     "0G": {
-      "oiUsd": 248731.11503999998,
-      "oiCoin": 3644946,
+      "oiUsd": 249575.87746,
+      "oiCoin": 3636542,
       "fundingRate": null
     },
     "1INCH": {
-      "oiUsd": 261441.79776000002,
-      "oiCoin": 5825352,
+      "oiUsd": 263712.86088,
+      "oiCoin": 5849886,
       "fundingRate": null
     },
     "2Z": {
-      "oiUsd": 30948.67542,
-      "oiCoin": 2530554,
+      "oiUsd": 30673.12542,
+      "oiCoin": 2518319,
       "fundingRate": null
     },
     "A": {
-      "oiUsd": 53196.14538,
-      "oiCoin": 981841,
+      "oiUsd": 54038.97946,
+      "oiCoin": 985753,
       "fundingRate": null
     },
     "AAOI": {
-      "oiUsd": 2017059.1104000001,
-      "oiCoin": 61346.08,
+      "oiUsd": 2047908.3975000002,
+      "oiCoin": 61591.23,
       "fundingRate": null
     },
     "AAPL": {
-      "oiUsd": 15342296.724400008,
-      "oiCoin": 46766.74000000003,
+      "oiUsd": 15250163.411700008,
+      "oiCoin": 46581.03000000003,
       "fundingRate": null
     },
     "AAVE": {
-      "oiUsd": 118659391.77500008,
-      "oiCoin": 1396814.500000001,
+      "oiUsd": 118429020.10800008,
+      "oiCoin": 1388545.200000001,
       "fundingRate": null
     },
     "ABBV": {
-      "oiUsd": 110274.46919999999,
-      "oiCoin": 384.58,
+      "oiUsd": 108687.9693,
+      "oiCoin": 384.07,
       "fundingRate": null
     },
     "ACH": {
-      "oiUsd": 1038.449893,
-      "oiCoin": 369161,
+      "oiUsd": 1048.5995520000001,
+      "oiCoin": 371712,
       "fundingRate": null
     },
     "ACN": {
-      "oiUsd": 59402.9616,
-      "oiCoin": 274.48,
+      "oiUsd": 60034.8294,
+      "oiCoin": 273.42,
       "fundingRate": null
     },
     "ACT": {
-      "oiUsd": 624972.067453,
-      "oiCoin": 81260183,
+      "oiUsd": 614636.275752,
+      "oiCoin": 80576334,
       "fundingRate": null
     },
     "ACU": {
-      "oiUsd": 6765.7119,
-      "oiCoin": 80978,
+      "oiUsd": 6719.56454,
+      "oiCoin": 80638,
       "fundingRate": null
     },
     "ADA": {
-      "oiUsd": 177463.12845000002,
-      "oiCoin": 1485047.1,
+      "oiUsd": 176879.05624000003,
+      "oiCoin": 1483884.7000000002,
       "fundingRate": null
     },
     "ADBE": {
-      "oiUsd": 381466.89629999996,
-      "oiCoin": 1894.1699999999998,
+      "oiUsd": 381456.8559999999,
+      "oiCoin": 1893.6499999999996,
       "fundingRate": null
     },
     "ADI": {
-      "oiUsd": 17443.126399999997,
-      "oiCoin": 51.519999999999996,
+      "oiUsd": 16697.238,
+      "oiCoin": 49.15,
       "fundingRate": null
     },
     "AEHR": {
-      "oiUsd": 84437.21,
-      "oiCoin": 1781.0000000000002,
+      "oiUsd": 86244.48,
+      "oiCoin": 1785.6000000000001,
       "fundingRate": null
     },
     "AEON": {
-      "oiUsd": 40315.77188,
-      "oiCoin": 3280372,
+      "oiUsd": 40686.1246,
+      "oiCoin": 3273220,
       "fundingRate": null
     },
     "AERO": {
-      "oiUsd": 282113.1102,
-      "oiCoin": 869914,
+      "oiUsd": 283351.3128,
+      "oiCoin": 871314,
       "fundingRate": null
     },
     "AEVO": {
-      "oiUsd": 136128.97935,
-      "oiCoin": 9972819,
+      "oiUsd": 136866.17352,
+      "oiCoin": 9961148,
       "fundingRate": null
     },
     "AGLD": {
-      "oiUsd": 261824.19304,
-      "oiCoin": 2697272,
+      "oiUsd": 267126.4008,
+      "oiCoin": 2762424,
       "fundingRate": null
     },
     "AGPU": {
-      "oiUsd": 45687.827999999994,
-      "oiCoin": 9228,
+      "oiUsd": 46529.67,
+      "oiCoin": 9020,
       "fundingRate": null
     },
     "AI": {
-      "oiUsd": 3635.1451399999996,
-      "oiCoin": 364243,
+      "oiUsd": 3621.6780599999997,
+      "oiCoin": 361806,
       "fundingRate": null
     },
     "AIXBT": {
-      "oiUsd": 32863.67826,
-      "oiCoin": 3377562,
+      "oiUsd": 32773.0698,
+      "oiCoin": 3371715,
       "fundingRate": null
     },
     "AKE": {
-      "oiUsd": 13709.4721344,
-      "oiCoin": 30223704,
+      "oiUsd": 13788.40281,
+      "oiCoin": 30304182,
       "fundingRate": null
     },
     "ALAB": {
-      "oiUsd": 320529.90540000005,
-      "oiCoin": 1555.14,
+      "oiUsd": 318127.3812,
+      "oiCoin": 1526.23,
       "fundingRate": null
     },
     "ALGO": {
-      "oiUsd": 665184.43835,
-      "oiCoin": 6954359,
+      "oiUsd": 669392.74245,
+      "oiCoin": 6961963,
       "fundingRate": null
     },
     "ALLO": {
-      "oiUsd": 230412.33591,
-      "oiCoin": 1604431,
+      "oiUsd": 232386.66786000002,
+      "oiCoin": 1614469,
       "fundingRate": null
     },
     "AMAT": {
-      "oiUsd": 514095.1732000001,
-      "oiCoin": 1679.8300000000002,
+      "oiUsd": 527106.885,
+      "oiCoin": 1723.98,
       "fundingRate": null
     },
     "AMC": {
-      "oiUsd": 88911.68,
-      "oiCoin": 25520,
+      "oiUsd": 88703.705,
+      "oiCoin": 25453,
       "fundingRate": null
     },
     "AMD": {
-      "oiUsd": 7137959.815799999,
-      "oiCoin": 15742.489999999998,
+      "oiUsd": 7127955.2382,
+      "oiCoin": 15666.179999999998,
       "fundingRate": null
     },
     "AMDL": {
-      "oiUsd": 84377.616,
-      "oiCoin": 2539.2000000000003,
+      "oiUsd": 83913.97860000002,
+      "oiCoin": 2518.2000000000003,
       "fundingRate": null
     },
     "AMGN": {
-      "oiUsd": 22998.222,
-      "oiCoin": 48.87,
+      "oiUsd": 22838.141200000002,
+      "oiCoin": 48.86,
       "fundingRate": null
     },
     "AMZN": {
-      "oiUsd": 4166532.7452,
-      "oiCoin": 16654.14,
+      "oiUsd": 4159819.9026000006,
+      "oiCoin": 16584.22,
       "fundingRate": null
     },
     "ANDD": {
-      "oiUsd": 26825.164800000002,
-      "oiCoin": 4908,
+      "oiUsd": 31147.0165,
+      "oiCoin": 5639,
       "fundingRate": null
     },
     "ANIME": {
-      "oiUsd": 22608.12516,
-      "oiCoin": 12154906,
+      "oiUsd": 22658.897712,
+      "oiCoin": 12143032,
       "fundingRate": null
     },
     "ANUU": {
-      "oiUsd": 64355.3582,
-      "oiCoin": 2054.9,
+      "oiUsd": 64475.052500000005,
+      "oiCoin": 2097.5,
       "fundingRate": null
     },
     "APE": {
-      "oiUsd": 15337953.390800001,
-      "oiCoin": 320877686,
+      "oiUsd": 15371561.14448,
+      "oiCoin": 319974212,
       "fundingRate": null
     },
     "API3": {
-      "oiUsd": 310456.1988,
-      "oiCoin": 2187852,
+      "oiUsd": 310736.75399999996,
+      "oiCoin": 2188287,
       "fundingRate": null
     },
     "APLD": {
-      "oiUsd": 64518.18999999999,
-      "oiCoin": 5919.0999999999985,
+      "oiUsd": 65216.359999999986,
+      "oiCoin": 5917.999999999999,
       "fundingRate": null
     },
     "APP": {
-      "oiUsd": 764772.3496000001,
-      "oiCoin": 1723.1200000000001,
+      "oiUsd": 769651.735,
+      "oiCoin": 1719.7,
       "fundingRate": null
     },
     "APR": {
-      "oiUsd": 42864.63222,
-      "oiCoin": 2253661,
+      "oiUsd": 43015.25824,
+      "oiCoin": 2249752,
       "fundingRate": null
     },
     "APT": {
-      "oiUsd": 2175198.4268,
-      "oiCoin": 6874837,
+      "oiUsd": 2198243.3175,
+      "oiCoin": 6923601,
       "fundingRate": null
     },
     "AR": {
-      "oiUsd": 5242786.402,
-      "oiCoin": 2915899,
+      "oiUsd": 5198197.136,
+      "oiCoin": 2881484,
       "fundingRate": null
     },
     "ARB": {
-      "oiUsd": 772618.4763999999,
-      "oiCoin": 7843842.399999999,
+      "oiUsd": 787077.8328839998,
+      "oiCoin": 7873927.8999999985,
       "fundingRate": null
     },
     "ARKM": {
-      "oiUsd": 255831.9239,
-      "oiCoin": 4655722,
+      "oiUsd": 255373.42866,
+      "oiCoin": 4640622,
       "fundingRate": null
     },
     "ARM": {
-      "oiUsd": 1399633.999,
-      "oiCoin": 8155.9,
+      "oiUsd": 1406122.588,
+      "oiCoin": 8200.4,
       "fundingRate": null
     },
     "ARX": {
-      "oiUsd": 57305.3217,
-      "oiCoin": 403843,
+      "oiUsd": 57604.6053,
+      "oiCoin": 404811,
       "fundingRate": null
     },
     "ASML": {
-      "oiUsd": 870526.1523,
-      "oiCoin": 653.401,
+      "oiUsd": 868286.8904,
+      "oiCoin": 652.651,
       "fundingRate": null
     },
     "ASTER": {
-      "oiUsd": 4336092.786,
-      "oiCoin": 11233401,
+      "oiUsd": 4342076.0313,
+      "oiCoin": 11228539,
       "fundingRate": null
     },
     "ASTS": {
-      "oiUsd": 369646.71920000005,
-      "oiCoin": 15851.060000000001,
+      "oiUsd": 367652.368,
+      "oiCoin": 15908.800000000001,
       "fundingRate": null
     },
     "AT": {
-      "oiUsd": 58435.464759999995,
-      "oiCoin": 1180276,
+      "oiUsd": 58325.65625,
+      "oiCoin": 1172375,
       "fundingRate": null
     },
     "ATH": {
-      "oiUsd": 3574.91988,
-      "oiCoin": 1446165,
+      "oiUsd": 3602.4299360000005,
+      "oiCoin": 1447922,
       "fundingRate": null
     },
     "ATOM": {
-      "oiUsd": 2323402.934,
-      "oiCoin": 2528186,
+      "oiUsd": 2352558.56,
+      "oiCoin": 2540560,
       "fundingRate": null
     },
     "AUCTION": {
-      "oiUsd": 4737380.274,
-      "oiCoin": 2538789,
+      "oiUsd": 4758041.808,
+      "oiCoin": 2541689,
       "fundingRate": null
     },
     "AVAX": {
-      "oiUsd": 7516387.507200001,
-      "oiCoin": 1345094.4000000001,
+      "oiUsd": 7509644.759700002,
+      "oiCoin": 1343647.3000000003,
       "fundingRate": null
     },
     "AVGO": {
-      "oiUsd": 4481974.983200001,
-      "oiCoin": 12339.560000000001,
+      "oiUsd": 4460822.2142,
+      "oiCoin": 12350.69,
       "fundingRate": null
     },
     "AVNT": {
-      "oiUsd": 339375.56704,
-      "oiCoin": 6764512,
+      "oiUsd": 339946.3551,
+      "oiCoin": 6747645,
       "fundingRate": null
     },
     "AXIS": {
-      "oiUsd": 26740.604239999997,
-      "oiCoin": 500948,
+      "oiUsd": 26543.88472,
+      "oiCoin": 498664,
       "fundingRate": null
     },
     "AXS": {
-      "oiUsd": 7916769.7232,
-      "oiCoin": 15909907,
+      "oiUsd": 7982257.819200001,
+      "oiCoin": 15970904,
       "fundingRate": null
     },
     "AXTI": {
-      "oiUsd": 1740899.2491,
-      "oiCoin": 50126.67,
+      "oiUsd": 1730775.7656000003,
+      "oiCoin": 49058.270000000004,
       "fundingRate": null
     },
     "AZTEC": {
-      "oiUsd": 2555.2497719999997,
-      "oiCoin": 346146,
+      "oiUsd": 2618.0849279999998,
+      "oiCoin": 351138,
       "fundingRate": null
     },
     "BABY": {
-      "oiUsd": 53401.163156999995,
-      "oiCoin": 12387187,
+      "oiUsd": 52747.443904,
+      "oiCoin": 12289712,
       "fundingRate": null
     },
     "BAC": {
-      "oiUsd": 125491.2365,
-      "oiCoin": 2789.5,
+      "oiUsd": 124691.5528,
+      "oiCoin": 2776.6,
       "fundingRate": null
     },
     "BAND": {
-      "oiUsd": 100553.70000000001,
-      "oiCoin": 874380,
+      "oiUsd": 102092.30279999999,
+      "oiCoin": 879348,
       "fundingRate": null
     },
     "BARD": {
-      "oiUsd": 1283288.0686,
-      "oiCoin": 16378916,
+      "oiUsd": 1269229.01424,
+      "oiCoin": 16205682,
       "fundingRate": null
     },
     "BASED": {
-      "oiUsd": 411435.05303999997,
-      "oiCoin": 6888248,
+      "oiUsd": 373957.23222,
+      "oiCoin": 6723431,
       "fundingRate": null
     },
     "BAT": {
-      "oiUsd": 100787.37365,
-      "oiCoin": 1784795,
+      "oiUsd": 103112.33499999999,
+      "oiCoin": 1791700,
       "fundingRate": null
     },
     "BB": {
-      "oiUsd": 346270.12,
-      "oiCoin": 30205,
+      "oiUsd": 346903.29600000003,
+      "oiCoin": 30176,
       "fundingRate": null
     },
     "BE": {
-      "oiUsd": 1176970.0488,
-      "oiCoin": 6118.579999999999,
+      "oiUsd": 1168110.0535,
+      "oiCoin": 6069.049999999999,
       "fundingRate": null
     },
     "BEAT": {
-      "oiUsd": 110848.55584,
-      "oiCoin": 2839358.5,
+      "oiUsd": 110605.2363,
+      "oiCoin": 2836031.7,
       "fundingRate": null
     },
     "BERA": {
-      "oiUsd": 6583927.44262,
-      "oiCoin": 108627742,
+      "oiUsd": 6574748.49044,
+      "oiCoin": 108530018,
       "fundingRate": null
     },
     "BICO": {
-      "oiUsd": 302195.614002,
-      "oiCoin": 44420934,
+      "oiUsd": 318093.274632,
+      "oiCoin": 46833521,
       "fundingRate": null
     },
     "BIDU": {
-      "oiUsd": 32798.871699999996,
-      "oiCoin": 532.6999999999999,
+      "oiUsd": 32876.7648,
+      "oiCoin": 532.4,
       "fundingRate": null
     },
     "BIGTIME": {
-      "oiUsd": 44076.148808000005,
-      "oiCoin": 10958764,
+      "oiUsd": 44667.33425,
+      "oiCoin": 11039875,
       "fundingRate": null
     },
     "BILL": {
-      "oiUsd": 3580.091064,
-      "oiCoin": 1063604,
+      "oiUsd": 3578.21754,
+      "oiCoin": 1066215,
       "fundingRate": null
     },
     "BILI": {
-      "oiUsd": 75085.92499999999,
-      "oiCoin": 5947.4,
+      "oiUsd": 74935.68,
+      "oiCoin": 5952,
       "fundingRate": null
     },
     "BIO": {
-      "oiUsd": 547950.315,
-      "oiCoin": 49813665,
+      "oiUsd": 551973.0513599999,
+      "oiCoin": 49997559,
       "fundingRate": null
     },
     "BITO": {
-      "oiUsd": 48679.3734,
-      "oiCoin": 4191.8,
+      "oiUsd": 48743.90190000001,
+      "oiCoin": 4188.700000000001,
       "fundingRate": null
     },
     "BLEND": {
-      "oiUsd": 10427.41546,
-      "oiCoin": 293482,
+      "oiUsd": 11764.430999999999,
+      "oiCoin": 333270,
       "fundingRate": null
     },
     "BLUR": {
-      "oiUsd": 34016.020422,
-      "oiCoin": 12293466,
+      "oiUsd": 34513.144282,
+      "oiCoin": 12374738,
       "fundingRate": null
     },
     "BMNR": {
-      "oiUsd": 2812462.0650000004,
-      "oiCoin": 262601.5,
+      "oiUsd": 2804073.589,
+      "oiCoin": 262308.10000000003,
       "fundingRate": null
     },
     "BNB": {
-      "oiUsd": 2445121012.7999997,
-      "oiCoin": 5733664,
+      "oiUsd": 2475031789.35,
+      "oiCoin": 5803803,
       "fundingRate": null
     },
     "BOME": {
-      "oiUsd": 763.7886305000001,
-      "oiCoin": 1888229,
+      "oiUsd": 792.8396307,
+      "oiCoin": 1954251,
       "fundingRate": null
     },
     "BONK": {
-      "oiUsd": 8.591092664,
-      "oiCoin": 4767532,
+      "oiUsd": 8.666043911000001,
+      "oiCoin": 4779947,
       "fundingRate": null
     },
     "BOT": {
-      "oiUsd": 152172.40600000002,
-      "oiCoin": 7775.800000000001,
+      "oiUsd": 153228.096,
+      "oiCoin": 7849.8,
       "fundingRate": null
     },
     "BRETT": {
-      "oiUsd": 408.29632799999996,
-      "oiCoin": 167816,
+      "oiUsd": 409.591,
+      "oiCoin": 167180,
       "fundingRate": null
     },
     "BREV": {
-      "oiUsd": 390521.77113,
-      "oiCoin": 7608061,
+      "oiUsd": 392869.96362,
+      "oiCoin": 7627062,
       "fundingRate": null
     },
     "BRKB": {
-      "oiUsd": 622877.1291000001,
-      "oiCoin": 1117.89,
+      "oiUsd": 622882.0448,
+      "oiCoin": 1114.04,
       "fundingRate": null
     },
     "BSB": {
-      "oiUsd": 39731.70788,
-      "oiCoin": 659338,
+      "oiUsd": 40009.7016,
+      "oiCoin": 673564,
       "fundingRate": null
     },
     "BSP": {
-      "oiUsd": 384283.57600000006,
-      "oiCoin": 9483.800000000001,
+      "oiUsd": 380221.57800000004,
+      "oiCoin": 9484.2,
       "fundingRate": null
     },
     "BTW": {
-      "oiUsd": 7797753.2154,
-      "oiCoin": 2341527,
+      "oiUsd": 7555949.6666,
+      "oiCoin": 2294758,
       "fundingRate": null
     },
     "BWET": {
-      "oiUsd": 77348.10999999999,
-      "oiCoin": 124.24999999999999,
+      "oiUsd": 77178.14579999998,
+      "oiCoin": 123.40999999999998,
       "fundingRate": null
     },
     "BX": {
-      "oiUsd": 128349.5162,
-      "oiCoin": 1185.02,
+      "oiUsd": 128100.06450000001,
+      "oiCoin": 1179.45,
       "fundingRate": null
     },
     "BYD": {
-      "oiUsd": 128865.7668,
-      "oiCoin": 18223,
+      "oiUsd": 129650.7144,
+      "oiCoin": 18334,
       "fundingRate": null
     },
     "BZ": {
-      "oiUsd": 971189135.88,
-      "oiCoin": 11415011,
+      "oiUsd": 972633490.4899999,
+      "oiCoin": 11425273,
       "fundingRate": null
     },
     "CAP": {
-      "oiUsd": 56475.5865,
-      "oiCoin": 469925,
+      "oiUsd": 56457.176,
+      "oiCoin": 469850,
       "fundingRate": null
     },
     "CASHCAT": {
-      "oiUsd": 113640.07914,
-      "oiCoin": 2535477,
+      "oiUsd": 112562.45854,
+      "oiCoin": 2536333,
       "fundingRate": null
     },
     "CBRS": {
-      "oiUsd": 1961552.4229,
-      "oiCoin": 15576.529999999999,
+      "oiUsd": 1933239.6918,
+      "oiCoin": 15178.14,
       "fundingRate": null
     },
     "CC": {
-      "oiUsd": 258323.01874000003,
-      "oiCoin": 3678767,
+      "oiUsd": 257757.62219999998,
+      "oiCoin": 3671761,
       "fundingRate": null
     },
     "CEG": {
-      "oiUsd": 41182.018899999995,
-      "oiCoin": 162.91,
+      "oiUsd": 33790.5999,
+      "oiCoin": 133.47,
       "fundingRate": null
     },
     "CELO": {
-      "oiUsd": 319889.83572000003,
-      "oiCoin": 7021287,
+      "oiUsd": 322078.88496,
+      "oiCoin": 7013913,
       "fundingRate": null
     },
     "CFX": {
-      "oiUsd": 203979.916,
-      "oiCoin": 6334780,
+      "oiUsd": 206775.84149999998,
+      "oiCoin": 6441615,
       "fundingRate": null
     },
     "CGNX": {
-      "oiUsd": 32207.478,
-      "oiCoin": 687.9,
+      "oiUsd": 32983.137,
+      "oiCoin": 695.7,
       "fundingRate": null
     },
     "CHIP": {
-      "oiUsd": 9899.16821,
-      "oiCoin": 616003,
+      "oiUsd": 10000.392029999999,
+      "oiCoin": 627771,
       "fundingRate": null
     },
     "CHZ": {
-      "oiUsd": 65044.15598,
-      "oiCoin": 10185430,
+      "oiUsd": 65109.898473,
+      "oiCoin": 10184561,
       "fundingRate": null
     },
     "CIEN": {
-      "oiUsd": 87789.1655,
-      "oiCoin": 315.55,
+      "oiUsd": 88585.2968,
+      "oiCoin": 316.06,
       "fundingRate": null
     },
     "CL": {
-      "oiUsd": 255023088.67999998,
-      "oiCoin": 3250358,
+      "oiUsd": 254460969.45999998,
+      "oiCoin": 3241954,
       "fundingRate": null
     },
     "CNPY": {
-      "oiUsd": 31227.057510000002,
-      "oiCoin": 680773,
+      "oiUsd": 30449.139489999998,
+      "oiCoin": 670243,
       "fundingRate": null
     },
     "COAI": {
-      "oiUsd": 3877444.788,
-      "oiCoin": 24083508,
+      "oiUsd": 3894051.5037999996,
+      "oiCoin": 24052202,
       "fundingRate": null
     },
     "COHR": {
-      "oiUsd": 1080934.1888,
-      "oiCoin": 4156.48,
+      "oiUsd": 1077540.85,
+      "oiCoin": 4157.5,
       "fundingRate": null
     },
     "COIN": {
-      "oiUsd": 1669009.9284000003,
-      "oiCoin": 19237.090000000004,
+      "oiUsd": 1661729.7105000003,
+      "oiCoin": 19133.330000000005,
       "fundingRate": null
     },
     "COMP": {
-      "oiUsd": 7252565.850000001,
-      "oiCoin": 687447,
+      "oiUsd": 7240032.319999999,
+      "oiCoin": 688216,
       "fundingRate": null
     },
     "CORE": {
-      "oiUsd": 354488.18507999997,
-      "oiCoin": 67909614,
+      "oiUsd": 357258.9986,
+      "oiCoin": 67560325,
       "fundingRate": null
     },
     "COST": {
-      "oiUsd": 293006.61737000005,
-      "oiCoin": 288.46900000000005,
+      "oiUsd": 291864.72945000004,
+      "oiCoin": 287.67900000000003,
       "fundingRate": null
     },
     "CP": {
-      "oiUsd": 4415.720490000001,
-      "oiCoin": 1123593,
+      "oiUsd": 4453.158465,
+      "oiCoin": 1121985,
       "fundingRate": null
     },
     "CRCL": {
-      "oiUsd": 20442616.062000003,
-      "oiCoin": 502152.2,
+      "oiUsd": 20496536.52,
+      "oiCoin": 501751.2,
       "fundingRate": null
     },
     "CRDO": {
-      "oiUsd": 264190.8864,
-      "oiCoin": 2885.44,
+      "oiUsd": 268196.1235,
+      "oiCoin": 2892.85,
       "fundingRate": null
     },
     "CRM": {
-      "oiUsd": 264453.3549,
-      "oiCoin": 1678.1099999999997,
+      "oiUsd": 266727.10799999995,
+      "oiCoin": 1699.4399999999998,
       "fundingRate": null
     },
     "CRML": {
-      "oiUsd": 23924.809999999998,
-      "oiCoin": 11102,
+      "oiUsd": 24595.9224,
+      "oiCoin": 11144,
       "fundingRate": null
     },
     "CRO": {
-      "oiUsd": 60257.697420000004,
-      "oiCoin": 1841054,
+      "oiUsd": 60794.127,
+      "oiCoin": 1852350,
       "fundingRate": null
     },
     "CRV": {
-      "oiUsd": 3258571.0725,
-      "oiCoin": 26819515,
+      "oiUsd": 3250668.0711999997,
+      "oiCoin": 26776508,
       "fundingRate": null
     },
     "CRWV": {
-      "oiUsd": 1857038.1375,
-      "oiCoin": 40013.75,
+      "oiUsd": 1797644.1084,
+      "oiCoin": 38158.44,
       "fundingRate": null
     },
     "CRWD": {
-      "oiUsd": 301493.15400000004,
-      "oiCoin": 1272.66,
+      "oiUsd": 297460.61169999995,
+      "oiCoin": 1265.09,
       "fundingRate": null
     },
     "CSCO": {
-      "oiUsd": 262621.1012,
-      "oiCoin": 2177.2599999999998,
+      "oiUsd": 261376.005,
+      "oiCoin": 2179.95,
       "fundingRate": null
     },
     "CSOPSKHYNIX2L": {
-      "oiUsd": 237465.088,
-      "oiCoin": 125776,
+      "oiUsd": 244086.392,
+      "oiCoin": 128264,
       "fundingRate": null
     },
     "CSOPSAMSUNG2L": {
-      "oiUsd": 80289.82800000001,
-      "oiCoin": 21348,
+      "oiUsd": 79442.688,
+      "oiCoin": 20928,
       "fundingRate": null
     },
     "CT": {
-      "oiUsd": 223051.97275999998,
-      "oiCoin": 1531004,
+      "oiUsd": 222351.35856000002,
+      "oiCoin": 1527978,
       "fundingRate": null
     },
     "CVNA": {
-      "oiUsd": 37113.373799999994,
-      "oiCoin": 480.59999999999997,
+      "oiUsd": 37187.7336,
+      "oiCoin": 482.4,
       "fundingRate": null
     },
     "CVX": {
-      "oiUsd": 235486.1704,
-      "oiCoin": 286619,
+      "oiUsd": 236861.9118,
+      "oiCoin": 287943,
       "fundingRate": null
     },
     "CXMT": {
-      "oiUsd": 1324746.875,
-      "oiCoin": 219875,
+      "oiUsd": 1296585.3599999999,
+      "oiCoin": 212904,
       "fundingRate": null
     },
     "CYPH": {
-      "oiUsd": 68939.86,
-      "oiCoin": 7643,
+      "oiUsd": 68311.0545,
+      "oiCoin": 7449,
       "fundingRate": null
     },
     "DAMD": {
-      "oiUsd": 14255.6414,
-      "oiCoin": 1607.9,
+      "oiUsd": 17357.892499999998,
+      "oiCoin": 1966.9,
       "fundingRate": null
     },
     "DASH": {
-      "oiUsd": 176916571.01999998,
-      "oiCoin": 6788817,
+      "oiUsd": 178600305.4,
+      "oiCoin": 6824620,
       "fundingRate": null
     },
     "DDOG": {
-      "oiUsd": 73505.58600000001,
-      "oiCoin": 392.70000000000005,
+      "oiUsd": 73563.5057,
+      "oiCoin": 393.83,
       "fundingRate": null
     },
     "DELL": {
-      "oiUsd": 1121846.0435000001,
-      "oiCoin": 3472.67,
+      "oiUsd": 1103048.5427999997,
+      "oiCoin": 3411.4199999999996,
       "fundingRate": null
     },
     "DGAI": {
-      "oiUsd": 89208.2344,
-      "oiCoin": 112523,
+      "oiUsd": 88701.2952,
+      "oiCoin": 112337,
       "fundingRate": null
     },
     "DIS": {
-      "oiUsd": 222765.7308,
-      "oiCoin": 1765.32,
+      "oiUsd": 232967.3064,
+      "oiCoin": 1841.93,
       "fundingRate": null
     },
     "DJT": {
-      "oiUsd": 75300.5867,
-      "oiCoin": 25913,
+      "oiUsd": 80936.01999999999,
+      "oiCoin": 26840,
       "fundingRate": null
     },
     "DKNG": {
-      "oiUsd": 107037.48000000001,
-      "oiCoin": 6809,
+      "oiUsd": 114843.242,
+      "oiCoin": 7310.2,
       "fundingRate": null
     },
     "DNA": {
-      "oiUsd": 85530.4996,
-      "oiCoin": 593138,
+      "oiUsd": 84911.04,
+      "oiCoin": 589660,
       "fundingRate": null
     },
     "DOS": {
-      "oiUsd": 40439.4091,
-      "oiCoin": 810409,
+      "oiUsd": 40600.84332,
+      "oiCoin": 812667,
       "fundingRate": null
     },
     "DOT": {
-      "oiUsd": 6103465.9818,
-      "oiCoin": 11468369,
+      "oiUsd": 6093659.193,
+      "oiCoin": 11465022,
       "fundingRate": null
     },
     "DRAM": {
-      "oiUsd": 3822434.6920000003,
-      "oiCoin": 92508.1,
+      "oiUsd": 3783244.13,
+      "oiCoin": 91009,
       "fundingRate": null
     },
     "DYDX": {
-      "oiUsd": 836179.64507,
-      "oiCoin": 16208173,
+      "oiUsd": 851309.35743,
+      "oiCoin": 16299241,
       "fundingRate": null
     },
     "EDEN": {
-      "oiUsd": 2668725.48431,
-      "oiCoin": 42007327,
+      "oiUsd": 2538692.20098,
+      "oiCoin": 42753321,
       "fundingRate": null
     },
     "EDGE": {
-      "oiUsd": 119750.422,
-      "oiCoin": 663805,
+      "oiUsd": 118072.1025,
+      "oiCoin": 650535,
       "fundingRate": null
     },
     "EGLD": {
-      "oiUsd": 2438397.918,
-      "oiCoin": 1368349,
+      "oiUsd": 2440322.478,
+      "oiCoin": 1369429,
       "fundingRate": null
     },
     "EIDO": {
-      "oiUsd": 34281.428199999995,
-      "oiCoin": 3502,
+      "oiUsd": 34135.3155,
+      "oiCoin": 3495,
       "fundingRate": null
     },
     "EIGEN": {
-      "oiUsd": 518029.33321000007,
-      "oiCoin": 8055191,
+      "oiUsd": 524600.1724800001,
+      "oiCoin": 8148496,
       "fundingRate": null
     },
     "ENA": {
-      "oiUsd": 1019172.8064,
-      "oiCoin": 10078845,
+      "oiUsd": 1013927.57594,
+      "oiCoin": 10016078,
       "fundingRate": null
     },
     "ENJ": {
-      "oiUsd": 14500.365099999999,
-      "oiCoin": 945265,
+      "oiUsd": 14590.51194,
+      "oiCoin": 946207,
       "fundingRate": null
     },
     "ENS": {
-      "oiUsd": 8960379.280000001,
-      "oiCoin": 3226640,
+      "oiUsd": 9068142.138,
+      "oiCoin": 3245577,
       "fundingRate": null
     },
     "ENSO": {
-      "oiUsd": 504424.4712,
-      "oiCoin": 1718067,
+      "oiUsd": 507378.60179999995,
+      "oiCoin": 1713538,
       "fundingRate": null
     },
     "EQT": {
-      "oiUsd": 16272.1924,
+      "oiUsd": 16145.8836,
       "oiCoin": 354.8,
       "fundingRate": null
     },
     "ESP": {
-      "oiUsd": 12069.32785,
-      "oiCoin": 159121,
+      "oiUsd": 12116.95966,
+      "oiCoin": 158786,
       "fundingRate": null
     },
     "ETC": {
-      "oiUsd": 369636.5006700001,
-      "oiCoin": 83458.23000000001,
+      "oiUsd": 369087.26038000005,
+      "oiCoin": 83334.22,
       "fundingRate": null
     },
     "ETHW": {
-      "oiUsd": 3360951.6353,
-      "oiCoin": 27753523,
+      "oiUsd": 3378642.7309999997,
+      "oiCoin": 27830665,
       "fundingRate": null
     },
     "ETHFI": {
-      "oiUsd": 3014471.3433000003,
-      "oiCoin": 8450999,
+      "oiUsd": 3018323.616,
+      "oiCoin": 8454688,
       "fundingRate": null
     },
     "EWJ": {
-      "oiUsd": 345670.77599999995,
-      "oiCoin": 4038.2099999999996,
+      "oiUsd": 351230.5896,
+      "oiCoin": 4104.12,
       "fundingRate": null
     },
     "EWY": {
-      "oiUsd": 9222091.309600001,
-      "oiCoin": 74909.36000000002,
+      "oiUsd": 9013943.2656,
+      "oiCoin": 72834.06,
       "fundingRate": null
     },
     "EWZ": {
-      "oiUsd": 674443.602,
-      "oiCoin": 23442.6,
+      "oiUsd": 674324.596,
+      "oiCoin": 23397.8,
       "fundingRate": null
     },
     "EWZS": {
-      "oiUsd": 22188.2368,
-      "oiCoin": 2176,
+      "oiUsd": 22294.69127,
+      "oiCoin": 2171.3,
       "fundingRate": null
     },
     "F": {
-      "oiUsd": 896.452272,
-      "oiCoin": 513432,
+      "oiUsd": 905.4922799999999,
+      "oiCoin": 517720,
       "fundingRate": null
     },
     "FARTCOIN": {
-      "oiUsd": 1456250.21208,
-      "oiCoin": 23442534,
+      "oiUsd": 1495068.1886800001,
+      "oiCoin": 23803028,
       "fundingRate": null
     },
     "FET": {
-      "oiUsd": 128696.88200000001,
-      "oiCoin": 1616795,
+      "oiUsd": 128009.77200000001,
+      "oiCoin": 1616285,
       "fundingRate": null
     },
     "FIL": {
-      "oiUsd": 67599483.40460001,
-      "oiCoin": 171833969,
+      "oiUsd": 64993139.6685,
+      "oiCoin": 166863003,
       "fundingRate": null
     },
     "FLEX": {
-      "oiUsd": 34753.179500000006,
-      "oiCoin": 430.30000000000007,
+      "oiUsd": 35009.3928,
+      "oiCoin": 429.6000000000001,
       "fundingRate": null
     },
     "FLNC": {
-      "oiUsd": 404359.99799999996,
-      "oiCoin": 63201,
+      "oiUsd": 407023.92299999995,
+      "oiCoin": 64545.49999999999,
       "fundingRate": null
     },
     "FLOKI": {
-      "oiUsd": 5.73611837,
-      "oiCoin": 382663,
+      "oiUsd": 5.47767578,
+      "oiCoin": 365422,
       "fundingRate": null
     },
     "FLOW": {
-      "oiUsd": 46773.5406,
-      "oiCoin": 4379545,
+      "oiUsd": 46937.04832,
+      "oiCoin": 4378456,
       "fundingRate": null
     },
     "FLOCK": {
-      "oiUsd": 2455.6635,
-      "oiCoin": 97254,
+      "oiUsd": 2427.49632,
+      "oiCoin": 96636,
       "fundingRate": null
     },
     "FLY": {
-      "oiUsd": 38826.875,
-      "oiCoin": 2127.5,
+      "oiUsd": 37743.465,
+      "oiCoin": 2102.7,
       "fundingRate": null
     },
     "FOGO": {
-      "oiUsd": 26515.283301,
-      "oiCoin": 25038039,
+      "oiUsd": 26732.069562,
+      "oiCoin": 25053486,
       "fundingRate": null
     },
     "FWDI": {
-      "oiUsd": 79345.61,
-      "oiCoin": 33199,
+      "oiUsd": 84051.68,
+      "oiCoin": 35080,
       "fundingRate": null
     },
     "GALA": {
-      "oiUsd": 76062.608634,
-      "oiCoin": 73278043,
+      "oiUsd": 76193.94327999999,
+      "oiCoin": 73263407,
       "fundingRate": null
     },
     "GAS": {
-      "oiUsd": 209618.8416,
-      "oiCoin": 259944,
+      "oiUsd": 210499.9608,
+      "oiCoin": 260552,
       "fundingRate": null
     },
     "GE": {
-      "oiUsd": 62778.8428,
-      "oiCoin": 194.44,
+      "oiUsd": 62419.2187,
+      "oiCoin": 194.41,
       "fundingRate": null
     },
     "GEV": {
-      "oiUsd": 281201.10884,
-      "oiCoin": 367.156,
+      "oiUsd": 281553.8754,
+      "oiCoin": 366.855,
       "fundingRate": null
     },
     "GIGGLE": {
-      "oiUsd": 34151794.2,
-      "oiCoin": 2057337,
+      "oiUsd": 33953520.64,
+      "oiCoin": 2040476,
       "fundingRate": null
     },
     "GIGADEV": {
-      "oiUsd": 498148.404,
-      "oiCoin": 15389.2,
+      "oiUsd": 494280.1671999999,
+      "oiCoin": 15147.099999999999,
       "fundingRate": null
     },
     "GILD": {
-      "oiUsd": 32120.5054,
-      "oiCoin": 207.47,
+      "oiUsd": 32171.993400000003,
+      "oiCoin": 207.91,
       "fundingRate": null
     },
     "GLM": {
-      "oiUsd": 20756.20836,
-      "oiCoin": 280641,
+      "oiUsd": 20407.31595,
+      "oiCoin": 275961,
       "fundingRate": null
     },
     "GLW": {
-      "oiUsd": 626467.5026,
-      "oiCoin": 5897.83,
+      "oiUsd": 631605.1104,
+      "oiCoin": 5974.320000000001,
       "fundingRate": null
     },
     "GME": {
-      "oiUsd": 320562.28800000006,
-      "oiCoin": 15352.600000000002,
+      "oiUsd": 321904.4550000001,
+      "oiCoin": 15409.500000000002,
       "fundingRate": null
     },
     "GMT": {
-      "oiUsd": 370294.08197999996,
-      "oiCoin": 89120116,
+      "oiUsd": 368813.39489700005,
+      "oiCoin": 88678383,
       "fundingRate": null
     },
     "GMX": {
-      "oiUsd": 1816559.2719999999,
-      "oiCoin": 291302,
+      "oiUsd": 1830998.6519999998,
+      "oiCoin": 291282,
       "fundingRate": null
     },
     "GOOGL": {
-      "oiUsd": 24691255.992900006,
-      "oiCoin": 92611.89000000001,
+      "oiUsd": 24575863.536,
+      "oiCoin": 92251.74,
       "fundingRate": null
     },
     "GPRO": {
-      "oiUsd": 128623.01659999999,
-      "oiCoin": 265421,
+      "oiUsd": 129374.12980000001,
+      "oiCoin": 265274,
       "fundingRate": null
     },
     "GPS": {
-      "oiUsd": 30327.901889999997,
-      "oiCoin": 4610505,
+      "oiUsd": 30637.695656,
+      "oiCoin": 4613416,
       "fundingRate": null
     },
     "GRASS": {
-      "oiUsd": 2693219.478,
-      "oiCoin": 9722814,
+      "oiUsd": 2714948.2382,
+      "oiCoin": 9692782,
       "fundingRate": null
     },
     "GRT": {
-      "oiUsd": 51437.72928,
-      "oiCoin": 3827212,
+      "oiUsd": 51634.4625,
+      "oiCoin": 3824775,
       "fundingRate": null
     },
     "GRVT": {
-      "oiUsd": 204648.236,
-      "oiCoin": 1650389,
+      "oiUsd": 216947.87072,
+      "oiCoin": 1651552,
       "fundingRate": null
     },
     "GS": {
-      "oiUsd": 207730.6632,
-      "oiCoin": 261.06,
+      "oiUsd": 206261.3056,
+      "oiCoin": 259.52,
       "fundingRate": null
     },
     "GTLB": {
-      "oiUsd": 121917.7578,
-      "oiCoin": 2495.4,
+      "oiUsd": 123583.9437,
+      "oiCoin": 2505.3,
       "fundingRate": null
     },
     "H": {
-      "oiUsd": 4462.7591840000005,
-      "oiCoin": 1064589.5,
+      "oiUsd": 4473.4210248,
+      "oiCoin": 1058046.6,
       "fundingRate": null
     },
     "H100": {
-      "oiUsd": 59003.626800000005,
-      "oiCoin": 22196,
+      "oiUsd": 58535.7087,
+      "oiCoin": 22197,
       "fundingRate": null
     },
     "HANMI": {
-      "oiUsd": 20190.996,
-      "oiCoin": 159.6,
+      "oiUsd": 20247.6868,
+      "oiCoin": 159.23,
       "fundingRate": null
     },
     "HBAR": {
-      "oiUsd": 38849.67797,
-      "oiCoin": 876967.9,
+      "oiUsd": 38741.658225,
+      "oiCoin": 875517.7000000001,
       "fundingRate": null
     },
     "HIMS": {
-      "oiUsd": 231519.4,
-      "oiCoin": 18977,
+      "oiUsd": 235611.112,
+      "oiCoin": 18939.8,
       "fundingRate": null
     },
     "HMSTR": {
-      "oiUsd": 2113.0373229,
-      "oiCoin": 23042937,
+      "oiUsd": 2141.5548792,
+      "oiCoin": 23207140,
       "fundingRate": null
     },
     "HOME": {
-      "oiUsd": 3520.908406,
-      "oiCoin": 1206617,
+      "oiUsd": 3521.430728,
+      "oiCoin": 1206796,
       "fundingRate": null
     },
     "HOOD": {
-      "oiUsd": 1397399.59,
-      "oiCoin": 21611.500000000004,
+      "oiUsd": 1395984.324,
+      "oiCoin": 21579.600000000002,
       "fundingRate": null
     },
     "HPE": {
-      "oiUsd": 112909.959,
-      "oiCoin": 2541.3,
+      "oiUsd": 112477.7,
+      "oiCoin": 2539,
       "fundingRate": null
     },
     "HUMA": {
-      "oiUsd": 6154.491182000001,
-      "oiCoin": 1338806,
+      "oiUsd": 6238.6492499999995,
+      "oiCoin": 1341645,
       "fundingRate": null
     },
     "HUT": {
-      "oiUsd": 72226.44589999999,
-      "oiCoin": 1264.6899999999998,
+      "oiUsd": 71125.7687,
+      "oiCoin": 1244.11,
       "fundingRate": null
     },
     "HYPE": {
-      "oiUsd": 899428978.8000001,
-      "oiCoin": 14216400,
+      "oiUsd": 893310052.502,
+      "oiCoin": 14253962,
       "fundingRate": null
     },
     "HYUNDAI": {
-      "oiUsd": 104437.2378,
-      "oiCoin": 523.8100000000001,
+      "oiUsd": 104998.92480000001,
+      "oiCoin": 523.32,
       "fundingRate": null
     },
     "IBIT": {
-      "oiUsd": 198453.2646,
-      "oiCoin": 7998.599999999999,
+      "oiUsd": 198297.50400000002,
+      "oiCoin": 7992,
       "fundingRate": null
     },
     "IBKR": {
-      "oiUsd": 20839.681500000002,
-      "oiCoin": 273.90000000000003,
+      "oiUsd": 20785.781799999997,
+      "oiCoin": 273.4,
       "fundingRate": null
     },
     "IBM": {
-      "oiUsd": 812340.8522999999,
-      "oiCoin": 3007.89,
+      "oiUsd": 802571.8785,
+      "oiCoin": 2995.23,
       "fundingRate": null
     },
     "ICP": {
-      "oiUsd": 336256674.929,
-      "oiCoin": 247065889,
+      "oiUsd": 334551916.809,
+      "oiCoin": 247266753,
       "fundingRate": null
     },
     "ILMN": {
-      "oiUsd": 14772.844799999999,
-      "oiCoin": 66.08,
+      "oiUsd": 13670.747999999998,
+      "oiCoin": 60.839999999999996,
       "fundingRate": null
     },
     "IMX": {
-      "oiUsd": 1151577.9111000001,
-      "oiCoin": 16390235,
+      "oiUsd": 1163553.0676000002,
+      "oiCoin": 16494940,
       "fundingRate": null
     },
     "INFQ": {
-      "oiUsd": 78100.428,
-      "oiCoin": 8785.199999999999,
+      "oiUsd": 76652.6137,
+      "oiCoin": 8761.3,
       "fundingRate": null
     },
     "INIT": {
-      "oiUsd": 159791.28949999998,
-      "oiCoin": 1004345,
+      "oiUsd": 185215.89500000002,
+      "oiCoin": 1110740,
       "fundingRate": null
     },
     "INJ": {
-      "oiUsd": 35278295.846999995,
-      "oiCoin": 7456837,
+      "oiUsd": 35455889.484,
+      "oiCoin": 7489626,
       "fundingRate": null
     },
     "INTC": {
-      "oiUsd": 17893010.52,
-      "oiCoin": 331966.8,
+      "oiUsd": 17748909.922,
+      "oiCoin": 330458.19999999995,
       "fundingRate": null
     },
     "INTW": {
-      "oiUsd": 750959.4308999998,
-      "oiCoin": 168112.69999999998,
+      "oiUsd": 745485.6609,
+      "oiCoin": 168015.69999999998,
       "fundingRate": null
     },
     "INTU": {
-      "oiUsd": 70148.0919,
-      "oiCoin": 261.23,
+      "oiUsd": 70834.069,
+      "oiCoin": 261.67,
       "fundingRate": null
     },
     "IONQ": {
-      "oiUsd": 300309.009,
-      "oiCoin": 10000.300000000001,
+      "oiUsd": 298499.87100000004,
+      "oiCoin": 9993.300000000001,
       "fundingRate": null
     },
     "IOST": {
-      "oiUsd": 700.8943502000001,
-      "oiCoin": 1382162,
+      "oiUsd": 701.5435861,
+      "oiCoin": 1378549,
       "fundingRate": null
     },
     "IOTA": {
-      "oiUsd": 36873.44488,
-      "oiCoin": 1514932,
+      "oiUsd": 36871.4592,
+      "oiCoin": 1517344,
       "fundingRate": null
     },
     "DATA": {
-      "oiUsd": 74790.63317,
-      "oiCoin": 1290161,
+      "oiUsd": 75299.17086,
+      "oiCoin": 1301178,
       "fundingRate": null
     },
     "IREN": {
-      "oiUsd": 664184.916,
-      "oiCoin": 54130.8,
+      "oiUsd": 661119.588,
+      "oiCoin": 53837.100000000006,
       "fundingRate": null
     },
     "IRYS": {
-      "oiUsd": 4820.24844,
-      "oiCoin": 425817,
+      "oiUsd": 4845.18294,
+      "oiCoin": 425763,
       "fundingRate": null
     },
     "ISRG": {
-      "oiUsd": 70210.67040000002,
-      "oiCoin": 172.44000000000003,
+      "oiUsd": 69604.56250000001,
+      "oiCoin": 171.25000000000003,
       "fundingRate": null
     },
     "IWM": {
-      "oiUsd": 366205.06619999994,
-      "oiCoin": 1413.81,
+      "oiUsd": 365443.422,
+      "oiCoin": 1414.2,
       "fundingRate": null
     },
     "JCT": {
-      "oiUsd": 153.787104,
-      "oiCoin": 196032,
+      "oiUsd": 160.537305,
+      "oiCoin": 201225,
       "fundingRate": null
     },
     "JD": {
-      "oiUsd": 177826.07319999998,
-      "oiCoin": 6770.2,
+      "oiUsd": 178316.532,
+      "oiCoin": 6769.8,
       "fundingRate": null
     },
     "JELLYJELLY": {
-      "oiUsd": 25655.49053,
-      "oiCoin": 381041,
+      "oiUsd": 26299.7559,
+      "oiCoin": 383658,
       "fundingRate": null
     },
     "JNJ": {
-      "oiUsd": 162385.2663,
-      "oiCoin": 637.53,
+      "oiUsd": 161750.74500000002,
+      "oiCoin": 638.07,
       "fundingRate": null
     },
     "JP225": {
-      "oiUsd": 172448.827,
+      "oiUsd": 172710.3357,
       "oiCoin": 2.9383,
       "fundingRate": null
     },
     "JPM": {
-      "oiUsd": 100766.28,
-      "oiCoin": 345.09,
+      "oiUsd": 101056.62449999999,
+      "oiCoin": 345.66999999999996,
       "fundingRate": null
     },
     "JTO": {
-      "oiUsd": 1118718.0965,
-      "oiCoin": 7636301,
+      "oiUsd": 1124229.381,
+      "oiCoin": 7627065,
       "fundingRate": null
     },
     "JUP": {
-      "oiUsd": 329567.8284,
-      "oiCoin": 1818807,
+      "oiUsd": 328148.83009999996,
+      "oiCoin": 1809977,
       "fundingRate": null
     },
     "KAITO": {
-      "oiUsd": 944044.4839999999,
-      "oiCoin": 9384140,
+      "oiUsd": 937813.5767,
+      "oiCoin": 9368767,
       "fundingRate": null
     },
     "KAT": {
-      "oiUsd": 4205.47869,
-      "oiCoin": 1988406,
+      "oiUsd": 4205.2023659999995,
+      "oiCoin": 1977058,
       "fundingRate": null
     },
     "KBLAMINATES": {
-      "oiUsd": 7246.5048,
-      "oiCoin": 2481,
+      "oiUsd": 7547.638199999999,
+      "oiCoin": 2573,
       "fundingRate": null
     },
     "KGEN": {
-      "oiUsd": 11426.36688,
-      "oiCoin": 200322,
+      "oiUsd": 11743.42783,
+      "oiCoin": 203279,
       "fundingRate": null
     },
     "KII": {
-      "oiUsd": 2552.4427499999997,
-      "oiCoin": 32175,
+      "oiUsd": 2546.25036,
+      "oiCoin": 32174,
       "fundingRate": null
     },
     "KIOXIA": {
-      "oiUsd": 404243.7243,
-      "oiCoin": 7113.21,
+      "oiUsd": 400579.0425,
+      "oiCoin": 6987.25,
       "fundingRate": null
     },
     "KITE": {
-      "oiUsd": 83581.632,
-      "oiCoin": 1451070,
+      "oiUsd": 83176.7328,
+      "oiCoin": 1449072,
       "fundingRate": null
     },
     "KLAC": {
-      "oiUsd": 217543.90350000001,
-      "oiCoin": 1543.8500000000001,
+      "oiUsd": 217617.0595,
+      "oiCoin": 1544.1499999999999,
       "fundingRate": null
     },
     "KMNO": {
-      "oiUsd": 2892.5305100000005,
-      "oiCoin": 170249,
+      "oiUsd": 2878.15079,
+      "oiCoin": 170003,
       "fundingRate": null
     },
     "KO": {
-      "oiUsd": 516171.11699999997,
-      "oiCoin": 5540.099999999999,
+      "oiUsd": 516124.53199999995,
+      "oiCoin": 5539.599999999999,
       "fundingRate": null
     },
     "KORU": {
-      "oiUsd": 7696731.007599999,
-      "oiCoin": 1244620.15,
+      "oiUsd": 7806546.427130001,
+      "oiCoin": 1242882.7300000002,
       "fundingRate": null
     },
     "KR200": {
-      "oiUsd": 63026.89169999999,
-      "oiCoin": 79.449,
+      "oiUsd": 63235.2236,
+      "oiCoin": 79.262,
       "fundingRate": null
     },
     "KSM": {
-      "oiUsd": 4327480.399999999,
-      "oiCoin": 2230660,
+      "oiUsd": 4340116.11,
+      "oiCoin": 2229130,
       "fundingRate": null
     },
     "KSTR": {
-      "oiUsd": 535821.6693999999,
-      "oiCoin": 27993.399999999998,
+      "oiUsd": 548744.9425,
+      "oiCoin": 28543.3,
       "fundingRate": null
     },
     "KUAISHOU": {
-      "oiUsd": 102345.53600000001,
-      "oiCoin": 38240,
+      "oiUsd": 106460.5953,
+      "oiCoin": 39693,
       "fundingRate": null
     },
     "KWEB": {
-      "oiUsd": 65992.2522,
-      "oiCoin": 3021.9,
+      "oiUsd": 66543.8562,
+      "oiCoin": 3037.7,
       "fundingRate": null
     },
     "LA": {
-      "oiUsd": 36879.66099,
-      "oiCoin": 1244673,
+      "oiUsd": 36604.043,
+      "oiCoin": 1230388,
       "fundingRate": null
     },
     "LAB": {
-      "oiUsd": 110974.51836799998,
-      "oiCoin": 6050955.199999999,
+      "oiUsd": 110520.097626,
+      "oiCoin": 6000005.300000001,
       "fundingRate": null
     },
     "LAYER": {
-      "oiUsd": 154883.10306,
-      "oiCoin": 4697698,
+      "oiUsd": 153998.22222,
+      "oiCoin": 4675113,
       "fundingRate": null
     },
     "LDO": {
-      "oiUsd": 1412579.9954000001,
-      "oiCoin": 7702181,
+      "oiUsd": 1428711.608,
+      "oiCoin": 7764737,
       "fundingRate": null
     },
     "LENOVO": {
-      "oiUsd": 18482.1372,
-      "oiCoin": 7974,
+      "oiUsd": 18731.9256,
+      "oiCoin": 8133,
       "fundingRate": null
     },
     "LGELECTRONICS": {
-      "oiUsd": 31381.700399999998,
-      "oiCoin": 281.88,
+      "oiUsd": 31163.580300000005,
+      "oiCoin": 279.77000000000004,
       "fundingRate": null
     },
     "LI": {
-      "oiUsd": 53987.784400000004,
-      "oiCoin": 4774.3,
+      "oiUsd": 53621.186100000006,
+      "oiCoin": 4742.3,
       "fundingRate": null
     },
     "LIGHT": {
-      "oiUsd": 612025.2621,
-      "oiCoin": 2625591,
+      "oiUsd": 614527.635,
+      "oiCoin": 2631810,
       "fundingRate": null
     },
     "LINK": {
-      "oiUsd": 14633925.4038,
-      "oiCoin": 2126405.9,
+      "oiUsd": 14524890.702300001,
+      "oiCoin": 2117639.7,
       "fundingRate": null
     },
     "LINEA": {
-      "oiUsd": 3912.467517,
-      "oiCoin": 2366889,
+      "oiUsd": 3916.731275,
+      "oiCoin": 2366605,
       "fundingRate": null
     },
     "LIT": {
-      "oiUsd": 13834393.6455,
-      "oiCoin": 6068515,
+      "oiUsd": 13738734.78,
+      "oiCoin": 6092025,
       "fundingRate": null
     },
     "LITE": {
-      "oiUsd": 2891263.5803,
-      "oiCoin": 4598.87,
+      "oiUsd": 2834997.3444,
+      "oiCoin": 4494.36,
       "fundingRate": null
     },
     "LLY": {
-      "oiUsd": 533184.8759999999,
-      "oiCoin": 399.21,
+      "oiUsd": 525474.507,
+      "oiCoin": 394.53,
       "fundingRate": null
     },
     "LPT": {
-      "oiUsd": 6768843.624000001,
-      "oiCoin": 9228144,
+      "oiUsd": 6815363.68,
+      "oiCoin": 9260005,
       "fundingRate": null
     },
     "LQTY": {
-      "oiUsd": 97276.8832,
-      "oiCoin": 894089,
+      "oiUsd": 98227.9116,
+      "oiCoin": 899523,
       "fundingRate": null
     },
     "LRCX": {
-      "oiUsd": 367143.85799999995,
-      "oiCoin": 1977.3999999999999,
+      "oiUsd": 367179.8301,
+      "oiCoin": 1991.97,
       "fundingRate": null
     },
     "LTC": {
-      "oiUsd": 16411554.751999997,
-      "oiCoin": 400966.3999999999,
+      "oiUsd": 16044467.339999996,
+      "oiCoin": 397632.3999999999,
       "fundingRate": null
     },
     "LUNA": {
-      "oiUsd": 371877.56080000004,
-      "oiCoin": 14469944,
+      "oiUsd": 368513.13366,
+      "oiCoin": 14344614,
       "fundingRate": null
     },
     "LUNR": {
-      "oiUsd": 78336.8,
-      "oiCoin": 9050,
+      "oiUsd": 78335.31639999998,
+      "oiCoin": 9037.3,
       "fundingRate": null
     },
     "LYTE": {
-      "oiUsd": 136442.68,
-      "oiCoin": 8554.4,
+      "oiUsd": 133672.094,
+      "oiCoin": 8370.2,
       "fundingRate": null
     },
     "MAGIC": {
-      "oiUsd": 1089378.10519,
-      "oiCoin": 15613847,
+      "oiUsd": 1083245.1919200001,
+      "oiCoin": 15543768,
       "fundingRate": null
     },
     "MANA": {
-      "oiUsd": 40016.1359,
-      "oiCoin": 851045,
+      "oiUsd": 39877.26574,
+      "oiCoin": 849718,
       "fundingRate": null
     },
     "MARA": {
-      "oiUsd": 68383.1456,
-      "oiCoin": 15858.800000000001,
+      "oiUsd": 68241.117,
+      "oiCoin": 15771,
       "fundingRate": null
     },
     "MASK": {
-      "oiUsd": 353187.6592,
-      "oiCoin": 1601032,
+      "oiUsd": 353295.28620000003,
+      "oiCoin": 1595733,
       "fundingRate": null
     },
     "MCD": {
-      "oiUsd": 153432.795,
-      "oiCoin": 546.9,
+      "oiUsd": 147769.82809999998,
+      "oiCoin": 528.0699999999999,
       "fundingRate": null
     },
     "MDB": {
@@ -31397,1073 +31397,1073 @@
       "fundingRate": null
     },
     "ME": {
-      "oiUsd": 260727.85994,
-      "oiCoin": 9546974,
+      "oiUsd": 262454.26159,
+      "oiCoin": 9610189,
       "fundingRate": null
     },
     "MEGA": {
-      "oiUsd": 98897.0184,
-      "oiCoin": 2567420,
+      "oiUsd": 99286.90408000001,
+      "oiCoin": 2580221,
       "fundingRate": null
     },
     "MEITUAN": {
-      "oiUsd": 148473.6276,
-      "oiCoin": 16854,
+      "oiUsd": 148337.484,
+      "oiCoin": 16855,
       "fundingRate": null
     },
     "MELI": {
-      "oiUsd": 25680.678799999998,
-      "oiCoin": 18.019,
+      "oiUsd": 25546.304000000004,
+      "oiCoin": 17.96,
       "fundingRate": null
     },
     "MEME": {
-      "oiUsd": 14449.273290000001,
-      "oiCoin": 43157925,
+      "oiUsd": 14577.088812,
+      "oiCoin": 43880460,
       "fundingRate": null
     },
     "MERL": {
-      "oiUsd": 1228183.6812,
-      "oiCoin": 48468180,
+      "oiUsd": 1220039.3581599998,
+      "oiCoin": 48337534,
       "fundingRate": null
     },
     "METIS": {
-      "oiUsd": 1832342.994,
-      "oiCoin": 1176842,
+      "oiUsd": 1841385.7980000002,
+      "oiCoin": 1175853,
       "fundingRate": null
     },
     "MET": {
-      "oiUsd": 545595.6956999999,
-      "oiCoin": 3905481,
+      "oiUsd": 544889.7695,
+      "oiCoin": 3878219,
       "fundingRate": null
     },
     "META": {
-      "oiUsd": 5173655.171199997,
-      "oiCoin": 7627.159999999995,
+      "oiUsd": 5280410.6423999965,
+      "oiCoin": 7771.709999999995,
       "fundingRate": null
     },
     "MEW": {
-      "oiUsd": 293.16283260000006,
-      "oiCoin": 1200503,
+      "oiUsd": 294.1900986,
+      "oiCoin": 1200286,
       "fundingRate": null
     },
     "MINA": {
-      "oiUsd": 457699.42058000003,
-      "oiCoin": 13469671,
+      "oiUsd": 458054.49239999993,
+      "oiCoin": 13452408,
       "fundingRate": null
     },
     "MINIMAX": {
-      "oiUsd": 2221181.0920000006,
-      "oiCoin": 84584.20000000001,
+      "oiUsd": 2214796.5840000003,
+      "oiCoin": 84598.8,
       "fundingRate": null
     },
     "MMT": {
-      "oiUsd": 142781.1858,
-      "oiCoin": 1311122,
+      "oiUsd": 142509.7605,
+      "oiCoin": 1301459,
       "fundingRate": null
     },
     "MON": {
-      "oiUsd": 197811.91767599998,
-      "oiCoin": 27554244,
+      "oiUsd": 197105.953275,
+      "oiCoin": 27364425,
       "fundingRate": null
     },
     "MOODENG": {
-      "oiUsd": 53139.265419999996,
-      "oiCoin": 2395819,
+      "oiUsd": 53483.56332,
+      "oiCoin": 2400519,
       "fundingRate": null
     },
     "MOONSHOT": {
-      "oiUsd": 432012.03,
-      "oiCoin": 7576.5,
+      "oiUsd": 432483.46900000004,
+      "oiCoin": 7602.1,
       "fundingRate": null
     },
     "MORPHO": {
-      "oiUsd": 2047435.0455,
-      "oiCoin": 1541163,
+      "oiUsd": 2057456.4486,
+      "oiCoin": 1539321,
       "fundingRate": null
     },
     "MOVE": {
-      "oiUsd": 19272.199464,
-      "oiCoin": 5495352,
+      "oiUsd": 19233.2178,
+      "oiCoin": 5456232,
       "fundingRate": null
     },
     "MP": {
-      "oiUsd": 57029.1222,
-      "oiCoin": 1730.2,
+      "oiUsd": 56140.741,
+      "oiCoin": 1721,
       "fundingRate": null
     },
     "MPWR": {
-      "oiUsd": 13338.285,
-      "oiCoin": 9.69,
+      "oiUsd": 14360.2564,
+      "oiCoin": 10.409,
       "fundingRate": null
     },
     "MRK": {
-      "oiUsd": 128993.7578,
-      "oiCoin": 957.14,
+      "oiUsd": 128652.5296,
+      "oiCoin": 956.24,
       "fundingRate": null
     },
     "MRNA": {
-      "oiUsd": 1508535.0389999999,
-      "oiCoin": 6834.299999999999,
+      "oiUsd": 1509079.4532000003,
+      "oiCoin": 6810.540000000001,
       "fundingRate": null
     },
     "MRVL": {
-      "oiUsd": 5238800.171500001,
-      "oiCoin": 32925.65,
+      "oiUsd": 5220004.4246000005,
+      "oiCoin": 32735.510000000002,
       "fundingRate": null
     },
     "MSFT": {
-      "oiUsd": 3612020.1584999994,
-      "oiCoin": 8473.55,
+      "oiUsd": 3581824.9968,
+      "oiCoin": 8454.48,
       "fundingRate": null
     },
     "MSTR": {
-      "oiUsd": 12694924.9375,
-      "oiCoin": 236184.65,
+      "oiUsd": 12692225.682,
+      "oiCoin": 235215.44999999998,
       "fundingRate": null
     },
     "MSTU": {
-      "oiUsd": 773485.7292,
-      "oiCoin": 201743.8,
+      "oiUsd": 751660.1159999999,
+      "oiCoin": 194730.59999999998,
       "fundingRate": null
     },
     "MU": {
-      "oiUsd": 39881406.09600004,
-      "oiCoin": 49648.20000000005,
+      "oiUsd": 40055759.21520004,
+      "oiCoin": 49639.080000000045,
       "fundingRate": null
     },
     "MUBARAK": {
-      "oiUsd": 20758.182237,
-      "oiCoin": 795607,
+      "oiUsd": 20852.941801999998,
+      "oiCoin": 794186,
       "fundingRate": null
     },
     "MURATA": {
-      "oiUsd": 7006.6962,
-      "oiCoin": 214.20000000000002,
+      "oiUsd": 7062.840400000001,
+      "oiCoin": 215.60000000000002,
       "fundingRate": null
     },
     "MUU": {
-      "oiUsd": 1802097.08679,
-      "oiCoin": 117946.01000000001,
+      "oiUsd": 1833496.6335500001,
+      "oiCoin": 118942.37000000001,
       "fundingRate": null
     },
     "MVLL": {
-      "oiUsd": 642358.25,
-      "oiCoin": 66222.5,
+      "oiUsd": 648603.2623000001,
+      "oiCoin": 66653.3,
       "fundingRate": null
     },
     "NAVER": {
-      "oiUsd": 34984.367900000005,
-      "oiCoin": 318.59000000000003,
+      "oiUsd": 34982.4384,
+      "oiCoin": 318.08,
       "fundingRate": null
     },
     "NBIS": {
-      "oiUsd": 3419519.9454,
-      "oiCoin": 36995.78,
+      "oiUsd": 3451816.7597000003,
+      "oiCoin": 37000.93,
       "fundingRate": null
     },
     "NEAR": {
-      "oiUsd": 2929747.617,
-      "oiCoin": 1337784.3,
+      "oiUsd": 2964453.5688000005,
+      "oiCoin": 1337146.4000000001,
       "fundingRate": null
     },
     "NEIRO": {
-      "oiUsd": 234.47909760000002,
-      "oiCoin": 6661338,
+      "oiUsd": 233.55141612,
+      "oiCoin": 6612441,
       "fundingRate": null
     },
     "NEO": {
-      "oiUsd": 162726.97499999998,
-      "oiCoin": 127629,
+      "oiUsd": 164831.125,
+      "oiCoin": 128875,
       "fundingRate": null
     },
     "NES": {
-      "oiUsd": 59826.2145,
-      "oiCoin": 1118247,
+      "oiUsd": 61343.503600000004,
+      "oiCoin": 1119407,
       "fundingRate": null
     },
     "NET": {
-      "oiUsd": 355075.91280000005,
-      "oiCoin": 1021.86,
+      "oiUsd": 355330.7406,
+      "oiCoin": 1013.58,
       "fundingRate": null
     },
     "NFLX": {
-      "oiUsd": 816460.5329999998,
-      "oiCoin": 13641.779999999997,
+      "oiUsd": 813277.4698999999,
+      "oiCoin": 13638.729999999998,
       "fundingRate": null
     },
     "NG": {
-      "oiUsd": 2347409.32,
-      "oiCoin": 707051,
+      "oiUsd": 2360812.584,
+      "oiCoin": 709592,
       "fundingRate": null
     },
     "NIGHT": {
-      "oiUsd": 25574.591196,
-      "oiCoin": 789778,
+      "oiUsd": 25330.808136,
+      "oiCoin": 786378,
       "fundingRate": null
     },
     "NIO": {
-      "oiUsd": 79062.6212,
-      "oiCoin": 31154,
+      "oiUsd": 83821.3416,
+      "oiCoin": 33273,
       "fundingRate": null
     },
     "NKE": {
-      "oiUsd": 345927.7731,
-      "oiCoin": 10292.1,
+      "oiUsd": 349173.013,
+      "oiCoin": 10347.4,
       "fundingRate": null
     },
     "NMR": {
-      "oiUsd": 5532453.065,
-      "oiCoin": 752203,
+      "oiUsd": 5523161.376,
+      "oiCoin": 749208,
       "fundingRate": null
     },
     "NOK": {
-      "oiUsd": 580369.5762,
-      "oiCoin": 75353.1,
+      "oiUsd": 577887.74,
+      "oiCoin": 75167.5,
       "fundingRate": null
     },
     "NOT": {
-      "oiUsd": 2684.6447539,
-      "oiCoin": 12186313,
+      "oiUsd": 2715.3798016,
+      "oiCoin": 12303488,
       "fundingRate": null
     },
     "NOW": {
-      "oiUsd": 276747.33900000004,
-      "oiCoin": 3646.2100000000005,
+      "oiUsd": 279342.15660000005,
+      "oiCoin": 3666.8700000000003,
       "fundingRate": null
     },
     "NVDA": {
-      "oiUsd": 117711362.69249998,
-      "oiCoin": 954442.2499999999,
+      "oiUsd": 112945152.07129999,
+      "oiCoin": 916985.8899999999,
       "fundingRate": null
     },
     "NVDL": {
-      "oiUsd": 741468.6342000001,
-      "oiCoin": 82367.1,
+      "oiUsd": 739393.713,
+      "oiCoin": 82347,
       "fundingRate": null
     },
     "NVD": {
-      "oiUsd": 58757.8428,
-      "oiCoin": 8963,
+      "oiUsd": 59952.0562,
+      "oiCoin": 9166,
       "fundingRate": null
     },
     "NVO": {
-      "oiUsd": 67475.3856,
-      "oiCoin": 1692.3,
+      "oiUsd": 67446.61,
+      "oiCoin": 1694,
       "fundingRate": null
     },
     "O": {
-      "oiUsd": 473216.03770000004,
-      "oiCoin": 447401,
+      "oiUsd": 495927.8006,
+      "oiCoin": 444898,
       "fundingRate": null
     },
     "OFC": {
-      "oiUsd": 2010.7846200000001,
-      "oiCoin": 1129020,
+      "oiUsd": 2030.238,
+      "oiCoin": 1127910,
       "fundingRate": null
     },
     "OKLO": {
-      "oiUsd": 76603.86290000001,
-      "oiCoin": 4052.9,
+      "oiUsd": 75537.77450000001,
+      "oiCoin": 4050.5000000000005,
       "fundingRate": null
     },
     "OKTA": {
-      "oiUsd": 172064.4387,
-      "oiCoin": 836.93,
+      "oiUsd": 174861.93300000002,
+      "oiCoin": 836.7,
       "fundingRate": null
     },
     "OL": {
-      "oiUsd": 1600.287681,
-      "oiCoin": 1050747,
+      "oiUsd": 1601.821683,
+      "oiCoin": 1047627,
       "fundingRate": null
     },
     "ON": {
-      "oiUsd": 222984.05700000003,
-      "oiCoin": 3452.3,
+      "oiUsd": 223066.23100000003,
+      "oiCoin": 3449.3,
       "fundingRate": null
     },
     "ONDO": {
-      "oiUsd": 560548.9992,
-      "oiCoin": 2814001,
+      "oiUsd": 558841.128,
+      "oiCoin": 2818160,
       "fundingRate": null
     },
     "ONDS": {
-      "oiUsd": 141480.12,
-      "oiCoin": 37320,
+      "oiUsd": 139674.04,
+      "oiCoin": 37346,
       "fundingRate": null
     },
     "ONE": {
-      "oiUsd": 5028.145512,
-      "oiCoin": 6592560,
+      "oiUsd": 5007.6113748,
+      "oiCoin": 6566498,
       "fundingRate": null
     },
     "ONT": {
-      "oiUsd": 33683.49028,
-      "oiCoin": 1168754,
+      "oiUsd": 33570.48992,
+      "oiCoin": 1159202,
       "fundingRate": null
     },
     "OP": {
-      "oiUsd": 2936653.17888,
-      "oiCoin": 47304336,
+      "oiUsd": 2969541.65575,
+      "oiCoin": 47323373,
       "fundingRate": null
     },
     "OPENAI": {
-      "oiUsd": 2372878.836,
-      "oiCoin": 17915.280000000002,
+      "oiUsd": 2365589.4285000004,
+      "oiCoin": 17884.550000000003,
       "fundingRate": null
     },
     "OPG": {
-      "oiUsd": 36962.50415,
-      "oiCoin": 278395,
+      "oiUsd": 38735.158500000005,
+      "oiCoin": 278570,
       "fundingRate": null
     },
     "OPN": {
-      "oiUsd": 26437.8762,
-      "oiCoin": 1153485,
+      "oiUsd": 25903.1289,
+      "oiCoin": 1131141,
       "fundingRate": null
     },
     "ORCL": {
-      "oiUsd": 3255706.054,
-      "oiCoin": 29312.2,
+      "oiUsd": 3204650.8079999997,
+      "oiCoin": 28490.85,
       "fundingRate": null
     },
     "ORDI": {
-      "oiUsd": 21236892.417,
-      "oiCoin": 10731123,
+      "oiUsd": 21354106.93,
+      "oiCoin": 10730707,
       "fundingRate": null
     },
     "ORDER": {
-      "oiUsd": 15832.066139999999,
-      "oiCoin": 768174,
+      "oiUsd": 15791.8524,
+      "oiCoin": 765480,
       "fundingRate": null
     },
     "OSCR": {
-      "oiUsd": 60495.37,
-      "oiCoin": 2515.4,
+      "oiUsd": 60656.57800000001,
+      "oiCoin": 2512.7000000000003,
       "fundingRate": null
     },
     "OURA": {
-      "oiUsd": 298938.76200000005,
-      "oiCoin": 5883.000000000001,
+      "oiUsd": 301399.8687,
+      "oiCoin": 5919.900000000001,
       "fundingRate": null
     },
     "OUST": {
-      "oiUsd": 49630.225000000006,
-      "oiCoin": 1883.5,
+      "oiUsd": 50219.647999999994,
+      "oiCoin": 1890.8,
       "fundingRate": null
     },
     "OXY": {
-      "oiUsd": 106361.3616,
-      "oiCoin": 2207.4,
+      "oiUsd": 107005.44259999998,
+      "oiCoin": 2207.7999999999997,
       "fundingRate": null
     },
     "PANW": {
-      "oiUsd": 607871.7568,
-      "oiCoin": 1333.52,
+      "oiUsd": 614583.4496,
+      "oiCoin": 1346.56,
       "fundingRate": null
     },
     "PARTI": {
-      "oiUsd": 82855.56915,
-      "oiCoin": 2554905,
+      "oiUsd": 83295.25248,
+      "oiCoin": 2558208,
       "fundingRate": null
     },
     "PDD": {
-      "oiUsd": 304657.9445,
-      "oiCoin": 3511.2999999999997,
+      "oiUsd": 305623.6911,
+      "oiCoin": 3521.7,
       "fundingRate": null
     },
     "PENGU": {
-      "oiUsd": 36553.537372,
-      "oiCoin": 11730917,
+      "oiUsd": 37035.059160000004,
+      "oiCoin": 11813416,
       "fundingRate": null
     },
     "PENDLE": {
-      "oiUsd": 1731628.5418,
+      "oiUsd": 1736760.5602000002,
       "oiCoin": 2138341,
       "fundingRate": null
     },
     "PENG": {
-      "oiUsd": 51859.917,
-      "oiCoin": 1383.3,
+      "oiUsd": 52979.13399999999,
+      "oiCoin": 1385.8,
       "fundingRate": null
     },
     "PEOPLE": {
-      "oiUsd": 8954.123425,
-      "oiCoin": 2314325,
+      "oiUsd": 8946.914557,
+      "oiCoin": 2311267,
       "fundingRate": null
     },
     "PEPE": {
-      "oiUsd": 2.5039951284,
-      "oiCoin": 696327.9,
+      "oiUsd": 2.5004452256399996,
+      "oiCoin": 689625.7999999999,
       "fundingRate": null
     },
     "PEP": {
-      "oiUsd": 41066.115,
-      "oiCoin": 303.25,
+      "oiUsd": 41094.3576,
+      "oiCoin": 302.32,
       "fundingRate": null
     },
     "PFE": {
-      "oiUsd": 51747.9216,
-      "oiCoin": 2014.4,
+      "oiUsd": 51371.3556,
+      "oiCoin": 2014.8000000000002,
       "fundingRate": null
     },
     "PI": {
-      "oiUsd": 1362170.0664000001,
-      "oiCoin": 26688285,
+      "oiUsd": 1354370.73749,
+      "oiCoin": 26437063,
       "fundingRate": null
     },
     "PIEVERSE": {
-      "oiUsd": 2160030.25776,
-      "oiCoin": 463645.19999999995,
+      "oiUsd": 2178733.6450199997,
+      "oiCoin": 465481.69999999995,
       "fundingRate": null
     },
     "PIPPIN": {
-      "oiUsd": 59304.01689,
-      "oiCoin": 6550035,
+      "oiUsd": 59680.698447999996,
+      "oiCoin": 6555437,
       "fundingRate": null
     },
     "PLTR": {
-      "oiUsd": 1985420.5168000003,
-      "oiCoin": 10820.320000000002,
+      "oiUsd": 1979616.4608,
+      "oiCoin": 10813.44,
       "fundingRate": null
     },
     "PLUME": {
-      "oiUsd": 16890.60956,
-      "oiCoin": 2315368,
+      "oiUsd": 17032.189404,
+      "oiCoin": 2276422,
       "fundingRate": null
     },
     "POET": {
-      "oiUsd": 137974.3645,
-      "oiCoin": 35884.1,
+      "oiUsd": 137886.40739999997,
+      "oiCoin": 35851.899999999994,
       "fundingRate": null
     },
     "POL": {
-      "oiUsd": 338341.70064,
-      "oiCoin": 5919204,
+      "oiUsd": 337018.40775,
+      "oiCoin": 5897085,
       "fundingRate": null
     },
     "PONS": {
-      "oiUsd": 426831.31818,
-      "oiCoin": 3061698,
+      "oiUsd": 425103.422,
+      "oiCoin": 3058298,
       "fundingRate": null
     },
     "POPCAT": {
-      "oiUsd": 21240.25374,
-      "oiCoin": 949073,
+      "oiUsd": 21323.97535,
+      "oiCoin": 949843,
       "fundingRate": null
     },
     "POPMART": {
-      "oiUsd": 407105.27099999995,
-      "oiCoin": 23627.699999999997,
+      "oiUsd": 406319.0399999999,
+      "oiCoin": 23623.199999999997,
       "fundingRate": null
     },
     "PROVE": {
-      "oiUsd": 159328.6539,
-      "oiCoin": 1678911,
+      "oiUsd": 159287.1837,
+      "oiCoin": 1671429,
       "fundingRate": null
     },
     "PROS": {
-      "oiUsd": 1744455.2004999998,
-      "oiCoin": 2589365,
+      "oiUsd": 1768638.0992,
+      "oiCoin": 2588756,
       "fundingRate": null
     },
     "PUMP": {
-      "oiUsd": 11430.466032,
-      "oiCoin": 4909994,
+      "oiUsd": 11487.116274,
+      "oiCoin": 4896469,
       "fundingRate": null
     },
     "PURR": {
-      "oiUsd": 502240.214,
-      "oiCoin": 65997.4,
+      "oiUsd": 501308.0511999999,
+      "oiCoin": 65857.59999999999,
       "fundingRate": null
     },
     "PYPL": {
-      "oiUsd": 71061.938,
-      "oiCoin": 1324.3,
+      "oiUsd": 71103.79199999999,
+      "oiCoin": 1323.6,
       "fundingRate": null
     },
     "PYTH": {
-      "oiUsd": 158956.86976,
-      "oiCoin": 4022188,
+      "oiUsd": 159908.52948,
+      "oiCoin": 4018812,
       "fundingRate": null
     },
     "QCOM": {
-      "oiUsd": 1682130.4839999997,
-      "oiCoin": 10755.309999999998,
+      "oiUsd": 1673962.448,
+      "oiCoin": 10624.96,
       "fundingRate": null
     },
     "QNT": {
-      "oiUsd": 278146.70499999996,
-      "oiCoin": 5146.099999999999,
+      "oiUsd": 270790.88399999996,
+      "oiCoin": 5043.599999999999,
       "fundingRate": null
     },
     "QQQ": {
-      "oiUsd": 29854059.74160002,
-      "oiCoin": 46571.29000000004,
+      "oiUsd": 29804433.532400023,
+      "oiCoin": 46542.52000000003,
       "fundingRate": null
     },
     "QTUM": {
-      "oiUsd": 309102.66130000004,
-      "oiCoin": 575503,
+      "oiUsd": 309796.43679999997,
+      "oiCoin": 575402,
       "fundingRate": null
     },
     "QUANT": {
-      "oiUsd": 44842335,
-      "oiCoin": 403985,
+      "oiUsd": 44084077.4,
+      "oiCoin": 400037,
       "fundingRate": null
     },
     "RAM": {
-      "oiUsd": 258985.692,
-      "oiCoin": 52257,
+      "oiUsd": 263641,
+      "oiCoin": 52728.2,
       "fundingRate": null
     },
     "RAVE": {
-      "oiUsd": 71377.21648720001,
-      "oiCoin": 1282839.9800000002,
+      "oiUsd": 70011.81664000002,
+      "oiCoin": 1262384.0000000002,
       "fundingRate": null
     },
     "RAY": {
-      "oiUsd": 1622076.9756,
-      "oiCoin": 1509892,
+      "oiUsd": 1646798.1562,
+      "oiCoin": 1512767,
       "fundingRate": null
     },
     "RDDT": {
-      "oiUsd": 148077.32039999997,
-      "oiCoin": 1531.9399999999998,
+      "oiUsd": 150422.705,
+      "oiCoin": 1537.75,
       "fundingRate": null
     },
     "RDW": {
-      "oiUsd": 71560.251,
-      "oiCoin": 12488.699999999999,
+      "oiUsd": 69938.7304,
+      "oiCoin": 12442.4,
       "fundingRate": null
     },
     "RE": {
-      "oiUsd": 103955.73723999999,
-      "oiCoin": 644407,
+      "oiUsd": 103264.8816,
+      "oiCoin": 640760,
       "fundingRate": null
     },
     "RECALL": {
-      "oiUsd": 9429.65232,
-      "oiCoin": 664528,
+      "oiUsd": 9575.773500000001,
+      "oiCoin": 662225,
       "fundingRate": null
     },
     "RENDER": {
-      "oiUsd": 1631283.92,
-      "oiCoin": 1681736,
+      "oiUsd": 1632447.92,
+      "oiCoin": 1682936,
       "fundingRate": null
     },
     "RESOLV": {
-      "oiUsd": 45876.132816,
-      "oiCoin": 4871112,
+      "oiUsd": 45847.20672,
+      "oiCoin": 4873215,
       "fundingRate": null
     },
     "RIOT": {
-      "oiUsd": 40019.88,
-      "oiCoin": 2396.4,
+      "oiUsd": 40056.639,
+      "oiCoin": 2394.3,
       "fundingRate": null
     },
     "RIVER": {
-      "oiUsd": 43250965.875,
-      "oiCoin": 52178750,
+      "oiUsd": 45723192.714,
+      "oiCoin": 53043147,
       "fundingRate": null
     },
     "RIVN": {
-      "oiUsd": 175641.88499999998,
-      "oiCoin": 14822.099999999999,
+      "oiUsd": 178824.26799999998,
+      "oiCoin": 15297.199999999999,
       "fundingRate": null
     },
     "RKLB": {
-      "oiUsd": 1767229.3555,
-      "oiCoin": 32078.949999999997,
+      "oiUsd": 1731643.9587999997,
+      "oiCoin": 32294.739999999994,
       "fundingRate": null
     },
     "RLS": {
-      "oiUsd": 2094.2594010000003,
-      "oiCoin": 2423070,
+      "oiUsd": 2082.2923690000002,
+      "oiCoin": 2417335,
       "fundingRate": null
     },
     "ROBO": {
-      "oiUsd": 3675.134399,
-      "oiCoin": 1706983,
+      "oiUsd": 3688.121244,
+      "oiCoin": 1685613,
       "fundingRate": null
     },
     "ROK": {
-      "oiUsd": 40472.82200000001,
-      "oiCoin": 106.60000000000001,
+      "oiUsd": 39830.3388,
+      "oiCoin": 104.58,
       "fundingRate": null
     },
     "RSR": {
-      "oiUsd": 2647.3264584000003,
-      "oiCoin": 2781974,
+      "oiUsd": 2649.938484,
+      "oiCoin": 2780628,
       "fundingRate": null
     },
     "RUM": {
-      "oiUsd": 38207.403000000006,
-      "oiCoin": 8955,
+      "oiUsd": 38082.0287,
+      "oiCoin": 8873,
       "fundingRate": null
     },
     "S": {
-      "oiUsd": 76344.44604,
-      "oiCoin": 3233564,
+      "oiUsd": 76448.81972,
+      "oiCoin": 3231142,
       "fundingRate": null
     },
     "SAHARA": {
-      "oiUsd": 29740.62722,
-      "oiCoin": 8595557,
+      "oiUsd": 29728.993195000003,
+      "oiCoin": 8604629,
       "fundingRate": null
     },
     "SAMSUNG": {
-      "oiUsd": 2627812.5900000003,
-      "oiCoin": 19720.920000000002,
+      "oiUsd": 2700566.9568000007,
+      "oiCoin": 20141.460000000003,
       "fundingRate": null
     },
     "SAND": {
-      "oiUsd": 128980.16788,
-      "oiCoin": 4881914,
+      "oiUsd": 129038.89152,
+      "oiCoin": 4858392,
       "fundingRate": null
     },
     "SAPIEN": {
-      "oiUsd": 32771.22432,
-      "oiCoin": 825056,
+      "oiUsd": 32093.66751,
+      "oiCoin": 806171,
       "fundingRate": null
     },
     "SATS": {
-      "oiUsd": 0.033695394999999996,
-      "oiCoin": 5953250,
+      "oiUsd": 0.034009235982,
+      "oiCoin": 5963394,
       "fundingRate": null
     },
     "SECZ": {
-      "oiUsd": 90359.7155,
-      "oiCoin": 19503.5,
+      "oiUsd": 89668.6566,
+      "oiCoin": 19404.6,
       "fundingRate": null
     },
     "SEI": {
-      "oiUsd": 105992.22176,
-      "oiCoin": 3721637,
+      "oiUsd": 105979.74751999999,
+      "oiCoin": 3721199,
       "fundingRate": null
     },
     "SENT": {
-      "oiUsd": 12125.53101,
-      "oiCoin": 480981,
+      "oiUsd": 12470.49242,
+      "oiCoin": 488273,
       "fundingRate": null
     },
     "SHAZ": {
-      "oiUsd": 264006.75,
-      "oiCoin": 10057.4,
+      "oiUsd": 290186.328,
+      "oiCoin": 10356.4,
       "fundingRate": null
     },
     "SHELL": {
-      "oiUsd": 37665.88416,
-      "oiCoin": 1226103,
+      "oiUsd": 36604.5435,
+      "oiCoin": 1201725,
       "fundingRate": null
     },
     "SHEIN": {
-      "oiUsd": 92585.856,
-      "oiCoin": 21919,
+      "oiUsd": 92661.619,
+      "oiCoin": 21911,
       "fundingRate": null
     },
     "SHIB": {
-      "oiUsd": 4.301466513299999,
-      "oiCoin": 1401585.6999999997,
+      "oiUsd": 4.3095984272,
+      "oiCoin": 1407445.5999999999,
       "fundingRate": null
     },
     "SHLD": {
-      "oiUsd": 35615.205,
-      "oiCoin": 577.7,
+      "oiUsd": 35026.23300000001,
+      "oiCoin": 568.7,
       "fundingRate": null
     },
     "SHOP": {
-      "oiUsd": 169190.21459999998,
-      "oiCoin": 1021.31,
+      "oiUsd": 173099.6298,
+      "oiCoin": 1026.81,
       "fundingRate": null
     },
     "SIGN": {
-      "oiUsd": 3640.508679,
-      "oiCoin": 454893,
+      "oiUsd": 3673.7759630000005,
+      "oiCoin": 456313,
       "fundingRate": null
     },
     "SIMO": {
-      "oiUsd": 41082.882399999995,
-      "oiCoin": 266.97999999999996,
+      "oiUsd": 41761.122200000005,
+      "oiCoin": 263.86,
       "fundingRate": null
     },
     "SKDD": {
-      "oiUsd": 602320.1519999999,
-      "oiCoin": 84005.59999999999,
+      "oiUsd": 600588.4421999999,
+      "oiCoin": 84566.09999999999,
       "fundingRate": null
     },
     "SKHYNIX": {
-      "oiUsd": 25871990.64560002,
-      "oiCoin": 28543.679000000022,
+      "oiUsd": 25857821.48400002,
+      "oiCoin": 28390.23000000002,
       "fundingRate": null
     },
     "SKHY": {
-      "oiUsd": 16083362.772800002,
-      "oiCoin": 125328.16,
+      "oiUsd": 16249660.009,
+      "oiCoin": 126181.55,
       "fundingRate": null
     },
     "SKUU": {
-      "oiUsd": 941169.294,
-      "oiCoin": 86030.1,
+      "oiUsd": 949422.1000000001,
+      "oiCoin": 86311.1,
       "fundingRate": null
     },
     "SKY": {
-      "oiUsd": 16816.93536,
-      "oiCoin": 407387,
+      "oiUsd": 16819.98085,
+      "oiCoin": 406771,
       "fundingRate": null
     },
     "SLX": {
-      "oiUsd": 66244.25808,
-      "oiCoin": 3308904,
+      "oiUsd": 67246.00344,
+      "oiCoin": 3322431,
       "fundingRate": null
     },
     "SMCI": {
-      "oiUsd": 528954.8920000001,
-      "oiCoin": 22938.200000000004,
+      "oiUsd": 530671.516,
+      "oiCoin": 22992.7,
       "fundingRate": null
     },
     "SMH": {
-      "oiUsd": 490688.59,
-      "oiCoin": 1133.23,
+      "oiUsd": 490837.92209999997,
+      "oiCoin": 1133.1299999999999,
       "fundingRate": null
     },
     "SMR": {
-      "oiUsd": 37360.2972,
-      "oiCoin": 13831,
+      "oiUsd": 39528.2317,
+      "oiCoin": 14909,
       "fundingRate": null
     },
     "SNDK": {
-      "oiUsd": 48502684.62143999,
-      "oiCoin": 528121.5659999999,
+      "oiUsd": 49664683.11070001,
+      "oiCoin": 538312.1950000001,
       "fundingRate": null
     },
     "SNOW": {
-      "oiUsd": 185067.82869999998,
-      "oiCoin": 662.2099999999999,
+      "oiUsd": 185982.68699999995,
+      "oiCoin": 663.2999999999998,
       "fundingRate": null
     },
     "SNPS": {
-      "oiUsd": 16359.047500000002,
-      "oiCoin": 35.95,
+      "oiUsd": 16426.669,
+      "oiCoin": 35.980000000000004,
       "fundingRate": null
     },
     "SNX": {
-      "oiUsd": 277249.01879999996,
-      "oiCoin": 2581462,
+      "oiUsd": 276021.4401,
+      "oiCoin": 2577231,
       "fundingRate": null
     },
     "SNXX": {
-      "oiUsd": 5520899.590000001,
-      "oiCoin": 332985.50000000006,
+      "oiUsd": 5645178.5709999995,
+      "oiCoin": 337751.5,
       "fundingRate": null
     },
     "SOFTBANK": {
-      "oiUsd": 775845.3240000001,
-      "oiCoin": 32273.100000000006,
+      "oiUsd": 788210.225,
+      "oiCoin": 32132.499999999996,
       "fundingRate": null
     },
     "SOFI": {
-      "oiUsd": 71306.0802,
-      "oiCoin": 5951.1,
+      "oiUsd": 71586.13,
+      "oiCoin": 5967.5,
       "fundingRate": null
     },
     "SONY": {
-      "oiUsd": 73811.448,
-      "oiCoin": 2985.9,
+      "oiUsd": 73690.16200000001,
+      "oiCoin": 2982.2000000000003,
       "fundingRate": null
     },
     "SOON": {
-      "oiUsd": 229091.12136000005,
-      "oiCoin": 1039433.4000000001,
+      "oiUsd": 232062.11336000005,
+      "oiCoin": 1039239.2000000002,
       "fundingRate": null
     },
     "SOXL": {
-      "oiUsd": 45596737.08000002,
-      "oiCoin": 1266576.0300000005,
+      "oiUsd": 46663983.36240001,
+      "oiCoin": 1287637.5100000002,
       "fundingRate": null
     },
     "SOXS": {
-      "oiUsd": 13604574.688,
-      "oiCoin": 309054.39999999997,
+      "oiUsd": 13639161.676,
+      "oiCoin": 312180.4,
       "fundingRate": null
     },
     "SOXX": {
-      "oiUsd": 598899.8465999999,
-      "oiCoin": 4372.17,
+      "oiUsd": 707395.1717999999,
+      "oiCoin": 5155.19,
       "fundingRate": null
     },
     "SPACE": {
-      "oiUsd": 9247.86391,
-      "oiCoin": 2876474,
+      "oiUsd": 9356.040954,
+      "oiCoin": 2871713,
       "fundingRate": null
     },
     "SPCX": {
-      "oiUsd": 44058794.754999995,
-      "oiCoin": 297493.55,
+      "oiUsd": 43440473.60489999,
+      "oiCoin": 295332.6099999999,
       "fundingRate": null
     },
     "SPCH": {
-      "oiUsd": 219436.96000000002,
-      "oiCoin": 25877,
+      "oiUsd": 217036.608,
+      "oiCoin": 25887,
       "fundingRate": null
     },
     "SPK": {
-      "oiUsd": 6147.2365500000005,
-      "oiCoin": 450347,
+      "oiUsd": 6308.81472,
+      "oiCoin": 457824,
       "fundingRate": null
     },
     "SPX": {
-      "oiUsd": 355422.73799999995,
-      "oiCoin": 1499674,
+      "oiUsd": 353105.7462,
+      "oiCoin": 1491786,
       "fundingRate": null
     },
     "SPY": {
-      "oiUsd": 9480733.515,
-      "oiCoin": 13572.99,
+      "oiUsd": 9983173.4226,
+      "oiCoin": 14305.409999999998,
       "fundingRate": null
     },
     "SQQQ": {
-      "oiUsd": 2817923.634,
-      "oiCoin": 59362.200000000004,
+      "oiUsd": 2766291.252,
+      "oiCoin": 58042.2,
       "fundingRate": null
     },
     "SSPC": {
-      "oiUsd": 29978.487500000003,
-      "oiCoin": 4225,
+      "oiUsd": 30515.2952,
+      "oiCoin": 4238,
       "fundingRate": null
     },
     "SSV": {
-      "oiUsd": 4461150.276000001,
-      "oiCoin": 2784738,
+      "oiUsd": 4465692.119,
+      "oiCoin": 2768563,
       "fundingRate": null
     },
     "STABLE": {
-      "oiUsd": 2261.35624,
-      "oiCoin": 197671,
+      "oiUsd": 2259.20718,
+      "oiCoin": 197829,
       "fundingRate": null
     },
     "STRK": {
-      "oiUsd": 11056834.72036,
-      "oiCoin": 282928217,
+      "oiUsd": 10882295.193,
+      "oiCoin": 282657018,
       "fundingRate": null
     },
     "STRC": {
-      "oiUsd": 1462412.525,
-      "oiCoin": 16182.499999999998,
+      "oiUsd": 1457459.082,
+      "oiCoin": 16210.2,
       "fundingRate": null
     },
     "STRN": {
-      "oiUsd": 94128.26535,
-      "oiCoin": 1700601,
+      "oiUsd": 94603.96376,
+      "oiCoin": 1667324,
       "fundingRate": null
     },
     "STX": {
-      "oiUsd": 135999.46080000003,
-      "oiCoin": 809520.6000000001,
+      "oiUsd": 135908.11376,
+      "oiCoin": 810907.6000000001,
       "fundingRate": null
     },
     "SUI": {
-      "oiUsd": 14694892.0967,
-      "oiCoin": 27931747,
+      "oiUsd": 14609945.374200001,
+      "oiCoin": 27728118,
       "fundingRate": null
     },
     "SUSHI": {
-      "oiUsd": 479846.1555,
-      "oiCoin": 4015449,
+      "oiUsd": 480346.5555,
+      "oiCoin": 3999555,
       "fundingRate": null
     },
     "SYRUP": {
-      "oiUsd": 29217.44337,
-      "oiCoin": 466211,
+      "oiUsd": 29655.3597,
+      "oiCoin": 475170,
       "fundingRate": null
     },
     "TAO": {
-      "oiUsd": 1025171992.8000001,
-      "oiCoin": 6796420,
+      "oiUsd": 1011060181.29,
+      "oiCoin": 6749851,
       "fundingRate": null
     },
     "TEAM": {
-      "oiUsd": 62517.046899999994,
-      "oiCoin": 508.30999999999995,
+      "oiUsd": 63750.011999999995,
+      "oiCoin": 519.56,
       "fundingRate": null
     },
     "TEM": {
-      "oiUsd": 154899.8721,
-      "oiCoin": 2636.1,
+      "oiUsd": 154323.6632,
+      "oiCoin": 2642.8,
       "fundingRate": null
     },
     "TENCENT": {
-      "oiUsd": 357431.6875,
-      "oiCoin": 8240.5,
+      "oiUsd": 363398.0934,
+      "oiCoin": 8363.4,
       "fundingRate": null
     },
     "TER": {
-      "oiUsd": 124259.60280000002,
-      "oiCoin": 524.2800000000001,
+      "oiUsd": 124843.57760000002,
+      "oiCoin": 525.7900000000001,
       "fundingRate": null
     },
     "THETA": {
-      "oiUsd": 23761.786380000005,
-      "oiCoin": 220629.40000000002,
+      "oiUsd": 23360.65656,
+      "oiCoin": 215703.2,
       "fundingRate": null
     },
     "TIA": {
-      "oiUsd": 2282793.89,
-      "oiCoin": 10209275,
+      "oiUsd": 2259097.33,
+      "oiCoin": 10180700,
       "fundingRate": null
     },
     "TLT": {
-      "oiUsd": 134408.37060000002,
-      "oiCoin": 1644.3000000000002,
+      "oiUsd": 134226.3873,
+      "oiCoin": 1643.3000000000002,
       "fundingRate": null
     },
     "TMF": {
-      "oiUsd": 251555.32799999998,
-      "oiCoin": 8452.8,
+      "oiUsd": 250822.712,
+      "oiCoin": 8450.9,
       "fundingRate": null
     },
     "GRAM": {
-      "oiUsd": 4621649.601,
-      "oiCoin": 6481977,
+      "oiUsd": 4626540.3732,
+      "oiCoin": 6463454,
       "fundingRate": null
     },
     "TQQQ": {
-      "oiUsd": 5471607.288,
-      "oiCoin": 119519.59999999999,
+      "oiUsd": 5443937.343,
+      "oiCoin": 119306.1,
       "fundingRate": null
     },
     "TRB": {
-      "oiUsd": 21495810.009999998,
-      "oiCoin": 1903969,
+      "oiUsd": 22009404.56,
+      "oiCoin": 1923899,
       "fundingRate": null
     },
     "TRIA": {
-      "oiUsd": 2852.217105,
-      "oiCoin": 1259257,
+      "oiUsd": 2856.8486700000003,
+      "oiCoin": 1250262,
       "fundingRate": null
     },
     "TRUMP": {
-      "oiUsd": 128870626.44000001,
-      "oiCoin": 163957540,
+      "oiUsd": 127690130.85599999,
+      "oiCoin": 161694480,
       "fundingRate": null
     },
     "TRUST": {
-      "oiUsd": 67456.80245999999,
-      "oiCoin": 966153,
+      "oiUsd": 67782.14178,
+      "oiCoin": 968178,
       "fundingRate": null
     },
     "TRUTH": {
-      "oiUsd": 6347.41341,
-      "oiCoin": 856601,
+      "oiUsd": 6547.7642,
+      "oiCoin": 896954,
       "fundingRate": null
     },
     "TRX": {
-      "oiUsd": 17745.6540438,
-      "oiCoin": 63508.89000000001,
+      "oiUsd": 17743.7024648,
+      "oiCoin": 63424.73,
       "fundingRate": null
     },
     "TSEM": {
-      "oiUsd": 65344.6479,
-      "oiCoin": 478.47,
+      "oiUsd": 65625.172,
+      "oiCoin": 476.65,
       "fundingRate": null
     },
     "TSLA": {
-      "oiUsd": 9548665.885800002,
-      "oiCoin": 25955.22000000001,
+      "oiUsd": 9369513.981200004,
+      "oiCoin": 25787.18000000001,
       "fundingRate": null
     },
     "TSLL": {
-      "oiUsd": 217213.81500000003,
-      "oiCoin": 24765,
+      "oiUsd": 209892.94799999997,
+      "oiCoin": 24644,
       "fundingRate": null
     },
     "TSM": {
-      "oiUsd": 5453588.932999999,
-      "oiCoin": 16342.3,
+      "oiUsd": 5343575.5065,
+      "oiCoin": 15984.849999999999,
       "fundingRate": null
     },
     "TTMI": {
-      "oiUsd": 67478.0442,
-      "oiCoin": 1032.0900000000001,
+      "oiUsd": 68063.4058,
+      "oiCoin": 1031.42,
       "fundingRate": null
     },
     "TTWO": {
-      "oiUsd": 463714.05710000003,
-      "oiCoin": 2291.87,
+      "oiUsd": 460357.9464999999,
+      "oiCoin": 2282.0499999999997,
       "fundingRate": null
     },
     "TURBO": {
-      "oiUsd": 33.232475840000006,
-      "oiCoin": 74713.3,
+      "oiUsd": 33.24703313,
+      "oiCoin": 74662.1,
       "fundingRate": null
     },
     "TWLO": {
-      "oiUsd": 92656.97649999999,
-      "oiCoin": 517.55,
+      "oiUsd": 92494.0592,
+      "oiCoin": 516.64,
       "fundingRate": null
     },
     "TWST": {
-      "oiUsd": 35288.064,
-      "oiCoin": 306.32,
+      "oiUsd": 35883.44,
+      "oiCoin": 309.34000000000003,
       "fundingRate": null
     },
     "TXN": {
-      "oiUsd": 70446.62400000001,
-      "oiCoin": 259.3,
+      "oiUsd": 71238.524,
+      "oiCoin": 261.1,
       "fundingRate": null
     },
     "UB": {
-      "oiUsd": 4274.2903,
-      "oiCoin": 57878,
+      "oiUsd": 4270.302210000001,
+      "oiCoin": 57559,
       "fundingRate": null
     },
     "UMA": {
-      "oiUsd": 3393601.2578000003,
-      "oiCoin": 16750253,
+      "oiUsd": 3404586.6262000003,
+      "oiCoin": 16746614,
       "fundingRate": null
     },
     "UMC": {
-      "oiUsd": 27125.631,
-      "oiCoin": 2127,
+      "oiUsd": 26249.1152,
+      "oiCoin": 2053.6,
       "fundingRate": null
     },
     "UNH": {
-      "oiUsd": 95907.9744,
-      "oiCoin": 282.24,
+      "oiUsd": 96152.788,
+      "oiCoin": 282.47,
       "fundingRate": null
     },
     "UNI": {
-      "oiUsd": 19091429.694000002,
-      "oiCoin": 5038646,
+      "oiUsd": 18904402.152,
+      "oiCoin": 5002488,
       "fundingRate": null
     },
     "UNITREE": {
-      "oiUsd": 8324819.104,
-      "oiCoin": 71182.72,
+      "oiUsd": 8331511.447,
+      "oiCoin": 71343.65,
       "fundingRate": null
     },
     "UP": {
-      "oiUsd": 52158.8016,
-      "oiCoin": 852268,
+      "oiUsd": 53856.1008,
+      "oiCoin": 867248,
       "fundingRate": null
     },
     "URNM": {
-      "oiUsd": 189973.26600000003,
-      "oiCoin": 5126.1,
+      "oiUsd": 189111.51999999996,
+      "oiCoin": 5138.9,
       "fundingRate": null
     },
     "US100": {
-      "oiUsd": 562311.1207999999,
-      "oiCoin": 21.3709,
+      "oiUsd": 567018.4212,
+      "oiCoin": 21.5859,
       "fundingRate": null
     },
     "US500": {
-      "oiUsd": 390049.416,
-      "oiCoin": 55.849000000000004,
+      "oiUsd": 384740.8158,
+      "oiCoin": 55.193999999999996,
       "fundingRate": null
     },
     "USAR": {
-      "oiUsd": 753400.912,
-      "oiCoin": 167051.2,
+      "oiUsd": 751003.92,
+      "oiCoin": 167560,
       "fundingRate": null
     },
     "USDC": {
@@ -32472,8 +32472,8 @@
       "fundingRate": null
     },
     "USELESS": {
-      "oiUsd": 207147.46416,
-      "oiCoin": 2505412,
+      "oiUsd": 205133.5728,
+      "oiCoin": 2445560,
       "fundingRate": null
     },
     "USO": {
@@ -32482,98 +32482,98 @@
       "fundingRate": null
     },
     "UVXY": {
-      "oiUsd": 1135464.01,
-      "oiCoin": 50826.5,
+      "oiUsd": 1070637.732,
+      "oiCoin": 47732.4,
       "fundingRate": null
     },
     "V": {
-      "oiUsd": 144984.13679999998,
-      "oiCoin": 345.47999999999996,
+      "oiUsd": 145490.4168,
+      "oiCoin": 346.47999999999996,
       "fundingRate": null
     },
     "VANA": {
-      "oiUsd": 2697312.8284,
-      "oiCoin": 4686089,
+      "oiUsd": 2639578.3687000005,
+      "oiCoin": 4646327,
       "fundingRate": null
     },
     "VICR": {
-      "oiUsd": 24792.8798,
-      "oiCoin": 181.46,
+      "oiUsd": 24688.769,
+      "oiCoin": 179.62,
       "fundingRate": null
     },
     "VIRTUAL": {
-      "oiUsd": 1057798.4613,
-      "oiCoin": 4232887,
+      "oiUsd": 1064954.868,
+      "oiCoin": 4232730,
       "fundingRate": null
     },
     "VRT": {
-      "oiUsd": 133661.3946,
-      "oiCoin": 737.89,
+      "oiUsd": 133632.2702,
+      "oiCoin": 735.8199999999999,
       "fundingRate": null
     },
     "VST": {
-      "oiUsd": 48169.967,
-      "oiCoin": 369.26,
+      "oiUsd": 48330.836500000005,
+      "oiCoin": 370.55,
       "fundingRate": null
     },
     "VVV": {
-      "oiUsd": 75112383.006,
-      "oiCoin": 2992406,
+      "oiUsd": 73869855.268,
+      "oiCoin": 3017806,
       "fundingRate": null
     },
     "W": {
-      "oiUsd": 778246.411995,
-      "oiCoin": 121620005,
+      "oiUsd": 783577.1342330001,
+      "oiCoin": 121919579,
       "fundingRate": null
     },
     "WAL": {
-      "oiUsd": 25447.036160000003,
-      "oiCoin": 1439312,
+      "oiUsd": 25573.180170000003,
+      "oiCoin": 1439121,
       "fundingRate": null
     },
     "WCT": {
-      "oiUsd": 24073.896429999997,
-      "oiCoin": 1124423,
+      "oiUsd": 23456.4592,
+      "oiCoin": 1081940,
       "fundingRate": null
     },
     "WDC": {
-      "oiUsd": 1794027.3935999996,
-      "oiCoin": 5177.119999999999,
+      "oiUsd": 1774715.6239999998,
+      "oiCoin": 5089.5199999999995,
       "fundingRate": null
     },
     "WEN": {
-      "oiUsd": 248715.18099999998,
-      "oiCoin": 26507,
+      "oiUsd": 244771.263,
+      "oiCoin": 26499,
       "fundingRate": null
     },
     "WET": {
-      "oiUsd": 21302.3712,
-      "oiCoin": 727540,
+      "oiUsd": 21421.61252,
+      "oiCoin": 726649,
       "fundingRate": null
     },
     "WIF": {
-      "oiUsd": 2891959.1338,
-      "oiCoin": 27968657,
+      "oiUsd": 2898920.752,
+      "oiCoin": 27874238,
       "fundingRate": null
     },
     "WLD": {
-      "oiUsd": 12881362.591500001,
-      "oiCoin": 67265601,
+      "oiUsd": 12683293.4961,
+      "oiCoin": 66719061,
       "fundingRate": null
     },
     "WLFI": {
-      "oiUsd": 363759.283206,
-      "oiCoin": 59263487,
+      "oiUsd": 358980.03456,
+      "oiCoin": 58427740,
       "fundingRate": null
     },
     "WMT": {
-      "oiUsd": 276789.4521,
-      "oiCoin": 2308.31,
+      "oiUsd": 275353.8536,
+      "oiCoin": 2303.06,
       "fundingRate": null
     },
     "WOO": {
-      "oiUsd": 59557.02927000001,
-      "oiCoin": 4950709,
+      "oiUsd": 59108.32221,
+      "oiCoin": 4923642,
       "fundingRate": null
     },
     "WUXIBIO": {
@@ -32582,163 +32582,163 @@
       "fundingRate": null
     },
     "XAG": {
-      "oiUsd": 2556185512.88,
-      "oiCoin": 60401359,
+      "oiUsd": 2527807499.2799997,
+      "oiCoin": 59674398,
       "fundingRate": null
     },
     "XAU": {
-      "oiUsd": 129220122324,
-      "oiCoin": 35379510,
+      "oiUsd": 126696226046.6,
+      "oiCoin": 34603219,
       "fundingRate": null
     },
     "XBI": {
-      "oiUsd": 172101.479,
-      "oiCoin": 1095.49,
+      "oiUsd": 172551.09989999997,
+      "oiCoin": 1102.07,
       "fundingRate": null
     },
     "XCU": {
-      "oiUsd": 1159343.1927999998,
-      "oiCoin": 217256,
+      "oiUsd": 1158459.0976,
+      "oiCoin": 217298,
       "fundingRate": null
     },
     "XDP": {
-      "oiUsd": 7131.16849,
-      "oiCoin": 670790,
+      "oiUsd": 7047.750636000001,
+      "oiCoin": 664506,
       "fundingRate": null
     },
     "XIAOMI": {
-      "oiUsd": 2051961.1609999998,
-      "oiCoin": 653699,
+      "oiUsd": 2032741.8,
+      "oiCoin": 647370,
       "fundingRate": null
     },
     "XLE": {
-      "oiUsd": 310478.79099999997,
-      "oiCoin": 5428.9,
+      "oiUsd": 309861.4,
+      "oiCoin": 5420,
       "fundingRate": null
     },
     "XLF": {
-      "oiUsd": 41360.2254,
-      "oiCoin": 775.8,
+      "oiUsd": 41335.086,
+      "oiCoin": 776.1,
       "fundingRate": null
     },
     "XLM": {
-      "oiUsd": 57939.246559999985,
-      "oiCoin": 511830.7999999999,
+      "oiUsd": 57333.767840999986,
+      "oiCoin": 508413.2999999999,
       "fundingRate": null
     },
     "XLV": {
-      "oiUsd": 49013.2632,
-      "oiCoin": 276.24,
+      "oiUsd": 48071.1028,
+      "oiCoin": 271.88,
       "fundingRate": null
     },
     "XOM": {
-      "oiUsd": 79893.776,
-      "oiCoin": 543.6800000000001,
+      "oiUsd": 79899.654,
+      "oiCoin": 543.72,
       "fundingRate": null
     },
     "XPL": {
-      "oiUsd": 371828.304,
-      "oiCoin": 16166448,
+      "oiUsd": 374724.01152,
+      "oiCoin": 16264063,
       "fundingRate": null
     },
     "XPT": {
-      "oiUsd": 582334044.6,
-      "oiCoin": 449922,
+      "oiUsd": 584084454.4,
+      "oiCoin": 451798,
       "fundingRate": null
     },
     "XTZ": {
-      "oiUsd": 756452.76,
-      "oiCoin": 4502695,
+      "oiUsd": 759085.8352,
+      "oiCoin": 4496954,
       "fundingRate": null
     },
     "YB": {
-      "oiUsd": 293358.11718,
-      "oiCoin": 4757673,
+      "oiUsd": 290951.82672,
+      "oiCoin": 4729386,
       "fundingRate": null
     },
     "YFI": {
-      "oiUsd": 3421263660,
-      "oiCoin": 2615645,
+      "oiUsd": 3459281007,
+      "oiCoin": 2634639,
       "fundingRate": null
     },
     "YGG": {
-      "oiUsd": 338065.11923999997,
-      "oiCoin": 19078167,
+      "oiUsd": 337964.01149999996,
+      "oiCoin": 19040226,
       "fundingRate": null
     },
     "ZAMA": {
-      "oiUsd": 150530.95200000002,
-      "oiCoin": 4958200,
+      "oiUsd": 149133.15899999999,
+      "oiCoin": 4954590,
       "fundingRate": null
     },
     "ZBT": {
-      "oiUsd": 255746.91488,
-      "oiCoin": 5206574,
+      "oiUsd": 256874.80568,
+      "oiCoin": 5238067,
       "fundingRate": null
     },
     "ZEN": {
-      "oiUsd": 5509568.1899999995,
-      "oiCoin": 1809382,
+      "oiUsd": 5512868.832,
+      "oiCoin": 1808684,
       "fundingRate": null
     },
     "ZETA": {
-      "oiUsd": 93144.0576,
-      "oiCoin": 4410230,
+      "oiUsd": 92749.98616,
+      "oiCoin": 4377064,
       "fundingRate": null
     },
     "ZHIPU": {
-      "oiUsd": 2103166.6012,
-      "oiCoin": 36224.02,
+      "oiUsd": 2094432.9486,
+      "oiCoin": 36117.14,
       "fundingRate": null
     },
     "ZHONGJI": {
-      "oiUsd": 3904380.4579999996,
-      "oiCoin": 57064.899999999994,
+      "oiUsd": 3979722.1301999995,
+      "oiCoin": 57727.329999999994,
       "fundingRate": null
     },
     "ZIL": {
-      "oiUsd": 2670.594339,
-      "oiCoin": 3796154,
+      "oiUsd": 2682.8386728,
+      "oiCoin": 3834818,
       "fundingRate": null
     },
     "ZK": {
-      "oiUsd": 181161.471941,
-      "oiCoin": 33173681,
+      "oiUsd": 182306.99134399998,
+      "oiCoin": 33340708,
       "fundingRate": null
     },
     "ZKP": {
-      "oiUsd": 18907.9116,
-      "oiCoin": 898665,
+      "oiUsd": 18864.048000000003,
+      "oiCoin": 898288,
       "fundingRate": null
     },
     "ZM": {
-      "oiUsd": 136377.578,
-      "oiCoin": 1531.3,
+      "oiUsd": 137222.631,
+      "oiCoin": 1532.7,
       "fundingRate": null
     },
     "ZORA": {
-      "oiUsd": 24037.04826,
-      "oiCoin": 7301655,
+      "oiUsd": 23848.2306,
+      "oiCoin": 7239900,
       "fundingRate": null
     },
     "ZRO": {
-      "oiUsd": 3186952.1135,
-      "oiCoin": 4967969,
+      "oiUsd": 3216589.8144,
+      "oiCoin": 5000917,
       "fundingRate": null
     },
     "ZRX": {
-      "oiUsd": 25354.679739999996,
-      "oiCoin": 404639,
+      "oiUsd": 25088.39168,
+      "oiCoin": 393976,
       "fundingRate": null
     },
     "XPD": {
-      "oiUsd": 649364700,
-      "oiCoin": 733000,
+      "oiUsd": 649245654.2,
+      "oiCoin": 732287,
       "fundingRate": null
     },
     "EWT": {
-      "oiUsd": 197250.714,
-      "oiCoin": 2624.7599999999998,
+      "oiUsd": 197711.64319999996,
+      "oiCoin": 2620.7799999999997,
       "fundingRate": null
     }
   },
@@ -44306,100 +44306,100 @@
     ]
   },
   "factor_watch": {
-    "timestamp": "2026-12-16T20:00:40.797Z",
+    "timestamp": "2026-12-16T21:07:42.906Z",
     "as_of": "2026-12-16",
     "sp500": {
       "factors": {
         "high_beta": {
-          "1d_ret": 2.3,
+          "1d_ret": 2.9,
           "1d_sigma": null,
-          "5d_ret": 3.4,
+          "5d_ret": 3.9,
           "5d_sigma": null,
-          "20d_ret": 4.9,
+          "20d_ret": 5.4,
           "20d_sigma": null,
-          "60d_ret": -9.5,
+          "60d_ret": -9.1,
           "60d_sigma": null,
-          "mtd_ret": 4.9,
-          "ytd_ret": 8.5,
-          "1y_ret": 8.5
+          "mtd_ret": 5.4,
+          "ytd_ret": 9,
+          "1y_ret": 9
         },
         "quality": {
-          "1d_ret": 0.9,
+          "1d_ret": 1,
           "1d_sigma": null,
-          "5d_ret": 1.7,
+          "5d_ret": 1.8,
           "5d_sigma": null,
-          "20d_ret": 3.4,
+          "20d_ret": 3.5,
           "20d_sigma": null,
-          "60d_ret": 3.1,
+          "60d_ret": 3.3,
           "60d_sigma": null,
-          "mtd_ret": 3.2,
-          "ytd_ret": 8.1,
-          "1y_ret": 8
+          "mtd_ret": 3.3,
+          "ytd_ret": 8.2,
+          "1y_ret": 8.1
         },
         "momentum": {
-          "1d_ret": 2.3,
+          "1d_ret": 2.6,
           "1d_sigma": null,
-          "5d_ret": 0.8,
+          "5d_ret": 1.1,
           "5d_sigma": null,
-          "20d_ret": 4.4,
+          "20d_ret": 4.7,
           "20d_sigma": null,
-          "60d_ret": -7,
+          "60d_ret": -6.7,
           "60d_sigma": null,
-          "mtd_ret": 4.8,
-          "ytd_ret": 10.9,
-          "1y_ret": 11.1
+          "mtd_ret": 5.1,
+          "ytd_ret": 11.2,
+          "1y_ret": 11.4
         },
         "size": {
-          "1d_ret": -0.4,
+          "1d_ret": -0.9,
           "1d_sigma": null,
-          "5d_ret": -0.2,
+          "5d_ret": -0.6,
           "5d_sigma": null,
-          "20d_ret": 1.9,
+          "20d_ret": 1.4,
           "20d_sigma": null,
-          "60d_ret": 12.4,
+          "60d_ret": 12,
           "60d_sigma": null,
-          "mtd_ret": 1.1,
-          "ytd_ret": 8.8,
-          "1y_ret": 7.3
+          "mtd_ret": 0.6,
+          "ytd_ret": 8.4,
+          "1y_ret": 6.8
         },
         "low_volatility": {
-          "1d_ret": -1,
-          "1d_sigma": null,
-          "5d_ret": -0.7,
-          "5d_sigma": null,
-          "20d_ret": -0.3,
-          "20d_sigma": null,
-          "60d_ret": 14.1,
-          "60d_sigma": null,
-          "mtd_ret": -0.1,
-          "ytd_ret": 3.7,
-          "1y_ret": 2.3
-        },
-        "dividend_yield": {
           "1d_ret": -1.4,
           "1d_sigma": null,
-          "5d_ret": -1.3,
+          "5d_ret": -1.1,
           "5d_sigma": null,
-          "20d_ret": -0.1,
+          "20d_ret": -0.7,
           "20d_sigma": null,
-          "60d_ret": 11.7,
+          "60d_ret": 13.7,
           "60d_sigma": null,
-          "mtd_ret": -0.6,
-          "ytd_ret": 12.1,
-          "1y_ret": 11.1
+          "mtd_ret": -0.5,
+          "ytd_ret": 3.3,
+          "1y_ret": 1.9
+        },
+        "dividend_yield": {
+          "1d_ret": -1.6,
+          "1d_sigma": null,
+          "5d_ret": -1.6,
+          "5d_sigma": null,
+          "20d_ret": -0.4,
+          "20d_sigma": null,
+          "60d_ret": 11.4,
+          "60d_sigma": null,
+          "mtd_ret": -0.8,
+          "ytd_ret": 11.8,
+          "1y_ret": 10.8
         },
         "value": {
-          "1d_ret": -0.7,
+          "1d_ret": -0.9,
           "1d_sigma": null,
-          "5d_ret": -1.8,
+          "5d_ret": -1.9,
           "5d_sigma": null,
-          "20d_ret": -3.2,
+          "20d_ret": -3.4,
           "20d_sigma": null,
-          "60d_ret": 5.2,
+          "60d_ret": 5,
           "60d_sigma": null,
-          "mtd_ret": -2.1,
-          "ytd_ret": 6.1,
-          "1y_ret": 4.6
+          "mtd_ret": -2.2,
+          "ytd_ret": 5.9,
+          "1y_ret": 4.4
         }
       },
       "revisions": null
@@ -44407,351 +44407,351 @@
     "fw3000": {
       "factors": {
         "high_beta": {
-          "1d_ret": 2.9,
+          "1d_ret": 3.6,
           "1d_sigma": null,
-          "5d_ret": 2.9,
-          "5d_sigma": null,
-          "20d_ret": 3.7,
-          "20d_sigma": null,
-          "60d_ret": -14.2,
-          "60d_sigma": null,
-          "mtd_ret": 3.7,
-          "ytd_ret": 4.3,
-          "1y_ret": 4.4
-        },
-        "momentum": {
-          "1d_ret": 2.6,
-          "1d_sigma": null,
-          "5d_ret": 0.6,
+          "5d_ret": 3.5,
           "5d_sigma": null,
           "20d_ret": 4.4,
           "20d_sigma": null,
-          "60d_ret": -10.7,
+          "60d_ret": -13.7,
           "60d_sigma": null,
-          "mtd_ret": 3.4,
-          "ytd_ret": 15.1,
-          "1y_ret": 15.6
+          "mtd_ret": 4.4,
+          "ytd_ret": 5,
+          "1y_ret": 5
+        },
+        "momentum": {
+          "1d_ret": 3,
+          "1d_sigma": null,
+          "5d_ret": 0.9,
+          "5d_sigma": null,
+          "20d_ret": 4.8,
+          "20d_sigma": null,
+          "60d_ret": -10.4,
+          "60d_sigma": null,
+          "mtd_ret": 3.8,
+          "ytd_ret": 15.6,
+          "1y_ret": 16
         },
         "quality": {
-          "1d_ret": 0.5,
+          "1d_ret": 0.6,
           "1d_sigma": null,
           "5d_ret": 0.5,
           "5d_sigma": null,
-          "20d_ret": 1.2,
+          "20d_ret": 1.3,
           "20d_sigma": null,
-          "60d_ret": 1.1,
+          "60d_ret": 1.2,
           "60d_sigma": null,
           "mtd_ret": 1.4,
           "ytd_ret": 4.3,
           "1y_ret": 4.3
         },
         "size": {
-          "1d_ret": -1.1,
-          "1d_sigma": null,
-          "5d_ret": -0.9,
-          "5d_sigma": null,
-          "20d_ret": -1.1,
-          "20d_sigma": null,
-          "60d_ret": -5.6,
-          "60d_sigma": null,
-          "mtd_ret": -1.8,
-          "ytd_ret": -1,
-          "1y_ret": -3.2
-        },
-        "low_volatility": {
           "1d_ret": -0.9,
           "1d_sigma": null,
-          "5d_ret": -1.1,
+          "5d_ret": -0.7,
           "5d_sigma": null,
-          "20d_ret": -1.4,
+          "20d_ret": -0.9,
           "20d_sigma": null,
-          "60d_ret": 11,
+          "60d_ret": -5.4,
           "60d_sigma": null,
-          "mtd_ret": -0.8,
-          "ytd_ret": 2.4,
-          "1y_ret": 1.6
+          "mtd_ret": -1.7,
+          "ytd_ret": -0.8,
+          "1y_ret": -3
         },
-        "dividend_yield": {
+        "low_volatility": {
           "1d_ret": -1.2,
           "1d_sigma": null,
-          "5d_ret": -1.7,
+          "5d_ret": -1.4,
           "5d_sigma": null,
-          "20d_ret": -1.5,
+          "20d_ret": -1.7,
           "20d_sigma": null,
-          "60d_ret": 8.7,
+          "60d_ret": 10.7,
           "60d_sigma": null,
-          "mtd_ret": -1.2,
-          "ytd_ret": 8.7,
-          "1y_ret": 7.7
+          "mtd_ret": -1.1,
+          "ytd_ret": 2.1,
+          "1y_ret": 1.3
+        },
+        "dividend_yield": {
+          "1d_ret": -1.5,
+          "1d_sigma": null,
+          "5d_ret": -2,
+          "5d_sigma": null,
+          "20d_ret": -1.8,
+          "20d_sigma": null,
+          "60d_ret": 8.4,
+          "60d_sigma": null,
+          "mtd_ret": -1.5,
+          "ytd_ret": 8.4,
+          "1y_ret": 7.4
         },
         "value": {
-          "1d_ret": -0.8,
+          "1d_ret": -1,
           "1d_sigma": null,
-          "5d_ret": -2.1,
+          "5d_ret": -2.4,
           "5d_sigma": null,
-          "20d_ret": -4,
+          "20d_ret": -4.2,
           "20d_sigma": null,
-          "60d_ret": 2.8,
+          "60d_ret": 2.6,
           "60d_sigma": null,
-          "mtd_ret": -2.7,
-          "ytd_ret": 5.5,
-          "1y_ret": 4
+          "mtd_ret": -2.9,
+          "ytd_ret": 5.2,
+          "1y_ret": 3.7
         }
       },
       "revisions": null
     },
     "baskets": {
       "Memory & Storage": {
-        "1d_ret": 8.1,
-        "5d_ret": 8.8,
-        "20d_ret": 14.9,
-        "60d_ret": -32.9,
-        "mtd_ret": 11.3,
-        "ytd_ret": 160.8,
-        "1y_ret": 181
+        "1d_ret": 9.3,
+        "5d_ret": 10.1,
+        "20d_ret": 16.2,
+        "60d_ret": -32.2,
+        "mtd_ret": 12.6,
+        "ytd_ret": 163.8,
+        "1y_ret": 184.3
       },
       "Cybersecurity": {
-        "1d_ret": 0.5,
-        "5d_ret": 1.5,
-        "20d_ret": 31.5,
-        "60d_ret": 19.9,
-        "mtd_ret": 18.4,
-        "ytd_ret": 77.3,
-        "1y_ret": 73.8
+        "1d_ret": 0.2,
+        "5d_ret": 1.3,
+        "20d_ret": 31.1,
+        "60d_ret": 19.6,
+        "mtd_ret": 18.1,
+        "ytd_ret": 76.8,
+        "1y_ret": 73.3
       },
       "AI Infrastructure Leaders": {
-        "1d_ret": 6,
-        "5d_ret": 6.3,
-        "20d_ret": 6.3,
-        "60d_ret": -18.9,
-        "mtd_ret": 6.6,
-        "ytd_ret": 44.6,
-        "1y_ret": 47.1
+        "1d_ret": 7,
+        "5d_ret": 7.3,
+        "20d_ret": 7.3,
+        "60d_ret": -18.2,
+        "mtd_ret": 7.6,
+        "ytd_ret": 46,
+        "1y_ret": 48.4
       },
       "Optical Interconnect": {
-        "1d_ret": 5.6,
-        "5d_ret": 8.2,
-        "20d_ret": 15.1,
-        "60d_ret": -18,
-        "mtd_ret": 9.6,
-        "ytd_ret": 42.6,
-        "1y_ret": 49.4
+        "1d_ret": 6.3,
+        "5d_ret": 8.9,
+        "20d_ret": 15.8,
+        "60d_ret": -17.5,
+        "mtd_ret": 10.3,
+        "ytd_ret": 43.5,
+        "1y_ret": 50.4
       },
       "60/40 SMH/XLE": {
-        "1d_ret": 2,
-        "5d_ret": -0.6,
-        "20d_ret": -3.2,
-        "60d_ret": -11.8,
-        "mtd_ret": -0.9,
-        "ytd_ret": 26,
-        "1y_ret": 27.1
-      },
-      "Hospitals & Providers": {
-        "1d_ret": 0.4,
-        "5d_ret": 4.3,
-        "20d_ret": 3.1,
-        "60d_ret": 18.1,
-        "mtd_ret": 4.5,
-        "ytd_ret": 24.8,
-        "1y_ret": 19.1
+        "1d_ret": 2.6,
+        "5d_ret": -0.1,
+        "20d_ret": -2.7,
+        "60d_ret": -11.3,
+        "mtd_ret": -0.3,
+        "ytd_ret": 26.7,
+        "1y_ret": 27.8
       },
       "US Energy Complex": {
-        "1d_ret": -0.7,
-        "5d_ret": -5.2,
-        "20d_ret": -4.4,
-        "60d_ret": 0.3,
-        "mtd_ret": -3.3,
-        "ytd_ret": 24.3,
-        "1y_ret": 22.3
+        "1d_ret": -0.8,
+        "5d_ret": -5.3,
+        "20d_ret": -4.5,
+        "60d_ret": 0.2,
+        "mtd_ret": -3.4,
+        "ytd_ret": 24.1,
+        "1y_ret": 22.2
+      },
+      "Hospitals & Providers": {
+        "1d_ret": -0.2,
+        "5d_ret": 3.6,
+        "20d_ret": 2.5,
+        "60d_ret": 17.4,
+        "mtd_ret": 3.9,
+        "ytd_ret": 24.1,
+        "1y_ret": 18.4
       },
       "Managed Care & Health Insurers": {
-        "1d_ret": -0.7,
-        "5d_ret": -2.2,
-        "20d_ret": -8.5,
-        "60d_ret": 5,
-        "mtd_ret": -0.7,
-        "ytd_ret": 14.6,
-        "1y_ret": 12.9
+        "1d_ret": -1.1,
+        "5d_ret": -2.6,
+        "20d_ret": -8.9,
+        "60d_ret": 4.5,
+        "mtd_ret": -1.2,
+        "ytd_ret": 14.2,
+        "1y_ret": 12.4
       },
       "Commodity Producers": {
-        "1d_ret": -1,
-        "5d_ret": -4.5,
-        "20d_ret": -4.8,
-        "60d_ret": -4,
-        "mtd_ret": -3.2,
-        "ytd_ret": 9.6,
-        "1y_ret": 9.3
+        "1d_ret": -1.2,
+        "5d_ret": -4.7,
+        "20d_ret": -5,
+        "60d_ret": -4.2,
+        "mtd_ret": -3.4,
+        "ytd_ret": 9.4,
+        "1y_ret": 9.1
       },
       "Defensives": {
-        "1d_ret": -1.4,
-        "5d_ret": 0.6,
-        "20d_ret": 1.8,
-        "60d_ret": 17.7,
-        "mtd_ret": 1.6,
-        "ytd_ret": 8.9,
-        "1y_ret": 7.4
+        "1d_ret": -1.7,
+        "5d_ret": 0.2,
+        "20d_ret": 1.4,
+        "60d_ret": 17.3,
+        "mtd_ret": 1.2,
+        "ytd_ret": 8.5,
+        "1y_ret": 6.9
       },
       "Reshoring & Industrial Capex": {
-        "1d_ret": 0,
-        "5d_ret": -2.6,
-        "20d_ret": 1.8,
-        "60d_ret": 8.1,
-        "mtd_ret": 0.3,
-        "ytd_ret": 8.3,
-        "1y_ret": 5.3
+        "1d_ret": -0.2,
+        "5d_ret": -2.8,
+        "20d_ret": 1.7,
+        "60d_ret": 7.9,
+        "mtd_ret": 0.2,
+        "ytd_ret": 8.1,
+        "1y_ret": 5.1
       },
       "Fortress Balance Sheets": {
-        "1d_ret": 0.2,
+        "1d_ret": 0.1,
         "5d_ret": 0.7,
-        "20d_ret": 3.8,
+        "20d_ret": 3.7,
         "60d_ret": 8.3,
-        "mtd_ret": 2.9,
-        "ytd_ret": 3.8,
-        "1y_ret": 4.2
+        "mtd_ret": 2.8,
+        "ytd_ret": 3.7,
+        "1y_ret": 4.1
       },
       "Retail": {
-        "1d_ret": -0.3,
-        "5d_ret": 0.2,
-        "20d_ret": 0.3,
-        "60d_ret": 15.8,
-        "mtd_ret": 0,
-        "ytd_ret": 3.7,
-        "1y_ret": 1.2
+        "1d_ret": -0.6,
+        "5d_ret": -0.1,
+        "20d_ret": 0,
+        "60d_ret": 15.5,
+        "mtd_ret": -0.3,
+        "ytd_ret": 3.4,
+        "1y_ret": 0.9
       },
       "Power & Grid Buildout": {
-        "1d_ret": 1.9,
-        "5d_ret": 1.2,
-        "20d_ret": 5.5,
-        "60d_ret": 2.4,
-        "mtd_ret": 4.1,
-        "ytd_ret": 2,
-        "1y_ret": -1.4
+        "1d_ret": 1.7,
+        "5d_ret": 1.1,
+        "20d_ret": 5.4,
+        "60d_ret": 2.2,
+        "mtd_ret": 4,
+        "ytd_ret": 1.8,
+        "1y_ret": -1.5
       },
       "Capital Markets Cycle": {
-        "1d_ret": -0.5,
-        "5d_ret": -2.8,
-        "20d_ret": -1.5,
-        "60d_ret": 4.3,
-        "mtd_ret": -1.9,
-        "ytd_ret": -1.8,
-        "1y_ret": -1.9
+        "1d_ret": -0.6,
+        "5d_ret": -2.9,
+        "20d_ret": -1.6,
+        "60d_ret": 4.2,
+        "mtd_ret": -2.1,
+        "ytd_ret": -1.9,
+        "1y_ret": -2
       },
       "GLP-1 Pressure": {
-        "1d_ret": -1.8,
-        "5d_ret": 0.8,
-        "20d_ret": 0.5,
-        "60d_ret": 14.6,
-        "mtd_ret": 1.8,
-        "ytd_ret": -2,
-        "1y_ret": -5.9
+        "1d_ret": -2.3,
+        "5d_ret": 0.3,
+        "20d_ret": 0,
+        "60d_ret": 14,
+        "mtd_ret": 1.3,
+        "ytd_ret": -2.5,
+        "1y_ret": -6.4
       },
       "Space Economy": {
-        "1d_ret": -2.1,
-        "5d_ret": -1,
-        "20d_ret": 4.7,
-        "60d_ret": 13.9,
-        "mtd_ret": 2.1,
-        "ytd_ret": -3.8,
-        "1y_ret": -3.8
+        "1d_ret": -2.6,
+        "5d_ret": -1.5,
+        "20d_ret": 4.1,
+        "60d_ret": 13.3,
+        "mtd_ret": 1.5,
+        "ytd_ret": -4.3,
+        "1y_ret": -4.3
       },
       "Defense & Aerospace": {
-        "1d_ret": -1.9,
-        "5d_ret": -0.7,
-        "20d_ret": 8.1,
-        "60d_ret": 13.6,
-        "mtd_ret": 4.6,
-        "ytd_ret": -3.8,
-        "1y_ret": -3.3
+        "1d_ret": -2.4,
+        "5d_ret": -1.2,
+        "20d_ret": 7.5,
+        "60d_ret": 13,
+        "mtd_ret": 4,
+        "ytd_ret": -4.3,
+        "1y_ret": -3.8
       },
       "Travel & Experiences": {
-        "1d_ret": -1.6,
-        "5d_ret": -1.3,
-        "20d_ret": 0.8,
-        "60d_ret": 13.5,
-        "mtd_ret": 0,
-        "ytd_ret": -5.2,
-        "1y_ret": -5.7
+        "1d_ret": -2,
+        "5d_ret": -1.7,
+        "20d_ret": 0.3,
+        "60d_ret": 13,
+        "mtd_ret": -0.4,
+        "ytd_ret": -5.6,
+        "1y_ret": -6.1
       },
       "Magnificent Seven": {
-        "1d_ret": -0.2,
-        "5d_ret": 0.6,
-        "20d_ret": -2,
-        "60d_ret": -5.7,
-        "mtd_ret": -3.5,
-        "ytd_ret": -6.9,
-        "1y_ret": -6.3
+        "1d_ret": -0.1,
+        "5d_ret": 0.8,
+        "20d_ret": -1.8,
+        "60d_ret": -5.6,
+        "mtd_ret": -3.4,
+        "ytd_ret": -6.8,
+        "1y_ret": -6.2
       },
       "Nuclear Renaissance": {
-        "1d_ret": 2.1,
-        "5d_ret": 3.4,
-        "20d_ret": 2.8,
-        "60d_ret": 3.6,
-        "mtd_ret": 6.1,
-        "ytd_ret": -10.4,
-        "1y_ret": -12.9
+        "1d_ret": 2,
+        "5d_ret": 3.2,
+        "20d_ret": 2.6,
+        "60d_ret": 3.4,
+        "mtd_ret": 6,
+        "ytd_ret": -10.5,
+        "1y_ret": -13.1
       },
       "Housing Chain": {
-        "1d_ret": -1.2,
-        "5d_ret": -4.9,
-        "20d_ret": -3.3,
-        "60d_ret": 6.9,
-        "mtd_ret": -5.7,
-        "ytd_ret": -10.4,
-        "1y_ret": -14
+        "1d_ret": -1.8,
+        "5d_ret": -5.5,
+        "20d_ret": -3.9,
+        "60d_ret": 6.3,
+        "mtd_ret": -6.2,
+        "ytd_ret": -11,
+        "1y_ret": -14.5
       },
       "Regional Banks": {
         "1d_ret": -0.4,
-        "5d_ret": -4.5,
-        "20d_ret": -10.6,
+        "5d_ret": -4.6,
+        "20d_ret": -10.7,
         "60d_ret": -6.4,
-        "mtd_ret": -9.1,
-        "ytd_ret": -11.2,
-        "1y_ret": -12.2
+        "mtd_ret": -9.2,
+        "ytd_ret": -11.3,
+        "1y_ret": -12.3
       },
       "AI Displacement Risk": {
-        "1d_ret": -1.9,
-        "5d_ret": -5.2,
-        "20d_ret": 1.4,
-        "60d_ret": 21.4,
-        "mtd_ret": -1.1,
-        "ytd_ret": -12.1,
-        "1y_ret": -13.7
+        "1d_ret": -1.5,
+        "5d_ret": -4.8,
+        "20d_ret": 1.8,
+        "60d_ret": 21.9,
+        "mtd_ret": -0.7,
+        "ytd_ret": -11.8,
+        "1y_ret": -13.4
       },
       "AI Software & Platforms": {
         "1d_ret": -0.5,
-        "5d_ret": -0.1,
-        "20d_ret": 1.6,
-        "60d_ret": 3.1,
+        "5d_ret": -0.2,
+        "20d_ret": 1.5,
+        "60d_ret": 3,
         "mtd_ret": 2.3,
         "ytd_ret": -15,
-        "1y_ret": -15.2
+        "1y_ret": -15.3
       },
       "Payments & Fintech": {
-        "1d_ret": -0.7,
-        "5d_ret": -3.7,
-        "20d_ret": -5.8,
-        "60d_ret": 2.1,
-        "mtd_ret": -5.4,
-        "ytd_ret": -17.3,
-        "1y_ret": -19.3
+        "1d_ret": -0.8,
+        "5d_ret": -3.8,
+        "20d_ret": -5.9,
+        "60d_ret": 2,
+        "mtd_ret": -5.5,
+        "ytd_ret": -17.4,
+        "1y_ret": -19.4
       },
       "Homebuilders": {
-        "1d_ret": -2.3,
-        "5d_ret": -7.3,
-        "20d_ret": -6.1,
-        "60d_ret": -3.4,
-        "mtd_ret": -9.2,
-        "ytd_ret": -20.5,
-        "1y_ret": -27.4
+        "1d_ret": -2.8,
+        "5d_ret": -7.8,
+        "20d_ret": -6.6,
+        "60d_ret": -3.9,
+        "mtd_ret": -9.7,
+        "ytd_ret": -20.9,
+        "1y_ret": -27.8
       },
       "Crypto Financialization": {
-        "1d_ret": -1.6,
-        "5d_ret": -7.8,
-        "20d_ret": -7.5,
-        "60d_ret": -23,
-        "mtd_ret": -5,
-        "ytd_ret": -27.9,
-        "1y_ret": -30.7
+        "1d_ret": -1.5,
+        "5d_ret": -7.7,
+        "20d_ret": -7.4,
+        "60d_ret": -22.9,
+        "mtd_ret": -4.9,
+        "ytd_ret": -27.8,
+        "1y_ret": -30.6
       }
     }
   },
@@ -45750,7 +45750,7 @@
     }
   ],
   "crypto_factors": {
-    "timestamp": "2026-12-16T20:01:03.834Z",
+    "timestamp": "2026-12-16T21:08:04.959Z",
     "as_of": "2026-12-16",
     "universe_size": 83,
     "leader": "beta",
@@ -45759,54 +45759,54 @@
     "flip_confirmed": false,
     "previous_leader": "volatility",
     "trailing_20d_returns": {
-      "momentum": -0.052898459247158636,
-      "size": -0.0872291290849746,
-      "volatility": -0.19193154591552508,
-      "beta": 0.09334645801219676,
-      "liquidity": -0.16142575698275485
+      "momentum": -0.05214870201042365,
+      "size": -0.07561425934328292,
+      "volatility": -0.19104308243563384,
+      "beta": 0.07937310161235711,
+      "liquidity": -0.15686759305365838
     },
     "spread_monitor": [
       {
         "factor": "momentum",
         "label": "Momentum (12-1mo)",
         "rel_1d": {
-          "ret": 0.006929510778049819,
-          "z": 0.15372577953345934,
-          "pctile": 57.84313725490197
+          "ret": 0.004389172366269234,
+          "z": -0.0065313689801568195,
+          "pctile": 51.9607843137255
         },
         "rel_5d": {
-          "ret": -0.008084162720793597,
-          "z": -0.9249706497391905,
-          "pctile": 19.387755102040817
+          "ret": -0.00909124900050895,
+          "z": -0.9516739274893677,
+          "pctile": 17.346938775510203
         },
         "rel_20d": {
-          "ret": 0.07767029819480076,
-          "z": 0.1054915058550934,
-          "pctile": 51.80722891566265
+          "ret": 0.07621169489894075,
+          "z": 0.05930205546040369,
+          "pctile": 48.19277108433735
         },
         "rel_60d": {
-          "ret": 0.24540188952480124,
-          "z": 1.779098748277499,
-          "pctile": 90.69767441860465
+          "ret": 0.24710723704361726,
+          "z": 1.7919383680951788,
+          "pctile": 93.02325581395348
         },
         "spread_1d": {
-          "ret": 0.009122493433648016,
-          "z": 0.10776872356583538,
-          "pctile": 56.62650602409639
+          "ret": 0.008140411139091919,
+          "z": 0.060966401262791556,
+          "pctile": 54.21686746987952
         },
         "spread_5d": {
-          "ret": 0.0004525721863701815,
-          "z": -0.8329948606890418,
-          "pctile": 22.22222222222222
+          "ret": -0.0005026480723399063,
+          "z": -0.8554437828311277,
+          "pctile": 20.37037037037037
         },
         "spread_20d": {
-          "ret": 0.18498328442993506,
-          "z": 0.5019044471172645,
+          "ret": 0.18438448585292355,
+          "z": 0.4945499917017227,
           "pctile": 61.904761904761905
         },
         "spread_60d": {
-          "ret": 0.4198913795808024,
-          "z": -0.2132547920406487,
+          "ret": 0.41974051950140606,
+          "z": -0.2140633570201005,
           "pctile": 56.074766355140184
         },
         "rel_ytd": {
@@ -45820,44 +45820,44 @@
         "factor": "size",
         "label": "Size (small cap)",
         "rel_1d": {
-          "ret": -0.012590971741231582,
-          "z": -0.8091402919167645,
-          "pctile": 18.627450980392158
+          "ret": -0.0007800971313500771,
+          "z": -0.0948719745348948,
+          "pctile": 46.07843137254902
         },
         "rel_5d": {
-          "ret": 0.037828523457703156,
-          "z": 1.0460789956633556,
-          "pctile": 84.6938775510204
+          "ret": 0.04579142569605599,
+          "z": 1.4287740877496695,
+          "pctile": 93.87755102040816
         },
         "rel_20d": {
-          "ret": 0.043339628356984794,
-          "z": 0.7963690031736884,
-          "pctile": 77.10843373493977
+          "ret": 0.052746137566081486,
+          "z": 1.2733943864371573,
+          "pctile": 90.36144578313254
         },
         "rel_60d": {
-          "ret": 0.08365451035713067,
-          "z": 1.2731848649652464,
-          "pctile": 86.04651162790698
+          "ret": 0.08118465191646129,
+          "z": 1.6240327617564885,
+          "pctile": 97.67441860465115
         },
         "spread_1d": {
-          "ret": -0.01936615148682108,
-          "z": -0.8711371874080905,
-          "pctile": 13.725490196078432
+          "ret": -0.0033341563878392932,
+          "z": -0.21955796907831132,
+          "pctile": 40.19607843137255
         },
         "spread_5d": {
-          "ret": 0.0875079300029673,
-          "z": 1.4179669172206875,
-          "pctile": 90.81632653061224
+          "ret": 0.09805220341976995,
+          "z": 1.706625201548245,
+          "pctile": 94.89795918367348
         },
         "spread_20d": {
-          "ret": 0.08333693470046255,
-          "z": 0.5556513971185081,
-          "pctile": 68.67469879518072
+          "ret": 0.0956609476431235,
+          "z": 0.7832095301143037,
+          "pctile": 71.08433734939759
         },
         "spread_60d": {
-          "ret": 0.14842130623653838,
-          "z": 1.0649661717155654,
-          "pctile": 79.06976744186046
+          "ret": 0.14548607386562507,
+          "z": 1.2540089694968104,
+          "pctile": 88.37209302325581
         },
         "rel_ytd": {
           "ret": null
@@ -45870,43 +45870,43 @@
         "factor": "volatility",
         "label": "Low Volatility",
         "rel_1d": {
-          "ret": -0.004028083382319192,
-          "z": -0.14624956772389885,
-          "pctile": 42.15686274509804
+          "ret": -0.006266198223173092,
+          "z": -0.34311275398332836,
+          "pctile": 36.27450980392157
         },
         "rel_5d": {
-          "ret": -0.023517559310143876,
-          "z": -0.6765777157915206,
-          "pctile": 20.408163265306122
+          "ret": -0.024240630006729158,
+          "z": -0.7025292468750592,
+          "pctile": 19.387755102040817
         },
         "rel_20d": {
-          "ret": -0.06136278847356569,
-          "z": -0.5230053551733597,
+          "ret": -0.06268268552626943,
+          "z": -0.561140204127121,
           "pctile": 26.506024096385545
         },
         "rel_60d": {
-          "ret": -0.07289963581645187,
-          "z": -0.3971753882002781,
+          "ret": -0.07126284632495772,
+          "z": -0.3877334773104907,
           "pctile": 32.55813953488372
         },
         "spread_1d": {
-          "ret": -0.006801697225677916,
-          "z": -0.05465967235849746,
-          "pctile": 43.97590361445783
+          "ret": -0.0080583018766347,
+          "z": -0.10623432430579795,
+          "pctile": 40.36144578313253
         },
         "spread_5d": {
-          "ret": -0.07549934124526259,
-          "z": -0.9963406396956667,
-          "pctile": 12.962962962962962
+          "ret": -0.07685735644218239,
+          "z": -1.024064366114621,
+          "pctile": 12.345679012345679
         },
         "spread_20d": {
-          "ret": -0.24616143983719585,
-          "z": -1.9078260989590488,
+          "ret": -0.24772735355775632,
+          "z": -1.9287255710108895,
           "pctile": 2.7210884353741496
         },
         "spread_60d": {
-          "ret": -0.47193746409254034,
-          "z": -1.5830381346656215,
+          "ret": -0.4737682079698152,
+          "z": -1.600850125911836,
           "pctile": 9.345794392523365
         },
         "rel_ytd": {
@@ -45920,43 +45920,43 @@
         "factor": "beta",
         "label": "Low Beta to BTC",
         "rel_1d": {
-          "ret": -0.0031405417519811962,
-          "z": -0.3141981677681016,
-          "pctile": 34.31372549019608
+          "ret": 0.0012123807044688295,
+          "z": -0.15746659531514481,
+          "pctile": 42.15686274509804
         },
         "rel_5d": {
-          "ret": 0.05444937970405239,
-          "z": 0.4967310564742228,
-          "pctile": 76.53061224489795
+          "ret": 0.047827527635591394,
+          "z": 0.3621872675221418,
+          "pctile": 65.3061224489796
         },
         "rel_20d": {
-          "ret": 0.22391521545415616,
-          "z": 1.1915662878864473,
-          "pctile": 77.10843373493977
+          "ret": 0.20773349852172152,
+          "z": 0.9581692200971202,
+          "pctile": 74.69879518072288
         },
         "rel_60d": {
-          "ret": 0.471983774549521,
-          "z": 2.044328219044604,
+          "ret": 0.479544555712039,
+          "z": 1.9856884802821346,
           "pctile": 100
         },
         "spread_1d": {
-          "ret": -0.007580677248922862,
-          "z": -0.28420780686789887,
-          "pctile": 36.41618497109826
+          "ret": -0.0012858991880713155,
+          "z": -0.10936868029387445,
+          "pctile": 47.97687861271676
         },
         "spread_5d": {
-          "ret": 0.08034615416204671,
-          "z": 0.8205856951066888,
-          "pctile": 85.79881656804734
+          "ret": 0.07417951934517675,
+          "z": 0.7462589933255089,
+          "pctile": 83.4319526627219
         },
         "spread_20d": {
-          "ret": 0.2959219338969282,
-          "z": 1.4865267362381753,
-          "pctile": 87.01298701298701
+          "ret": 0.28084711949642027,
+          "z": 1.36991372350428,
+          "pctile": 86.36363636363636
         },
         "spread_60d": {
-          "ret": 0.6228630891714461,
-          "z": 2.222767313439668,
+          "ret": 0.6287269088737232,
+          "z": 2.1687720995155133,
           "pctile": 100
         },
         "rel_ytd": {
@@ -45970,44 +45970,44 @@
         "factor": "liquidity",
         "label": "Liquidity (turnover)",
         "rel_1d": {
-          "ret": 0.011777247018572634,
-          "z": 1.1255351236287578,
-          "pctile": 88.23529411764706
+          "ret": 0.003647354609528808,
+          "z": 0.45918972156542426,
+          "pctile": 63.725490196078425
         },
         "rel_5d": {
-          "ret": -0.0013505810910801053,
-          "z": 0.3610438681577791,
-          "pctile": 61.224489795918366
+          "ret": -0.005561217289584031,
+          "z": 0.1880032910217715,
+          "pctile": 52.04081632653062
         },
         "rel_20d": {
-          "ret": -0.03085699954079546,
-          "z": 0.160300661804775,
-          "pctile": 59.036144578313255
+          "ret": -0.028507196144293978,
+          "z": 0.23500987129583953,
+          "pctile": 56.62650602409639
         },
         "rel_60d": {
-          "ret": -0.08316020339222563,
-          "z": -0.49674312729694486,
-          "pctile": 39.53488372093023
+          "ret": -0.07616445401668337,
+          "z": -0.15039978787726246,
+          "pctile": 41.86046511627907
         },
         "spread_1d": {
-          "ret": 0.01767670318858472,
-          "z": 1.0173251982914076,
-          "pctile": 86.14457831325302
+          "ret": 0.012176748085041211,
+          "z": 0.698576937646818,
+          "pctile": 78.91566265060241
         },
         "spread_5d": {
-          "ret": 0.0194722562335764,
-          "z": 0.39093338402381406,
-          "pctile": 68.51851851851852
+          "ret": 0.016354839375073982,
+          "z": 0.3190337535408375,
+          "pctile": 66.66666666666666
         },
         "spread_20d": {
-          "ret": -0.02524171963515265,
-          "z": -0.5350702204062467,
-          "pctile": 38.775510204081634
+          "ret": -0.02129930220438203,
+          "z": -0.4951022313058897,
+          "pctile": 40.136054421768705
         },
         "spread_60d": {
-          "ret": -0.06638119413690291,
-          "z": -1.304548728858779,
-          "pctile": 3.7383177570093453
+          "ret": -0.06083186220101122,
+          "z": -1.2420567451844575,
+          "pctile": 12.149532710280374
         },
         "rel_ytd": {
           "ret": null
@@ -46079,7 +46079,7 @@
           "breadth": true
         },
         "raw": {
-          "spreadZ": 0.5019044471172645,
+          "spreadZ": 0.4945499917017227,
           "spreadPctile": 61.904761904761905,
           "crowdingScore": 0.4592456814355383,
           "passCount": 2
@@ -46089,7 +46089,7 @@
         "stance": "WAIT",
         "confidence": 2,
         "rationale": [
-          "Neutral: z=0.6 (69th pctile)",
+          "Neutral: z=0.8 (71th pctile)",
           "Not crowded (max corr 0.41)"
         ],
         "color": "var(--scanner-text3)",
@@ -46100,8 +46100,8 @@
           "breadth": true
         },
         "raw": {
-          "spreadZ": 0.5556513971185081,
-          "spreadPctile": 68.67469879518072,
+          "spreadZ": 0.7832095301143037,
+          "spreadPctile": 71.08433734939759,
           "crowdingScore": 0.40942200817997365,
           "passCount": 2
         }
@@ -46121,7 +46121,7 @@
           "breadth": true
         },
         "raw": {
-          "spreadZ": -1.9078260989590488,
+          "spreadZ": -1.9287255710108895,
           "spreadPctile": 2.7210884353741496,
           "crowdingScore": 0.4592456814355383,
           "passCount": 2
@@ -46131,7 +46131,7 @@
         "stance": "SELECTIVE",
         "confidence": 5,
         "rationale": [
-          "Elevated: z=1.5 (87th pctile)",
+          "Elevated: z=1.4 (86th pctile)",
           "Established leader (37 sessions)",
           "Not crowded (max corr 0.26)"
         ],
@@ -46143,8 +46143,8 @@
           "breadth": true
         },
         "raw": {
-          "spreadZ": 1.4865267362381753,
-          "spreadPctile": 87.01298701298701,
+          "spreadZ": 1.36991372350428,
+          "spreadPctile": 86.36363636363636,
           "crowdingScore": 0.26139353910312574,
           "passCount": 3
         }
@@ -46153,7 +46153,7 @@
         "stance": "WAIT",
         "confidence": 2,
         "rationale": [
-          "Neutral: z=-0.5 (39th pctile)",
+          "Neutral: z=-0.5 (40th pctile)",
           "Not crowded (max corr 0.40)"
         ],
         "color": "var(--scanner-text3)",
@@ -46164,8 +46164,8 @@
           "breadth": true
         },
         "raw": {
-          "spreadZ": -0.5350702204062467,
-          "spreadPctile": 38.775510204081634,
+          "spreadZ": -0.4951022313058897,
+          "spreadPctile": 40.136054421768705,
           "crowdingScore": 0.4001921197144535,
           "passCount": 2
         }
@@ -46178,7 +46178,7 @@
           {
             "factor": "beta",
             "label": "Low Beta to BTC",
-            "return": -0.0010344512230675562
+            "return": 0.0040140843006761795
           },
           {
             "factor": "volatility",
@@ -46218,12 +46218,12 @@
           {
             "factor": "beta",
             "label": "Low Beta to BTC",
-            "return": -0.05123311235410566
+            "return": -0.0648430805940775
           },
           {
             "factor": "liquidity",
             "label": "Liquidity (turnover)",
-            "return": -0.08499509241730063
+            "return": -0.08530158062333448
           },
           {
             "factor": "size",
@@ -46243,7 +46243,7 @@
           {
             "factor": "liquidity",
             "label": "Liquidity (turnover)",
-            "return": 0.3474132209531644
+            "return": 0.35310939945366004
           },
           {
             "factor": "volatility",
@@ -46253,7 +46253,7 @@
           {
             "factor": "beta",
             "label": "Low Beta to BTC",
-            "return": 0.15297564722420498
+            "return": 0.15348507691627078
           },
           {
             "factor": "size",
@@ -46273,17 +46273,17 @@
           {
             "factor": "size",
             "label": "Size (small cap)",
-            "return": 0.30762435564811064
+            "return": 0.3010007784157005
           },
           {
             "factor": "beta",
             "label": "Low Beta to BTC",
-            "return": 0.2746494232916179
+            "return": 0.29587993518332945
           },
           {
             "factor": "liquidity",
             "label": "Liquidity (turnover)",
-            "return": 0.2565742913709115
+            "return": 0.25833830044870476
           },
           {
             "factor": "volatility",
@@ -46298,7 +46298,7 @@
           {
             "factor": "liquidity",
             "label": "Liquidity (turnover)",
-            "return": -0.12476079764206827
+            "return": -0.13265337711221947
           },
           {
             "factor": "momentum",
@@ -46313,12 +46313,12 @@
           {
             "factor": "beta",
             "label": "Low Beta to BTC",
-            "return": -0.19624363294140268
+            "return": -0.18328777572688748
           },
           {
             "factor": "size",
             "label": "Size (small cap)",
-            "return": -0.21336572240889096
+            "return": -0.20833734286999572
           }
         ]
       },
@@ -46328,7 +46328,7 @@
           {
             "factor": "beta",
             "label": "Low Beta to BTC",
-            "return": 0.05862663555889447
+            "return": 0.08184334647194547
           },
           {
             "factor": "momentum",
@@ -46338,7 +46338,7 @@
           {
             "factor": "size",
             "label": "Size (small cap)",
-            "return": -0.14299903480663678
+            "return": -0.14969891229496624
           },
           {
             "factor": "volatility",
@@ -46348,7 +46348,7 @@
           {
             "factor": "liquidity",
             "label": "Liquidity (turnover)",
-            "return": -0.24070417883910922
+            "return": -0.24368075488986662
           }
         ]
       },
@@ -46358,27 +46358,27 @@
           {
             "factor": "beta",
             "label": "Low Beta to BTC",
-            "return": 0.15243357512731315
-          },
-          {
-            "factor": "momentum",
-            "label": "Momentum (12-1mo)",
-            "return": -0.05487228090230478
+            "return": 0.12889676817627072
           },
           {
             "factor": "size",
             "label": "Size (small cap)",
-            "return": -0.06018157404992197
+            "return": -0.05220256117482658
+          },
+          {
+            "factor": "momentum",
+            "label": "Momentum (12-1mo)",
+            "return": -0.05412408620876741
           },
           {
             "factor": "liquidity",
             "label": "Liquidity (turnover)",
-            "return": -0.18506501382248985
+            "return": -0.18131963822347297
           },
           {
             "factor": "volatility",
             "label": "Low Volatility",
-            "return": -0.18955368015623308
+            "return": -0.18866260223584908
           }
         ]
       }
@@ -54418,9 +54418,9 @@
       "inflation": "DISINFLATION",
       "liquidity": "NEUTRAL",
       "growthNowcast": 45.5,
-      "inflationNowcast": 44.7,
+      "inflationNowcast": 44.8,
       "liquidityNowcast": 48.5,
-      "btcDominance": 54.277502545025,
+      "btcDominance": 54.26558141407,
       "grandComposite": 46.3,
       "ultra6_score": 1,
       "ultra6_on": false,
@@ -54471,7 +54471,7 @@
         },
         {
           "name": "BTC/Gold ROC",
-          "value": -1.75
+          "value": -1.77
         }
       ],
       "liquidity_drivers": [
@@ -55027,9 +55027,9 @@
     },
     {
       "date": "2026-12-16",
-      "btcDominance": 54.277502545025,
-      "ethDominance": 10.183407863031,
-      "usdtDominance": 9.595554189824881
+      "btcDominance": 54.26558141407,
+      "ethDominance": 10.195238235812,
+      "usdtDominance": 9.595578694531861
     }
   ],
   "tradfi_breadth_history": [
@@ -55747,15 +55747,15 @@
     },
     {
       "date": "2026-12-16",
-      "advancers": 228,
-      "decliners": 109,
+      "advancers": 219,
+      "decliners": 117,
       "total": 337,
-      "newHighs20d": 9,
-      "advDecRatio": 0.6765578635014837
+      "newHighs20d": 11,
+      "advDecRatio": 0.6498516320474778
     }
   ],
   "signal_metrics": {
-    "as_of": "2026-12-16T20:01:40.885Z",
+    "as_of": "2026-12-16T21:08:45.870Z",
     "is_weekend": false,
     "funding_as_of": "2026-12-16T15:00:00.021Z",
     "funding_stale": false,
@@ -55763,22 +55763,22 @@
       "verdict": "NEUTRAL",
       "confidence": 5,
       "stance": "SELECTIVE",
-      "close_at_signal": 43751.9,
+      "close_at_signal": 43820.3,
       "run_day": 56,
       "drivers": {
-        "zScore": -2.33,
+        "zScore": -2.32,
         "zPctile": 6,
         "trendTenure": 0,
-        "atrExt": -5.74,
+        "atrExt": -5.72,
         "rsVsBtc": null,
         "rsVsBtcValue": null,
         "fundingZ": 0.75,
-        "rsi": 26.8,
-        "obvSlope": -0.024,
-        "impulseZ": -0.04,
-        "ret5d": -6.79,
-        "ret20d": -27.74,
-        "macroZ": -3.101,
+        "rsi": 26.9,
+        "obvSlope": -0.025,
+        "impulseZ": -0.03,
+        "ret5d": -6.64,
+        "ret20d": -27.63,
+        "macroZ": -3.076,
         "mhAlignment": "NONE"
       },
       "horizon": {
@@ -55789,12 +55789,12 @@
         },
         "medium": {
           "stance": "BEARISH",
-          "z": -2.33,
+          "z": -2.32,
           "insufficient": false
         },
         "long": {
           "stance": "BEARISH",
-          "z": -2.39,
+          "z": -2.38,
           "insufficient": false
         }
       }
@@ -55808,21 +55808,21 @@
           "verdict": "WEAK",
           "confidence": 9,
           "stance": "DEFENSIVE",
-          "close": 1352.03,
+          "close": 1352.53,
           "drivers": {
             "zScore": -1.81,
             "zPctile": 13.9,
             "trendTenure": 0,
-            "atrExt": -4.42,
+            "atrExt": -4.41,
             "rsVsBtc": "OUTPERFORMING",
-            "rsVsBtcValue": 0.79,
+            "rsVsBtcValue": 0.796,
             "fundingZ": 0.79,
-            "rsi": 29.1,
-            "obvSlope": 0.053,
+            "rsi": 29.2,
+            "obvSlope": 0.051,
             "impulseZ": -0.1,
-            "ret5d": -6.69,
-            "ret20d": -19.95,
-            "macroZ": -2.615,
+            "ret5d": -6.66,
+            "ret20d": -19.92,
+            "macroZ": -2.612,
             "mhAlignment": "BEAR"
           },
           "horizon": {
@@ -55850,32 +55850,32 @@
           "verdict": "WEAK",
           "confidence": 8,
           "stance": "DEFENSIVE",
-          "close": 53.74,
+          "close": 53.87,
           "drivers": {
-            "zScore": -1.78,
+            "zScore": -1.77,
             "zPctile": 9.5,
             "trendTenure": 0,
-            "atrExt": -4.87,
+            "atrExt": -4.84,
             "rsVsBtc": "NEUTRAL",
-            "rsVsBtcValue": 1.045,
+            "rsVsBtcValue": 1.039,
             "fundingZ": 0.04,
-            "rsi": 27.4,
+            "rsi": 27.6,
             "obvSlope": -0.227,
-            "impulseZ": -0.56,
-            "ret5d": -6.18,
-            "ret20d": -24.31,
-            "macroZ": -3.586,
-            "mhAlignment": "BEAR"
+            "impulseZ": -0.54,
+            "ret5d": -5.95,
+            "ret20d": -24.13,
+            "macroZ": -3.554,
+            "mhAlignment": "NONE"
           },
           "horizon": {
             "short": {
               "stance": "BEARISH",
-              "z": -1.47,
+              "z": -1.45,
               "insufficient": false
             },
             "medium": {
               "stance": "BEARISH",
-              "z": -1.78,
+              "z": -1.77,
               "insufficient": false
             },
             "long": {
@@ -55892,32 +55892,32 @@
           "verdict": "NEUTRAL",
           "confidence": 2,
           "stance": "WAIT",
-          "close": 63.257,
+          "close": 62.73,
           "drivers": {
-            "zScore": -0.53,
+            "zScore": -0.57,
             "zPctile": 11.9,
             "trendTenure": 0,
-            "atrExt": -1.16,
+            "atrExt": -1.27,
             "rsVsBtc": "OUTPERFORMING",
-            "rsVsBtcValue": 0.13,
+            "rsVsBtcValue": 0.194,
             "fundingZ": 0.27,
-            "rsi": 49.2,
-            "obvSlope": -0.049,
-            "impulseZ": 0.33,
-            "ret5d": 5.75,
-            "ret20d": 1.58,
-            "macroZ": -0.024,
+            "rsi": 48.3,
+            "obvSlope": -0.048,
+            "impulseZ": 0.26,
+            "ret5d": 4.87,
+            "ret20d": 0.74,
+            "macroZ": -0.105,
             "mhAlignment": "NONE"
           },
           "horizon": {
             "short": {
               "stance": "NEUTRAL",
-              "z": -0.28,
+              "z": -0.41,
               "insufficient": false
             },
             "medium": {
               "stance": "NEUTRAL",
-              "z": -0.53,
+              "z": -0.57,
               "insufficient": false
             },
             "long": {
@@ -59673,7 +59673,7 @@
       "date": "2026-12-16",
       "btc_verdict": "NEUTRAL",
       "btc_confidence": 5,
-      "btc_close_at_signal": 43751.9,
+      "btc_close_at_signal": 43820.3,
       "btc_run_day": 56,
       "majors_verdicts": {
         "ETH": {
@@ -59701,20 +59701,20 @@
   ],
   "cboe_pc": null,
   "environment": {
-    "temperature": 39,
+    "temperature": 38,
     "verdict": "Moderate — discretionary zone",
     "posture": "Conditions are mixed. Selective risk-taking, normal sizing on high-conviction names.",
     "flags": [],
     "tiles": [
       {
         "name": "VIX",
-        "value": 23.59000015258789,
-        "note": "23.59 — normal"
+        "value": 23.469999313354492,
+        "note": "23.47 — normal"
       },
       {
         "name": "VVIX",
-        "value": 100.0999984741211,
-        "note": "100.10 — vol-of-vol"
+        "value": 99.69000244140625,
+        "note": "99.69 — vol-of-vol"
       },
       {
         "name": "SKEW",
@@ -59723,8 +59723,8 @@
       },
       {
         "name": "VVIX/VIX",
-        "value": 4.2433233500059915,
-        "note": "4.24 — ratio (high vs calm VIX = pre-hedging)"
+        "value": 4.2475502922014305,
+        "note": "4.25 — ratio (high vs calm VIX = pre-hedging)"
       }
     ],
     "term_ratio": null,
@@ -59733,13 +59733,13 @@
         "name": "VIX",
         "score": 41,
         "weight": 0.58,
-        "value": 23.59000015258789
+        "value": 23.469999313354492
       },
       {
         "name": "VVIX",
         "score": 23,
         "weight": 0.14,
-        "value": 100.0999984741211
+        "value": 99.69000244140625
       },
       {
         "name": "SKEW",
@@ -59751,18 +59751,18 @@
   },
   "levered_appetite": {
     "long": {
-      "avg_z": 2.96,
-      "avg_ret_1d": 13.33,
-      "total_dollar_vol": 14680879690.101038,
+      "avg_z": 2.88,
+      "avg_ret_1d": 13.11,
+      "total_dollar_vol": 17020447816.490635,
       "count": 35
     },
     "short": {
-      "avg_z": -2.26,
-      "avg_ret_1d": -5.12,
-      "total_dollar_vol": 4119602005.3295574,
+      "avg_z": -2.06,
+      "avg_ret_1d": -4.64,
+      "total_dollar_vol": 4866861657.041662,
       "count": 14
     },
-    "short_share": 21.9,
+    "short_share": 22.2,
     "label": "Moderate hedging"
   },
   "factor_universe": {
@@ -59772,15 +59772,15 @@
         "baskets": [
           {
             "name": "Mag 7",
-            "dollar_vol_1d": 66176334974,
-            "flow_z": -1.77,
-            "avg_ret_1d": 1.14
+            "dollar_vol_1d": 102486471368,
+            "flow_z": -0.71,
+            "avg_ret_1d": 0.93
           },
           {
             "name": "Parabolic 7",
-            "dollar_vol_1d": 34143674121,
-            "flow_z": -1.14,
-            "avg_ret_1d": -0.04
+            "dollar_vol_1d": 47703759758,
+            "flow_z": -0.61,
+            "avg_ret_1d": 0.15
           }
         ]
       },
@@ -59789,27 +59789,27 @@
         "baskets": [
           {
             "name": "SPY (S&P 500)",
-            "dollar_vol_1d": 28810187884,
-            "flow_z": -0.78,
-            "avg_ret_1d": 1.28
+            "dollar_vol_1d": 38408974959,
+            "flow_z": -0.26,
+            "avg_ret_1d": 1.09
           },
           {
             "name": "QQQ (Nasdaq 100)",
-            "dollar_vol_1d": 21736493835,
-            "flow_z": -0.97,
-            "avg_ret_1d": 2.17
+            "dollar_vol_1d": 28406056606,
+            "flow_z": -0.53,
+            "avg_ret_1d": 1.98
           },
           {
             "name": "IWM (Russell 2000)",
-            "dollar_vol_1d": 5914215100,
-            "flow_z": -0.55,
-            "avg_ret_1d": 0.97
+            "dollar_vol_1d": 7309405444,
+            "flow_z": 0.05,
+            "avg_ret_1d": 0.74
           },
           {
             "name": "DIA (Dow 30)",
-            "dollar_vol_1d": 856464238,
-            "flow_z": -1.02,
-            "avg_ret_1d": 0.63
+            "dollar_vol_1d": 1059290245,
+            "flow_z": -0.81,
+            "avg_ret_1d": 0.4
           }
         ]
       },
@@ -59818,69 +59818,69 @@
         "baskets": [
           {
             "name": "XLK (Tech)",
-            "dollar_vol_1d": 1608293241,
-            "flow_z": -0.89,
-            "avg_ret_1d": 3.16
+            "dollar_vol_1d": 2198462737,
+            "flow_z": -0.29,
+            "avg_ret_1d": 2.98
           },
           {
             "name": "XLF (Financials)",
-            "dollar_vol_1d": 2086766593,
-            "flow_z": -0.32,
-            "avg_ret_1d": 0.62
+            "dollar_vol_1d": 2885192610,
+            "flow_z": 0.63,
+            "avg_ret_1d": 0.64
           },
           {
             "name": "XLE (Energy)",
-            "dollar_vol_1d": 1183717647,
-            "flow_z": -1.1,
-            "avg_ret_1d": 0.43
+            "dollar_vol_1d": 1522948846,
+            "flow_z": -0.69,
+            "avg_ret_1d": 0.4
           },
           {
             "name": "XLV (Healthcare)",
-            "dollar_vol_1d": 1797299463,
-            "flow_z": -0.65,
-            "avg_ret_1d": 0.62
-          },
-          {
-            "name": "XLI (Industrials)",
-            "dollar_vol_1d": 1411980098,
-            "flow_z": -0.26,
-            "avg_ret_1d": 0.65
-          },
-          {
-            "name": "XLY (Cons Disc)",
-            "dollar_vol_1d": 620823284,
-            "flow_z": -1.05,
-            "avg_ret_1d": 0.04
-          },
-          {
-            "name": "XLP (Cons Stap)",
-            "dollar_vol_1d": 1181246464,
-            "flow_z": -1.09,
-            "avg_ret_1d": -0.03
-          },
-          {
-            "name": "XLU (Utilities)",
-            "dollar_vol_1d": 620026038,
-            "flow_z": -1.28,
-            "avg_ret_1d": 0.41
-          },
-          {
-            "name": "XLRE (Real Estate)",
-            "dollar_vol_1d": 223873486,
-            "flow_z": -1.26,
-            "avg_ret_1d": 0.45
-          },
-          {
-            "name": "XLB (Materials)",
-            "dollar_vol_1d": 447774202,
-            "flow_z": -1.03,
+            "dollar_vol_1d": 2342941361,
+            "flow_z": 0.08,
             "avg_ret_1d": 0.26
           },
           {
+            "name": "XLI (Industrials)",
+            "dollar_vol_1d": 1756292708,
+            "flow_z": 0.49,
+            "avg_ret_1d": 0.58
+          },
+          {
+            "name": "XLY (Cons Disc)",
+            "dollar_vol_1d": 848266451,
+            "flow_z": -0.52,
+            "avg_ret_1d": -0.29
+          },
+          {
+            "name": "XLP (Cons Stap)",
+            "dollar_vol_1d": 1511593903,
+            "flow_z": -0.5,
+            "avg_ret_1d": -0.23
+          },
+          {
+            "name": "XLU (Utilities)",
+            "dollar_vol_1d": 871429961,
+            "flow_z": -0.54,
+            "avg_ret_1d": 0.17
+          },
+          {
+            "name": "XLRE (Real Estate)",
+            "dollar_vol_1d": 290713915,
+            "flow_z": -0.47,
+            "avg_ret_1d": 0.56
+          },
+          {
+            "name": "XLB (Materials)",
+            "dollar_vol_1d": 604085882,
+            "flow_z": -0.25,
+            "avg_ret_1d": -0.13
+          },
+          {
             "name": "XLC (Comms)",
-            "dollar_vol_1d": 562196400,
-            "flow_z": -0.77,
-            "avg_ret_1d": 0.65
+            "dollar_vol_1d": 791162826,
+            "flow_z": 0.1,
+            "avg_ret_1d": 0.7
           }
         ]
       },
@@ -59889,27 +59889,27 @@
         "baskets": [
           {
             "name": "GLD (Gold)",
-            "dollar_vol_1d": 2069241703,
-            "flow_z": -1.22,
-            "avg_ret_1d": -1.54
+            "dollar_vol_1d": 2673443842,
+            "flow_z": -0.73,
+            "avg_ret_1d": -1.2
           },
           {
             "name": "TLT (20+Y Bonds)",
-            "dollar_vol_1d": 2837155024,
-            "flow_z": -0.29,
-            "avg_ret_1d": -0.95
+            "dollar_vol_1d": 3660769984,
+            "flow_z": 0.68,
+            "avg_ret_1d": -0.84
           },
           {
             "name": "UUP (Dollar)",
-            "dollar_vol_1d": 38278642,
-            "flow_z": -0.85,
-            "avg_ret_1d": 0.86
+            "dollar_vol_1d": 50898156,
+            "flow_z": -0.34,
+            "avg_ret_1d": 0.79
           },
           {
             "name": "HYG (High Yield)",
-            "dollar_vol_1d": 2063064293,
-            "flow_z": -0.98,
-            "avg_ret_1d": -0.05
+            "dollar_vol_1d": 2663456966,
+            "flow_z": -0.41,
+            "avg_ret_1d": 0.02
           }
         ]
       }
@@ -60496,7 +60496,7 @@
     "as_of": "2026-12-16T20:01:56.670Z"
   },
   "btc_onchain": {
-    "as_of": "2026-12-16T00:02:00.626Z",
+    "as_of": "2026-12-16T21:09:13.398Z",
     "delayed_days": 7,
     "source": "bitcoin-data.com (free, delayed)",
     "realized_price": {
@@ -60524,16 +60524,16 @@
       "asOf": "2026-12-09"
     },
     "hashrate": {
-      "value": 977333058.94,
-      "asOf": "2026-12-14"
+      "value": 900488266.1,
+      "asOf": "2026-12-15"
     },
     "ssr": {
-      "value": 3.805439,
-      "asOf": "2026-12-14"
+      "value": 3.705781,
+      "asOf": "2026-12-15"
     }
   },
   "btc_vol": {
-    "dvol": 75.04,
+    "dvol": 75.25,
     "dvol_history": [
       {
         "t": 1792108800000,
@@ -60781,102 +60781,28 @@
       },
       {
         "t": 1797379200000,
-        "v": 75.04
+        "v": 75.25
       }
     ],
-    "skew_25d": [
-      {
-        "expiry": "18DEC26",
-        "days": 1,
-        "put_25d_iv": 85.25,
-        "call_25d_iv": 70.4,
-        "skew": 14.849999999999994
-      },
-      {
-        "expiry": "19DEC26",
-        "days": 2,
-        "put_25d_iv": 88.6,
-        "call_25d_iv": 69.96,
-        "skew": 18.64
-      },
-      {
-        "expiry": "20DEC26",
-        "days": 3,
-        "put_25d_iv": 80.26,
-        "call_25d_iv": 64.73,
-        "skew": 15.530000000000001
-      },
-      {
-        "expiry": "25DEC26",
-        "days": 8,
-        "put_25d_iv": 84.96,
-        "call_25d_iv": 67.13,
-        "skew": 17.83
-      },
-      {
-        "expiry": "29JAN27",
-        "days": 43,
-        "put_25d_iv": 80.3,
-        "call_25d_iv": 63.53,
-        "skew": 16.769999999999996
-      },
-      {
-        "expiry": "26FEB27",
-        "days": 71,
-        "put_25d_iv": 75.61,
-        "call_25d_iv": 60.43,
-        "skew": 15.18
-      }
-    ],
-    "term_structure": [
-      {
-        "expiry": "17DEC26",
-        "days": 0,
-        "atm_iv": 74.76
-      },
-      {
-        "expiry": "18DEC26",
-        "days": 1,
-        "atm_iv": 77.37
-      },
-      {
-        "expiry": "19DEC26",
-        "days": 2,
-        "atm_iv": 78.84
-      },
-      {
-        "expiry": "20DEC26",
-        "days": 3,
-        "atm_iv": 72.45
-      },
-      {
-        "expiry": "25DEC26",
-        "days": 8,
-        "atm_iv": 74.58
-      },
-      {
-        "expiry": "29JAN27",
-        "days": 43,
-        "atm_iv": 71.06
-      }
-    ],
-    "as_of": "2026-12-16T20:01:57.011Z"
+    "skew_25d": null,
+    "term_structure": null,
+    "as_of": "2026-12-16T21:09:13.826Z"
   },
   "btc_derivatives": {
     "funding": {
-      "rate_8h": 0.0000886607138329,
-      "annualized_pct": 9.70834816470255,
+      "rate_8h": 0.0000956269302877,
+      "annualized_pct": 10.471148866503151,
       "next_funding_time": "1797494400000",
-      "as_of": "2026-12-16T20:01:57.230Z"
+      "as_of": "2026-12-16T21:09:13.978Z"
     },
     "long_short": {
       "source": "hyperliquid",
-      "premium": -0.0000228389,
+      "premium": -0.0004996019,
       "funding_next_8h": 0.0001,
       "funding_interval_hours": 1,
-      "oi_usd": 2271619365.6933002,
-      "mark_px": 43785,
-      "as_of": "2026-12-16T20:01:57.429Z"
+      "oi_usd": 2167851998.6679645,
+      "mark_px": 43822,
+      "as_of": "2026-12-16T21:09:14.343Z"
     },
     "oi_history": [
       {
@@ -60976,7 +60902,7 @@
         "oi_usd": 133768395565.44936
       }
     ],
-    "as_of": "2026-12-16T20:01:57.429Z"
+    "as_of": "2026-12-16T21:09:14.343Z"
   },
   "mvrv_backfill": {
     "source": "coinmetrics/data CSV (CapMVRVCur)",
