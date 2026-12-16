@@ -1145,11 +1145,27 @@ async function fetchTradfiSnapshot() {
   // to avoid Yahoo's rate limit (~200 req before 429).
   const batchSize = 5;
   const batchDelayMs = 500;  // 500ms between batches = ~10 req/s sustained
+
+  // Circuit breaker (2026-12-16, issue #17): when Yahoo is unreachable from
+  // the runner, every ticker burns 3 attempts × 15 s timeout + 2 s/4 s backoff
+  // ≈ 64 s per 5-ticker batch × 96 batches — far beyond the step's 10-minute
+  // budget, so the run dies at ~450/480 with nothing committed (see refresh
+  // runs #1452 on 2026-12-05 and #1612 on 2026-12-16, both timed out this
+  // way ~20 min after start). A 100% dead first batch means Yahoo (or the
+  // runner's route to it) is down — keep polling a bit longer to ride out
+  // brief blips, then stop early. The caller falls back to the previous
+  // snapshot's OHLCV (same stale-data pattern as crypto_universe), so an
+  // outage degrades to "yesterday's candles" instead of a red CI run.
+  const BREAKER_AFTER_BATCHES = 4;   // 4 consecutive all-fail batches (20 req) = outage
+  let consecutiveDeadBatches = 0;
+  let broke = false;
+
   for (let i = 0; i < symbols.length; i += batchSize) {
     const batch = symbols.slice(i, i + batchSize);
     const results = await Promise.allSettled(
       batch.map(sym => fetchYahooOHLCV(sym))
     );
+    let batchOk = 0;
     for (let j = 0; j < batch.length; j++) {
       const sym = batch[j];
       const r = results[j];
@@ -1164,9 +1180,24 @@ async function fetchTradfiSnapshot() {
       if (r.status === 'fulfilled' && r.value && r.value.length >= 1) {
         out[sym] = r.value;
         ok++;
+        batchOk++;
       } else {
         fail++;
       }
+    }
+    if (batchOk === 0) {
+      consecutiveDeadBatches++;
+    } else {
+      consecutiveDeadBatches = 0;
+    }
+    if (consecutiveDeadBatches >= BREAKER_AFTER_BATCHES) {
+      // Whole batches failing is never a per-ticker problem: the 6 known
+      // no-Yahoo-data tickers are spread across ~90 batches (≤1 per batch),
+      // so 20 straight misses can't be them. Abort the remaining ~70-90
+      // batches instead of burning ~64 s each.
+      broke = true;
+      console.log(`    ⚠ Yahoo circuit breaker tripped after ${consecutiveDeadBatches} consecutive all-fail batches at ${Math.min(i + batchSize, symbols.length)}/${symbols.length} — aborting remaining Yahoo fetches`);
+      break;
     }
     if ((i + batchSize) % 50 === 0 || i + batchSize >= symbols.length) {
       console.log(`    ${Math.min(i + batchSize, symbols.length)}/${symbols.length} done (${ok} ok, ${fail} fail)`);
@@ -1176,7 +1207,7 @@ async function fetchTradfiSnapshot() {
       await new Promise(r => setTimeout(r, batchDelayMs));
     }
   }
-  console.log(`  ✓ ${ok} tickers fetched, ${fail} failed`);
+  console.log(`  ${broke ? '✗' : '✓'} ${ok} tickers fetched, ${fail} failed${broke ? ' (circuit breaker — outage detected)' : ''}`);
   return out;
 }
 
@@ -2187,6 +2218,48 @@ async function main() {
   // CMC trending endpoints return 403 on free tier — skip to save API credits.
   // The cmc_trending key is preserved from previous snapshots (stale but harmless).
   let cmcTrending = _prevSnapshot?.cmc_trending || { trending: [], gainers: [], losers: [], mostVisited: [], community: [] };
+
+  // Tradfi OHLCV stale-data fallback (2026-12-16, issue #17). The Yahoo
+  // circuit breaker in fetchTradfiSnapshot() aborts the fetch loop early
+  // during a Yahoo outage (runs #1452 on 2026-12-05 and #1612 on
+  // 2026-12-16 both burned the step's full 10-minute budget fetching a
+  // dead endpoint, then failed with nothing committed). Rather than
+  // producing a snapshot whose tradfi tables are empty, fall back to the
+  // previous shard's OHLCV — the same stale-data pattern crypto_universe
+  // uses below. The previous tradfi shard is NOT in public/ (it's
+  // gitignored on main and lives only on the gh-pages data-shuttle
+  // branch), so pull it from the raw gh-pages URL.
+  const TRADFI_MIN_OK = 200;  // healthy runs fetch 474/480; below 200 = outage-level
+  if (Object.keys(tradfiOHLCV || {}).length < TRADFI_MIN_OK) {
+    console.log(`  ⚠ tradfi OHLCV nearly empty (${Object.keys(tradfiOHLCV || {}).length} tickers) — Yahoo outage, falling back to previous shard...`);
+    const repoSlug = process.env.GITHUB_REPOSITORY || 'trend-scan/trend-scan.github.io';
+    for (const url of [
+      `https://raw.githubusercontent.com/${repoSlug}/gh-pages/snapshot.tradfi.json`,
+      `https://trend-scan.github.io/snapshot.tradfi.json`,
+    ]) {
+      try {
+        const res = await fetch(url, { signal: AbortSignal.timeout(60_000), headers: { 'User-Agent': 'TrendScan-Snapshot/1.0' } });
+        if (!res.ok) { console.log(`    ✗ ${url} -> HTTP ${res.status}`); continue; }
+        const prev = await res.json();
+        const prevOhlcv = prev?.tradfi_ohlcv;
+        const prevCount = prevOhlcv ? Object.keys(prevOhlcv).length : 0;
+        if (prevCount < TRADFI_MIN_OK) { console.log(`    ✗ ${url} -> only ${prevCount} tickers, unusable`); continue; }
+        // Merge: fresh fetches win (partial outages may have recovered
+        // mid-run after the breaker tripped), previous shard fills the rest.
+        tradfiOHLCV = { ...prevOhlcv, ...(tradfiOHLCV || {}) };
+        console.log(`  ✓ tradfi OHLCV restored from previous shard: ${Object.keys(tradfiOHLCV).length} tickers (${prevCount} from prev, fresh fetches kept)`);
+        break;
+      } catch (e) {
+        console.log(`    ✗ ${url} -> ${e.message}`);
+      }
+    }
+    if (Object.keys(tradfiOHLCV || {}).length < TRADFI_MIN_OK) {
+      // Both sources failed — proceed with whatever we have (possibly
+      // empty). Downstream consumers (breadth, environment, levered
+      // appetite) all null-guard against empty OHLCV.
+      console.log(`  ⚠ no usable fallback found — continuing with ${Object.keys(tradfiOHLCV || {}).length} tickers`);
+    }
+  }
 
   // If crypto_universe is empty (CMC + CoinGecko both failed), reuse previous snapshot's
   //
