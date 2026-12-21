@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-21T15:10:13.651Z",
+  "pipeline": "legacy/build_snapshot.js",
+  "prev_snapshot_age_hours": 1.1,
+  "sections": {
+    "crypto_universe": {
+      "status": "ok",
+      "label": "crypto_universe"
+    },
+    "coingecko_top": {
+      "status": "ok",
+      "label": "coingecko_top"
+    },
+    "global_metrics": {
+      "status": "ok",
+      "label": "global_metrics"
+    },
+    "binance_oi": {
+      "status": "ok",
+      "label": "binance_oi"
+    },
+    "vix_realtime": {
+      "status": "empty-upstream",
+      "label": "vix_realtime",
+      "detail": "no fresh data and no previous data to carry"
+    },
+    "fear_greed": {
+      "status": "ok",
+      "label": "fear_greed"
+    },
+    "ken_french": {
+      "status": "ok",
+      "label": "ken_french"
+    },
+    "fred": {
+      "status": "ok",
+      "label": "fred",
+      "series_status": {}
+    },
+    "etf_flows": {
+      "status": "ok",
+      "label": "etf_flows",
+      "series_status": {}
+    },
+    "tradfi_ohlcv": {
+      "status": "ok",
+      "label": "tradfi_ohlcv"
+    },
+    "factor_watch": {
+      "status": "ok",
+      "label": "factor_watch"
+    }
+  },
+  "flagged_sections": [
+    "vix_realtime"
+  ],
+  "critical_empty": [
+    "vix_realtime"
+  ]
+}
