@@ -151,6 +151,21 @@ jobs:
             echo "ℹ gh-pages branch doesn't exist yet — using locally built snapshot.tradfi.json"
           fi
 
+      # ── P2-4 pre-publish contract gate (2026-12-21) ─────────────────────────
+      # Same gate as refresh-snapshot.yml, guarding the deploy path: whatever
+      # snapshot ends up in dist/ (freshly built on push, committed on
+      # dispatch/schedule) must satisfy the data contract before it reaches
+      # the live site. Runs AFTER the tradfi fetch step so all three files
+      # are in their final pre-copy state. Envelope HONESTY gate: an
+      # honestly-flagged empty-upstream section PASSES (the flag is the P0-2
+      # fix; paging is the health check's job) — what fails the deploy is a
+      # snapshot that LIES (empty-but-declared-ok, missing legacy keys,
+      # malformed envelope, stale stamp, runaway size).
+      # snapshot.tradfi.json may be absent here (gh-pages fetch warns+omits
+      # on first deploy) — the gate degrades to a warning for tradfi_ohlcv.
+      - name: Validate snapshot (P2-4 publish gate)
+        run: node scripts/validate_snapshot.js public/snapshot.json public/status.json public/snapshot.tradfi.json
+
       - name: Build site (Vite)
         env:
           # VITE_YAHOO_PROXY_URL is just a URL (not a secret), safe to expose.

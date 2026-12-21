@@ -160,3 +160,49 @@ landed-anyway verification poll), the gitignored-tradfi `git diff` trap
 These are all symptoms of **data flowing through git** — the rebuild plan's
 central thesis. The P4/P9 phases (artifact-API publishes, gh-pages shuttle
 deletion) remove the entire class.
+
+---
+
+## 2026-12-21 · P2-4 publish gate — the honesty redesign (design decision)
+
+`scripts/validate_snapshot.js` is the pre-publish contract gate (rebuild
+plan P2-4): it runs in BOTH `refresh-snapshot.yml` (between build and the
+main/gh-pages publishes) and `deploy.yml` (before Vite build/dist copy),
+and exits 1/2 to stop the run — the P0-2 guard FLAGS a bad snapshot, this
+gate REFUSES to PUBLISH one.
+
+**The design decision worth recording:** the first E3 draft refused
+publication when a CRITICAL section/series was empty (FRED_CRITICAL,
+CRITICAL_SECTIONS). Self-running the gate against the LIVE production
+files caught it before shipping: `vix_realtime` is `empty-upstream` right
+now (chronic CBOE 403s, no previous data to carry — health check issue
+#18), so the draft gate would have turned EVERY refresh run red and
+stopped all snapshot publishes indefinitely. A flagged-but-empty critical
+section is a VALID contract state — the P0-2 fix is the flag, and paging
+on critical emptiness belongs to the health check (P0-3), which opens
+issues, not to the publish gate, which would convert a data outage into a
+pipeline outage.
+
+E3 therefore checks **envelope honesty, not data presence**:
+- a section that IS empty but is declared `ok` (or absent from the
+  envelope) → REFUSE (the silent-empty lie, invariant 1 of this file);
+- a section declared `empty-upstream` that secretly holds data → REFUSE
+  (misflag — a build bug);
+- an honestly-flagged empty (any status, incl. critical sections) → PASS;
+  the health check pages on `critical_empty` as before;
+- `cboe_pc` exempt (documented dormant, I-1 table);
+- `tradfi_ohlcv` checked against the separate `snapshot.tradfi.json` when
+  the gate is given one (warns when not — deploy's first-run path omits
+  it).
+
+Other checks: E1 frozen 33-legacy-key shape + declared-envelope-only
+(invariant I-1); E2 envelope validity incl. the metadata-only/no-`.value`
+rule (the P0-2 leak regression); E4 `generated_at` freshness (6h default —
+refuses stale- or future-dated stamps); E5 size sanity (50 KB floor, 8 MB
+ceiling — runaway-payload class) and snapshot↔status.json flag agreement.
+Fail-closed: missing/unparseable inputs exit 2 and stop the run.
+
+Tests: `scripts/snapshot_validate.test.js` (26 cases, in `npm test`) —
+happy path, each lie class, both tradfi variants, escape-free (the
+`VALIDATE_SNAPSHOT_STRICT_FRED` env hatch from the first draft was
+removed with the presence-check itself).

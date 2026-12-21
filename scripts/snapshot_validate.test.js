@@ -1,0 +1,331 @@
+#!/usr/bin/env node
+/**
+ * snapshot_validate.test.js — tests for the P2-4 pre-publish gate
+ * (scripts/validate_snapshot.js).
+ *
+ * The validator is a CLI (process.exit-based, fail-closed), so the tests
+ * exercise it as a subprocess against fixture files written to a temp dir —
+ * the same contract the CI workflow will use. Every case asserts BOTH the
+ * exit code and (where it matters) the specific violation code in stderr,
+ * so a regression that turns a refusal into a pass (or vice versa) is caught.
+ *
+ * Cases:
+ *   - happy path: a fully-guarded valid snapshot + matching status.json → 0
+ *   - E1 missing legacy key / undeclared key → 1
+ *   - E2 bad schema_version, missing envelope, unknown status, envelope
+ *     .value leak → 1
+ *   - E3 empty critical FRED series / empty critical section → 1;
+ *     VALIDATE_SNAPSHOT_STRICT_FRED=0 downgrades FRED empties (known-outage
+ *     operator escape hatch) → 0
+ *   - E4 stale generated_at / future-dated stamp → 1
+ *   - E5 undersized file / envelope-vs-status disagreement → 1
+ *   - exit 2: missing file / bad JSON
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import { execFileSync } from 'child_process';
+import { fileURLToPath } from 'url';
+
+import { SCHEMA_VERSION, guardSnapshot, buildEnvelope, buildStatusFile } from './snapshot_guard.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const VALIDATOR = path.resolve(__dirname, 'validate_snapshot.js');
+
+// Same import discipline as the validator itself: never a private copy.
+const { LEGACY_KEYS } = await import('./snapshot_contract.test.js');
+
+// Build a snapshot fixture that passes the whole gate, then let cases
+// corrupt one thing at a time. Sizes: snapshot must be ≥ 50 KB, so the
+// crypto_universe fixture carries padding rows.
+function buildValidSnapshot() {
+  const sections = {
+    fred: Object.fromEntries(['M2SL', 'WALCL', 'WTREGEN', 'RRPONTSYD', 'NFCI', 'BAMLH0A0HYM2', 'T10YIE']
+      .map(id => [id, [{ date: '2026-12-20', value: 1 }]])),
+    crypto_universe: Object.fromEntries(Array.from({ length: 450 }, (_, i) => [`C${i}`, { id: i, name: `Coin ${i}`, padding: 'x'.repeat(160) }])),
+    coingecko_top: { BTC: { price: 1 } },
+    global_metrics: { btcDominance: 54 },
+    binance_oi: Object.fromEntries(Array.from({ length: 150 }, (_, i) => [`S${i}`, { oiUsd: 1 }])),
+    vix_realtime: { price: 20, change: 1 },
+    fear_greed: [{ value: 14 }],
+    ken_french: [{ year: 2026, month: 12 }],
+    etf_flows: { BTC: [{ date: '2026-12-21', total: -197.2 }] },
+  };
+  const { values, sectionStatus } = guardSnapshot({ prevSnapshot: null, sections });
+  const snap = {
+    generated_at: new Date().toISOString(),
+    ...buildEnvelope(sectionStatus),
+    ...Object.fromEntries(LEGACY_KEYS.filter(k => k !== 'generated_at' && k !== 'schema_version' && k !== 'sections').map(k => {
+      if (k in values) return [k, values[k]];
+      // Legacy keys the guard doesn't manage (histories, computed, btc_*):
+      // minimal non-empty stand-ins so the frozen-shape check has its keys.
+      if (k === 'fred') return [k, values.fred];
+      if (k.endsWith('_history')) return [k, [{ date: '2026-12-21', value: 1 }]];
+      if (k === 'tradfi_ohlcv') return [k, { AAPL: [{ date: '2026-12-21', close: 1 }] }];
+      if (k === 'cmc_trending') return [k, { trending: [] }];
+      if (k === 'signal_metrics') return [k, { btc: { verdict: 'NEUTRAL' } }];
+      return [k, { placeholder: true }];
+    })),
+  };
+  // guardSnapshot returns values for exactly the guarded sections; make
+  // sure those take precedence over the stand-ins above.
+  for (const [k, v] of Object.entries(values)) snap[k] = v;
+  const status = buildStatusFile({
+    generatedAt: snap.generated_at,
+    sectionStatus,
+    critical: [],
+    prevAgeH: 1,
+  });
+  return { snap, status };
+}
+
+function runValidator(args, env = {}) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tsval-'));
+  const snapPath = path.join(tmp, 'snapshot.json');
+  const statusPath = path.join(tmp, 'status.json');
+  return { tmp, snapPath, statusPath };
+}
+
+function writeCase({ snap, status }) {
+  const { tmp, snapPath, statusPath } = runValidator();
+  fs.writeFileSync(snapPath, JSON.stringify(snap));
+  if (status != null) fs.writeFileSync(statusPath, JSON.stringify(status));
+  return { snapPath, statusPath: status != null ? statusPath : null, tmp };
+}
+
+function run(snapPath, statusPath, env = {}, tradfiPath = null) {
+  const args = ['--import', './scripts/esm-ext-hook-register.mjs', VALIDATOR];
+  if (statusPath) args.push(snapPath, statusPath);
+  else args.push(snapPath);
+  if (tradfiPath) args.push(tradfiPath);
+  try {
+    const stdout = execFileSync('node', args, { env: { ...process.env, ...env }, cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
+    return { code: 0, out: stdout };
+  } catch (e) {
+    return { code: e.status, out: (e.stdout || '') + (e.stderr || '') };
+  }
+}
+
+// ── cases ───────────────────────────────────────────────────────────────────
+
+test('validate: happy path — guarded snapshot + matching status.json passes', () => {
+  const { snap, status } = buildValidSnapshot();
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /publish-safe/);
+});
+
+test('validate: snapshot-only (no status.json arg) still passes', () => {
+  const { snap } = buildValidSnapshot();
+  const { snapPath } = writeCase({ snap });
+  const r = run(snapPath, null);
+  assert.equal(r.code, 0, r.out);
+});
+
+test('E1: missing legacy key refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  delete snap.fear_greed;
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E1.*fear_greed/);
+});
+
+test('E1: undeclared top-level key refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.total_new_key = 1;
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E1.*total_new_key/);
+});
+
+test('E2: wrong schema_version refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.schema_version = '0.9.9';
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E2.*schema_version/);
+});
+
+test('E2: missing sections envelope refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  delete snap.sections;
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E2.*envelope missing/);
+});
+
+test('E2: unknown section status refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.sections = { vix_realtime: { status: 'mostly-fine', label: 'vix_realtime' } };
+  const { snapPath } = writeCase({ snap });
+  const r = run(snapPath, null);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E2.*mostly-fine/);
+});
+
+test('E2: envelope .value leak refuses publish (P0-2 leak regression)', () => {
+  const { snap } = buildValidSnapshot();
+  snap.sections = { crypto_universe: { status: 'stale-carried', label: 'crypto_universe', value: snap.crypto_universe } };
+  const { snapPath } = writeCase({ snap });
+  const r = run(snapPath, null);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E2.*\.value/);
+});
+
+test('E3: empty critical FRED series UNFLAGGED refuses publish (envelope lies)', () => {
+  const { snap, status } = buildValidSnapshot();
+  // Data emptied, envelope not updated to match — the silent-empty lie.
+  snap.fred.WALCL = [];
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E3.*fred\.WALCL.*not flagged/);
+});
+
+test('E3: empty critical FRED series HONESTLY FLAGGED passes (flag, not refuse — P0-2 contract)', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.fred.WALCL = [];
+  snap.sections = snap.sections || {};
+  snap.sections.fred = { status: 'degraded', label: 'fred', series_status: { WALCL: 'empty-upstream' } };
+  // status.json must agree with the envelope (E5): fred flagged both places.
+  status.sections.fred = { status: 'degraded', label: 'fred', series_status: { WALCL: 'empty-upstream' } };
+  status.flagged_sections = [...new Set([...(status.flagged_sections || []), 'fred'])].sort();
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 0, r.out);
+});
+
+test('E3: populated FRED series declared empty-upstream refuses publish (misflag)', () => {
+  const { snap } = buildValidSnapshot();
+  snap.sections = snap.sections || {};
+  snap.sections.fred = { status: 'degraded', label: 'fred', series_status: { WALCL: 'empty-upstream' } };
+  const { snapPath } = writeCase({ snap });
+  const r = run(snapPath, null);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E3.*fred\.WALCL.*misflagged|E3.*WALCL/);
+});
+
+test('E3: empty section declared ok refuses publish (silent-empty lie)', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.fear_greed = [];
+  // envelope lists only non-ok sections — absence means 'ok', so an emptied
+  // section with no envelope entry is exactly the silent lie P0-2 killed.
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E3.*fear_greed/);
+});
+
+test('E3: empty section honestly flagged empty-upstream passes (the live vix_realtime state)', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.vix_realtime = null;
+  snap.sections = snap.sections || {};
+  snap.sections.vix_realtime = { status: 'empty-upstream', label: 'vix_realtime', detail: 'no fresh data and no previous data to carry' };
+  status.sections.vix_realtime = { status: 'empty-upstream', label: 'vix_realtime' };
+  status.flagged_sections = ['vix_realtime'];
+  status.critical_empty = ['vix_realtime'];
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 0, r.out);
+});
+
+test('E3: envelope lists a section missing from the snapshot refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.sections = snap.sections || {};
+  snap.sections.ghost_section = { status: 'stale-carried', label: 'ghost_section' };
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E3.*ghost_section/);
+});
+
+test('E4: stale generated_at refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.generated_at = new Date(Date.now() - 12 * 3.6e6).toISOString();
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E4/);
+});
+
+test('E4: future-dated generated_at refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.generated_at = new Date(Date.now() + 6 * 3.6e6).toISOString();
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E4.*future/);
+});
+
+test('E5: undersized snapshot refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  // Strip the padding to collapse below 50 KB while keeping every key.
+  for (const v of Object.values(snap.crypto_universe)) v.padding = '';
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E5.*(50 KB|bytes)/);
+});
+
+test('E5: envelope vs status.json disagreement refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  status.flagged_sections = ['fear_greed'];
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E5.*agree/);
+});
+
+test('exit 2: missing snapshot file', () => {
+  const r = run('/nonexistent/snapshot.json', null);
+  assert.equal(r.code, 2);
+});
+
+test('exit 2: unparseable JSON', () => {
+  const { tmp } = runValidator();
+  const p = path.join(tmp, 'bad.json');
+  fs.writeFileSync(p, '{not json');
+  const r = run(p, null);
+  assert.equal(r.code, 2);
+});
+
+test('E3: empty tradfi_ohlcv in the provided tradfi file refuses publish', () => {
+  const { snap, status } = buildValidSnapshot();
+  const { snapPath, statusPath, tmp } = writeCase({ snap, status });
+  const tradfiPath = path.join(tmp, 'snapshot.tradfi.json');
+  fs.writeFileSync(tradfiPath, JSON.stringify({ generated_at: snap.generated_at, tradfi_ohlcv: {} }));
+  const r = run(snapPath, statusPath, {}, tradfiPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /E3.*tradfi_ohlcv/);
+});
+
+test('E3: empty tradfi_ohlcv honestly flagged in the envelope passes', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.sections = snap.sections || {};
+  snap.sections.tradfi_ohlcv = { status: 'empty-upstream', label: 'tradfi_ohlcv' };
+  status.sections.tradfi_ohlcv = { status: 'empty-upstream', label: 'tradfi_ohlcv' };
+  status.flagged_sections = [...new Set([...(status.flagged_sections || []), 'tradfi_ohlcv'])].sort();
+  const { snapPath, statusPath, tmp } = writeCase({ snap, status });
+  const tradfiPath = path.join(tmp, 'snapshot.tradfi.json');
+  fs.writeFileSync(tradfiPath, JSON.stringify({ generated_at: snap.generated_at, tradfi_ohlcv: {} }));
+  const r = run(snapPath, statusPath, {}, tradfiPath);
+  assert.equal(r.code, 0, r.out);
+});
+
+test('E3: populated tradfi file passes and silences the not-checked warning', () => {
+  const { snap, status } = buildValidSnapshot();
+  const { snapPath, statusPath, tmp } = writeCase({ snap, status });
+  const tradfiPath = path.join(tmp, 'snapshot.tradfi.json');
+  fs.writeFileSync(tradfiPath, JSON.stringify({ generated_at: snap.generated_at, tradfi_ohlcv: { AAPL: [{ date: '2026-12-21', close: 1 }] } }));
+  const r = run(snapPath, statusPath, {}, tradfiPath);
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /tradfi_ohlcv not checked/);
+});

@@ -105,6 +105,21 @@ jobs:
         timeout-minutes: 10
         run: node scripts/build_snapshot.js
 
+      # ── P2-4 pre-publish contract gate (2026-12-21) ─────────────────────────
+      # The P0-2 guard FLAGS a bad snapshot; this gate REFUSES to publish one
+      # whose CONTRACT is violated. Runs between build and EVERY publish step
+      # below (main commit, gh-pages push) so a violation fails the run
+      # before anything ships.
+      # Checks: frozen 33-legacy-key shape (I-1), envelope validity + the
+      # metadata-only/no-.value rule, envelope HONESTY (an empty section may
+      # not be declared ok — the silent-empty class; an honestly-flagged
+      # empty-upstream PASSES: the flag is the fix, paging belongs to the
+      # health check), generated_at freshness, size sanity, and
+      # snapshot↔status.json agreement. Fail-closed: missing/unparseable
+      # files exit 2 and also stop the run.
+      - name: Validate snapshot (P2-4 publish gate)
+        run: node scripts/validate_snapshot.js public/snapshot.json public/status.json public/snapshot.tradfi.json
+
       - name: Check for changes (snapshot.json on main)
         id: diff
         run: |
