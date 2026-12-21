@@ -1,0 +1,162 @@
+# Incident & Data-Gap Log
+
+Chronological record of data-quality incidents, their root causes, and the
+fixes that came out of them. New entries go at the BOTTOM (append-only log).
+The rebuild plan (2026-12-21, §10) calls for migrating workflow-YAML comment
+archaeology here over time; P0 starts that process with the entries below.
+
+The two rules this file exists to enforce:
+
+1. **No silent empty section ever ships.** Every empty or carried section
+   must be flagged — in build logs (`[guard]` lines), the snapshot envelope
+   (`sections`), and `public/status.json`. See `scripts/snapshot_guard.js`.
+2. **Age caps must read a timestamp that exists.** See I-2 below for what
+   happens when a cap reads a phantom field.
+
+---
+
+## I-1 · Silent empty sections (the F-1 class) — fixed by P0-2, 2026-12-21
+
+**Class, not incident:** any upstream fetch failure that leaves a snapshot
+section empty without a carry, a flag, or an alert. Live specimens observed
+on 2026-12-21 (the rebuild plan's baseline-audit day):
+
+| Section | Evidence (2026-12-21) | Pre-P0 behavior |
+|---|---|---|
+| `fred.WALCL` | refresh run #1687 (14:02 UTC): `✗ FRED WALCL: HTTP 502 Bad Gateway` → live snapshot ships `"WALCL": []` | Fallback was all-or-nothing across all 11 FRED series: 10 populated series masked the 1 empty one, and only a *total* FRED failure would trigger the old carry. **Per-series failure shipped silent `[]`.** |
+| `vix_realtime` | CBOE delayed-quotes endpoint returns `HTTP 403` from CI runners (chronic) | No fallback of any kind — live snapshot ships `null` indefinitely. FreshnessBanner can't help: the snapshot *looks* fresh. |
+| `cboe_pc` | Dormant by design (CBOE deprecated the P/C CSVs Oct 2019); hardcoded `null` in build_snapshot.js | Intentional. EnvironmentPanel auto-hides. Not a data gap — listed here to preempt "why is this null?" questions. |
+| `fear_greed` / `ken_french` | No failure observed on 2026-12-21, but no fallback existed either | Would have shipped `[]` silently on any upstream failure — the same latent class. |
+| `etf_flows` (Farside) | Run #1687: BTC/ETH 403 → alt-URL fallback worked; SOL/HYPE 404 | Had a partial per-asset fallback (<3d row age), but a *total* Farside outage returned `{}` — a keyless dict the per-asset merge couldn't rescue. |
+
+**Why per-series matters:** the macro regime engine (Ultra6 + OB1 + Core9)
+reads WALCL directly. A single empty series changes signal inputs — exactly
+the plan's I-2 invariant (never break the consumer contract) and P0-2's
+"replacement series require owner sign-off" rule.
+
+**Fix (P0-2):** `scripts/snapshot_guard.js` — centralized carry-forward
+guard applied to every fetch-derived section in `build_snapshot.js`:
+- fresh data always wins;
+- empty fetch → previous snapshot's section carried, **age-capped** by data
+  cadence (24h quotes / 7d sentiment / 30d monthly tables / 7d FRED / <3d ETF
+  rows), flagged `stale-carried` in the envelope + status.json;
+- nothing usable → ships empty, flagged `empty-upstream` — loudly, never
+  silently;
+- health bars for partial-but-shipped sections (`crypto_universe` < 400
+  coins, `binance_oi` < 100 assets → `degraded`);
+- chain-carry refuses via `as_of` compounding (see I-3).
+Plus FRED per-series retry (3 attempts, 2s/4s backoff) to clear transient
+502s before any carry is needed.
+
+**Verification:** `scripts/snapshot_guard.test.js` (19 tests) +
+`scripts/snapshot_contract.test.js` (33-key frozen-shape + additive-only
+envelope) — both in `npm test`.
+
+---
+
+## I-2 · Phantom-timestamp age caps (pre-existing bug, found during P0-1) — fixed by P0-2
+
+**Found 2026-12-21** while auditing the fallback paths the rebuild plan
+proposed to port: three carry-forward blocks in `build_snapshot.js`
+(crypto_universe, binance_oi, all-or-nothing FRED) computed the previous
+snapshot's age as:
+
+```js
+const prevAge = Date.now() - new Date(
+  _prevSnapshot.timestamp || _prevSnapshot.lastUpdated || Date.now()
+).getTime();
+```
+
+**Neither `timestamp` nor `lastUpdated` exists in any snapshot this repo has
+ever shipped** — the only top-level timestamp is `generated_at`. The
+expression always fell through to `Date.now()`, so `prevAge` was always
+≈ 0, so **every "24h/7d age cap" never fired**: carried sections could be
+arbitrarily stale, invisibly. (The F-14-a-7 audit comments describing those
+caps were aspirational, not operational.)
+
+**Fix:** the guard's `prevAgeHours()` reads `generated_at` only, and returns
+`Infinity` when absent/unparseable — fail-closed (unknown vintage refuses to
+carry). Regression test: "cap uses generated_at, not the dead timestamp
+field".
+
+---
+
+## I-3 · Chain-carry staleness compounding (design hazard, guarded at birth)
+
+Carry-forward can **chain**: run N carries from run N−1, run N+1 carries
+from run N — each hop is only ~2h "fresh", so a snapshot-age cap alone never
+fires while the actual data vintage walks back days during a long outage.
+
+**Fix (in the guard from day one):** when the previous snapshot's envelope
+records a carried section's `as_of` vintage, the guard takes
+`max(snapshot_age, vintage_age)` against the cap. A section carried at run
+N with 30h-old data will refuse at run N+1 even though the snapshot itself
+is 2h old. Test: "chain-carry refuses via envelope as_of compounding".
+
+---
+
+## I-4 · CBOE 403 from CI runners (chronic, open)
+
+CBOE's `cdn.cboe.com/api/global/delayed_quotes/quotes/_VIX.json` returns
+`HTTP 403` to GitHub Actions runner IPs (observed in runs #1612 and #1687;
+works from residential IPs). This is upstream bot-blocking, not a bug on
+our side.
+
+**Current state:** `vix_realtime` now carries forward (24h cap) instead of
+shipping `null`; the health check (P0-3) pages when the carry cap is
+exceeded (`vix_realtime` lands in `critical_empty`). If a replacement
+real-time VIX source is adopted (changes data lineage), that requires
+owner sign-off per the rebuild plan's P0-2 rule.
+
+**Workarounds considered, not adopted:** none reliable from CI IPs; a
+proxy adds a moving part for one field.
+
+---
+
+## 2026-12-16 · Yahoo outage + circuit breaker (issue #17, runs #1452, #1612)
+
+(Pre-existing incident, recorded here from the workflow comments as part
+of the P0 docs migration.) Yahoo Finance hung mid-loop and burned the
+full 10-minute step budget twice; the refresh produced no commit and the
+site served stale tradfi data until the next healthy run.
+
+**Fixes then:** per-fetch timeouts everywhere (F-14-a-8), tradfi circuit
+breaker (abort below a success threshold → carry the previous shard from
+gh-pages raw), commit `a0d881a`.
+
+**P0 note (2026-12-21):** the breaker's carry is preserved by the guard as a
+`preGuarded` section (`tradfi_ohlcv: stale-carried`) rather than being
+re-implemented — its merge semantics (fresh fetches win over the carried
+shard) are richer than the generic per-key guard.
+
+---
+
+## 2026-10-20 · Refresh-trigger worker token expiry (issue #11 lineage)
+
+(Pre-existing, migrated from `snapshot-health-check.yml` comments.) The
+Cloudflare worker's `GH_TOKEN` PAT expired after 90 days; every cron fire
+failed dispatch with 401. GitHub's own scheduled runs kept data semi-fresh
+so the staleness check saw only "8.7h stale" — nothing pinpointed the
+dispatch layer for 2 days.
+
+**Fix then:** the `worker-watchdog` job (watches for the *absence* of
+worker-signature dispatch runs; STALE > 9h, CRITICAL > 13h).
+
+**P0 note:** `status.json` now exposes `pipeline` provenance; the watchdog
+and the data-gap check complement — one watches the trigger, the other the
+data.
+
+---
+
+## 2026-09 · Push-race failures (runs #623/#625/#668/#764, issues #8/#9/#14)
+
+(Pre-existing, migrated from `refresh-snapshot.yml` comments.) Summarized:
+concurrent-run gh-pages races (fixed by the `snapshot-refresh` concurrency
+group), checkout pinned to a stale sha (fixed by `ref: main` +
+`pull --rebase --autostash`), transient dispatch failures (3× retry +
+landed-anyway verification poll), the gitignored-tradfi `git diff` trap
+(hash comparison instead).
+
+These are all symptoms of **data flowing through git** — the rebuild plan's
+central thesis. The P4/P9 phases (artifact-API publishes, gh-pages shuttle
+deletion) remove the entire class.

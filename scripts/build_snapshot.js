@@ -34,6 +34,15 @@ import { fileURLToPath } from 'url';
 import { fetchFactorWatch } from './scrapers/factorWatch.js';
 import { computeCryptoFactors } from './compute_crypto_factors.js';
 import { fetchBtcEnrichment, accumulateBtcOiHistory } from './btcEnrichment.js';
+import {
+  guardSnapshot,
+  buildEnvelope,
+  buildStatusFile,
+  prevAgeHours,
+  CRITICAL_SECTIONS,
+  FRED_CRITICAL,
+  SCHEMA_VERSION,
+} from './snapshot_guard.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -139,18 +148,38 @@ async function fetchFredSeries(seriesId, limit) {
     `&file_type=json` +
     `&sort_order=desc` +
     `&limit=${limit}`;
-  const data = await fetchJson(url);
-  if (data.error) {
-    throw new Error(data.error.message || 'FRED error');
+  // P0-2 (2026-12-21): FRED throws transient 5xx at our ~2h cadence — refresh
+  // run #1687 (14:02 UTC) saw WALCL fail with a bare "HTTP 502 Bad Gateway"
+  // and ship fred.WALCL as a silent []. One immediate retry with a short
+  // backoff clears the vast majority of these before the per-series carry
+  // guard in guardSnapshot() has to kick in at all.
+  const MAX_ATTEMPTS = 3;
+  let lastErr;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const data = await fetchJson(url);
+      if (data.error) {
+        throw new Error(data.error.message || 'FRED error');
+      }
+      if (attempt > 1) console.log(`  ↻ FRED ${seriesId}: succeeded on attempt ${attempt}`);
+      return (data.observations || [])
+        .filter(o => o.value !== '.')
+        .map(o => ({
+          date: o.date,
+          time: new Date(o.date).getTime(),
+          value: parseFloat(o.value),
+        }))
+        .reverse();
+    } catch (e) {
+      lastErr = e;
+      if (attempt < MAX_ATTEMPTS) {
+        const backoffMs = attempt * 2000; // 2s, 4s — cheap, still well inside the 10-min step budget
+        console.warn(`  ↻ FRED ${seriesId} attempt ${attempt} failed (${e.message}) — retrying in ${backoffMs / 1000}s`);
+        await new Promise(r => setTimeout(r, backoffMs));
+      }
+    }
   }
-  return (data.observations || [])
-    .filter(o => o.value !== '.')
-    .map(o => ({
-      date: o.date,
-      time: new Date(o.date).getTime(),
-      value: parseFloat(o.value),
-    }))
-    .reverse();
+  throw lastErr;
 }
 
 async function fetchAllFred() {
@@ -2261,34 +2290,75 @@ async function main() {
     }
   }
 
-  // If crypto_universe is empty (CMC + CoinGecko both failed), reuse previous snapshot's
+  // ── P0-2 carry-forward guard (2026-12-21, rebuild plan §5.2) ───────────────
+  // Every fetch-derived section now flows through guardSnapshot()
+  // (scripts/snapshot_guard.js): fresh data always wins; a failed/empty
+  // fetch carries the previous snapshot's section (age-capped by data
+  // cadence) and is FLAGGED stale-carried; when nothing usable exists the
+  // section ships empty-upstream — loudly flagged in snapshot.sections +
+  // public/status.json instead of the pre-P0 silent []/null (live
+  // specimens: fred.WALCL [] after a 502 in run #1687, vix_realtime null
+  // since the CBOE 403s, and fear_greed/ken_french which had NO fallback).
   //
-  // F-14-a-7 (2026-08-26): added 24h age limit. Previously crypto_universe
-  // could be served indefinitely stale during a multi-day CMC + CoinGecko
-  // outage — Board's price-change column and factor monitor would show
-  // week-old prices with no warning. 24h matches the snapshot refresh cadence
-  // (4× daily via Cloudflare cron) — if the previous snapshot is older than
-  // 24h, something is deeply wrong and we'd rather show empty data than
-  // silently-stale data.
-  if ((!cryptoUniverse || Object.keys(cryptoUniverse).length < 400) && _prevSnapshot?.crypto_universe) {
-    const prevAge = Date.now() - new Date(_prevSnapshot.timestamp || _prevSnapshot.lastUpdated || Date.now()).getTime();
-    if (prevAge < 24 * 60 * 60 * 1000) {  // < 24h old (price data — short freshness requirement)
-      console.log(`  ⚠ crypto_universe empty — using previous snapshot (stale but <24h, age=${Math.round(prevAge / 60 / 60 / 1000)}h)`);
-      cryptoUniverse = _prevSnapshot.crypto_universe;
+  // This replaces the four scattered section fallbacks that used to live
+  // here (crypto_universe, coingecko_top, global/binanceOI, and the
+  // all-or-nothing FRED carry) plus the etf_flows per-asset merge. The
+  // factor_watch and tradfi-OHLCV fallbacks below are KEPT — they have
+  // date-aware (factor_watch.as_of, breaker + row-vintage) semantics the
+  // generic guard would flatten — and are reported via preGuarded.
+  //
+  // Pre-existing bug fixed by the guard (docs/INCIDENTS.md I-2): the old
+  // fallbacks read `_prevSnapshot.timestamp || _prevSnapshot.lastUpdated`
+  // — neither field exists in a snapshot (only generated_at does) — so
+  // `new Date(Date.now())` made every "24h/7d age cap" evaluate against a
+  // 0h-old phantom and the caps NEVER fired. The guard reads generated_at.
+  const tradfiTickerCount = Object.keys(tradfiOHLCV || {}).length;
+  const tradfiPreGuarded = tradfiTickerCount >= TRADFI_MIN_OK
+    ? 'ok'
+    : (tradfiTickerCount > 0 ? 'degraded' : 'empty-upstream');
+
+  // If FactorWatch scrape failed, fall back to previous snapshot's data
+  // (if it's from today). If stale, leave as null — UI degrades gracefully.
+  // P0-2: moved ABOVE the guard call so factorWatchStatus reflects the
+  // carried value, not the pre-carry null.
+  if (!factorWatch && _prevSnapshot?.factor_watch) {
+    const prevAge = Date.now() - new Date(_prevSnapshot.factor_watch.timestamp).getTime();
+    if (prevAge < 24 * 60 * 60 * 1000) {
+      console.log('  ⚠ FactorWatch scrape failed — using previous snapshot (stale but <24h)');
+      factorWatch = _prevSnapshot.factor_watch;
     } else {
-      console.log(`  ⚠ crypto_universe empty AND previous snapshot is ${Math.round(prevAge / 60 / 60 / 1000)}h old — leaving empty (stale >24h)`);
+      console.log('  ⚠ FactorWatch scrape failed and previous data is >24h old — setting to null');
     }
   }
 
-  // Audit F-14-a-6 (2026-08-26): coingecko_top had no stale-data fallback.
-  // Every other major fetch (cmcTrending, globalMetrics, binanceOI, fred,
-  // etfFlows, factorWatch) has a fallback — coingecko_top was forgotten.
-  // A single 429 from CoinGecko wiped Board's price-change column for ~6h
-  // until the next GHA rebuild. Now falls back to previous snapshot's
-  // coingecko_top when the fresh fetch returns empty.
-  if ((!coingecko || Object.keys(coingecko).length === 0) && _prevSnapshot?.coingecko_top) {
-    console.log('  ⚠ coingecko_top empty — using previous snapshot (stale)');
-    coingecko = _prevSnapshot.coingecko_top;
+  let factorWatchStatus = 'ok';
+  if (!factorWatch) factorWatchStatus = 'empty-upstream';
+  else if (_prevSnapshot?.factor_watch && factorWatch === _prevSnapshot.factor_watch) factorWatchStatus = 'stale-carried';
+
+  const { values: guarded, sectionStatus } = guardSnapshot({
+    prevSnapshot: _prevSnapshot,
+    preGuarded: {
+      tradfi_ohlcv: tradfiPreGuarded,
+      factor_watch: factorWatchStatus,
+    },
+    sections: {
+      fred,
+      crypto_universe: cryptoUniverse,
+      coingecko_top: coingecko,
+      global_metrics: globalMetrics,
+      binance_oi: binanceOI,
+      vix_realtime: vixRealtime,
+      fear_greed: fearGreed,
+      ken_french: kenFrench,
+      etf_flows: etfFlows,
+    },
+  });
+  ({ fred, crypto_universe: cryptoUniverse, coingecko_top: coingecko, global_metrics: globalMetrics,
+     binance_oi: binanceOI, vix_realtime: vixRealtime, fear_greed: fearGreed,
+     ken_french: kenFrench, etf_flows: etfFlows } = guarded);
+  for (const [name, st] of Object.entries(sectionStatus)) {
+    if (st.status === 'ok') continue;
+    console.log(`  ⚠ [guard] ${name}: ${st.status}${st.detail ? ` — ${st.detail}` : ''}${st.series_status ? ` (${Object.entries(st.series_status).map(([k, s]) => `${k}=${s}`).join(', ')})` : ''}`);
   }
 
   // ── Enrich crypto_universe with CMC tags + platform detail (Phase 2) ──────
@@ -2322,38 +2392,12 @@ async function main() {
   if ((!cmcTrending || (cmcTrending.trending.length === 0)) && _prevSnapshot?.cmc_trending) {
     cmcTrending = _prevSnapshot.cmc_trending;
   }
-  if (!globalMetrics && _prevSnapshot?.global_metrics) {
-    globalMetrics = _prevSnapshot.global_metrics;
-  }
-  if ((!binanceOI || Object.keys(binanceOI).length < 100) && _prevSnapshot?.binance_oi) {
-    // F-14-a-7 (2026-08-26): 24h age limit — binance_oi is price-derived
-    // (open interest values), same short-freshness requirement as crypto_universe.
-    const prevAge = Date.now() - new Date(_prevSnapshot.timestamp || _prevSnapshot.lastUpdated || Date.now()).getTime();
-    if (prevAge < 24 * 60 * 60 * 1000) {
-      console.log(`  ⚠ binance_oi empty — using previous snapshot (stale but <24h, age=${Math.round(prevAge / 60 / 60 / 1000)}h)`);
-      binanceOI = _prevSnapshot.binance_oi;
-    } else {
-      console.log(`  ⚠ binance_oi empty AND previous snapshot is ${Math.round(prevAge / 60 / 60 / 1000)}h old — leaving empty (stale >24h)`);
-    }
-  }
 
   // If FRED data is empty (API failure), use previous snapshot's FRED data
   //
-  // F-14-a-7 (2026-08-26): 7-day age limit for FRED (macro data — slower-moving
-  // than price data, 7d freshness is acceptable). Macro series like M2, CPI,
-  // Fed balance sheet update weekly/monthly, so 7d stale is tolerable. Beyond
-  // 7d the macro regime engine would be operating on outdated inputs and could
-  // misclassify the regime.
-  const fredPopulated = Object.values(fred).filter(v => Array.isArray(v) && v.length > 0).length;
-  if (fredPopulated === 0 && _prevSnapshot?.fred) {
-    const prevAge = Date.now() - new Date(_prevSnapshot.timestamp || _prevSnapshot.lastUpdated || Date.now()).getTime();
-    if (prevAge < 7 * 24 * 60 * 60 * 1000) {  // < 7 days old (macro data — slower-moving)
-      console.log(`  ⚠ FRED data empty — using previous snapshot (stale but <7d, age=${Math.round(prevAge / 60 / 60 / 1000)}h)`);
-      fred = _prevSnapshot.fred;
-    } else {
-      console.log(`  ⚠ FRED data empty AND previous snapshot is ${Math.round(prevAge / 60 / 60 / 24 / 1000)}d old — leaving empty (stale >7d)`);
-    }
-  }
+  // P0-2 (2026-12-21): superseded by guardSnapshot()'s per-series carry with
+  // a real 7-day cap (the old cap here never fired — see the phantom-timestamp
+  // note above). Kept as a no-op tombstone so the F-14-a-7 history isn't lost.
 
   // Compute regime history server-side (appends today's nowcast to a 90-day rolling array)
   const regimeHistory = await computeRegimeHistory(fred, coingecko, fearGreed, cgHistorical, _prevSnapshot, globalMetrics, tradfiOHLCV);
@@ -2362,34 +2406,10 @@ async function main() {
   const tradfiBreadthHistory = computeTradfiBreadthHistory(tradfiOHLCV);
 
   // If an ETF flow asset failed to fetch (Farside 403/timeout), fall back to
-  // the previous snapshot's data for that asset. This prevents rows from
-  // disappearing from the ETF Flows table when Farside has a transient failure
-  // (observed: ETH returned 403 on one run, dropping the ETH row entirely).
-  // Per-asset merge — only fills gaps, never overwrites fresh data.
-  if (_prevSnapshot?.etf_flows) {
-    const prevEtf = _prevSnapshot.etf_flows;
-    for (const asset of ['BTC', 'ETH', 'SOL', 'HYPE']) {
-      if ((!etfFlows[asset] || etfFlows[asset].length === 0) && prevEtf[asset]?.length > 0) {
-        const prevAge = Date.now() - new Date(prevEtf[asset][prevEtf[asset].length - 1].date).getTime();
-        if (prevAge < 3 * 24 * 60 * 60 * 1000) {  // < 3 days old
-          etfFlows[asset] = prevEtf[asset];
-          console.log(`  ⚠ Farside ${asset}: fetch failed — using previous snapshot (stale but <3d)`);
-        }
-      }
-    }
-  }
-
-  // If FactorWatch scrape failed, fall back to previous snapshot's data
-  // (if it's from today). If stale, leave as null — UI degrades gracefully.
-  if (!factorWatch && _prevSnapshot?.factor_watch) {
-    const prevAge = Date.now() - new Date(_prevSnapshot.factor_watch.timestamp).getTime();
-    if (prevAge < 24 * 60 * 60 * 1000) {
-      console.log('  ⚠ FactorWatch scrape failed — using previous snapshot (stale but <24h)');
-      factorWatch = _prevSnapshot.factor_watch;
-    } else {
-      console.log('  ⚠ FactorWatch scrape failed and previous data is >24h old — setting to null');
-    }
-  }
+  // the previous snapshot's data for that asset — P0-2 (2026-12-21): this
+  // per-asset merge is now handled inside guardSnapshot() (etf_flows guard
+  // with a row-date <3d predicate and includePrevKeys, since a total Farside
+  // outage yields a keyless {} from the fetcher). Tombstone kept for history.
 
   // Accumulate FactorWatch history for the CrossAssetDivergenceChart.
   // Append today's data point (if not already present for this date),
@@ -2566,8 +2586,17 @@ async function main() {
   // Small snapshot — loaded by every page (FRED proxy, CoinGecko fallback,
   // Fear&Greed, Ken French seasonality, CBOE put/call, ETF flows, FactorWatch,
   // crypto factors, signal metrics). Keeping this lean is critical for first paint.
+  //
+  // P0-2 additive envelope (rebuild plan §5.2): schema_version + sections
+  // list every non-ok section with its status (ok | stale-carried |
+  // empty-upstream | degraded). Additive-only — legacy keys untouched
+  // (invariant I-1), no consumer iterates top-level keys (verified
+  // 2026-12-21). `status.json` (same data, machine-readable, page-worthy
+  // critical list) is written separately below.
   const snapshot = {
     generated_at: generatedAt,
+    schema_version: SCHEMA_VERSION,
+    sections: buildEnvelope(sectionStatus).sections,
     fred,
     coingecko_top: coingecko,
     crypto_universe: cryptoUniverse,
@@ -2643,11 +2672,29 @@ async function main() {
   console.log(`  snapshot.tradfi.json:   ${tradfiBytes.toLocaleString()} bytes`);
 
   // Write to public/ (gets committed to repo, served from /)
+  // P0-2: status.json alongside the snapshot — machine-readable pipeline
+  // health (plan §10). The refresh workflow commits it with snapshot.json;
+  // deploy.yml copies it to dist/. Health check (P0-3) pages on
+  // critical_empty.
+  const statusFile = buildStatusFile({
+    generatedAt,
+    sectionStatus,
+    critical: CRITICAL_SECTIONS,
+    criticalKeys: { fred: FRED_CRITICAL },
+    prevAgeH: prevAgeHours(_prevSnapshot),
+  });
   const outDir = path.join(ROOT, 'public');
   if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'snapshot.json'), JSON.stringify(snapshot, null, 2));
   fs.writeFileSync(path.join(outDir, 'snapshot.tradfi.json'), JSON.stringify(tradfiSnapshot, null, 2));
-  console.log(`  Written to:             public/snapshot.json, public/snapshot.tradfi.json`);
+  fs.writeFileSync(path.join(outDir, 'status.json'), JSON.stringify(statusFile, null, 2));
+  console.log(`  Written to:             public/snapshot.json, public/snapshot.tradfi.json, public/status.json`);
+  if (statusFile.critical_empty.length > 0) {
+    console.log(`  🚨 CRITICAL EMPTY SECTIONS (health check will page): ${statusFile.critical_empty.join(', ')}`);
+  } else {
+    console.log(`  ✓ No critical section shipped empty`);
+  }
+  console.log(`  Flagged sections:       ${statusFile.flagged_sections.length === 0 ? 'none — all ok' : statusFile.flagged_sections.join(', ')}`);
   console.log('');
   console.log('✓ Done.');
 }

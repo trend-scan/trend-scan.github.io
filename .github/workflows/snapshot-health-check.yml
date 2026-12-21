@@ -134,8 +134,93 @@ jobs:
           echo "Age: $AGE_HOURS hours"
           echo "Status: $STATUS"
 
+      # ── P0-3 (2026-12-21): empty-critical-series detection ──────────────────
+      # The age check above can't catch the failure mode that motivated the
+      # rebuild (plan F-1): a refresh that SUCCEEDS while silently shipping an
+      # empty section — fred.WALCL [] after a transient FRED 502 (run #1687,
+      # 2026-12-21 14:02), vix_realtime null since the CBOE 403s. build_snapshot.js
+      # now (P0-2) ships public/status.json with a critical_empty[] list and
+      # flags each section in the snapshot envelope; this step surfaces them.
+      #
+      # Primary: live status.json (built by buildStatusFile in
+      # scripts/snapshot_guard.js). Fallback (until the first P0-2 deploy, or
+      # if status.json 404s): scan snapshot.json directly with the same
+      # criticality rules, so the probe works during the rollout window.
+      #
+      # ⚠ SYNC REQUIREMENT: the critical list + bars here must match
+      # CRITICAL_SECTIONS / FRED_CRITICAL in scripts/snapshot_guard.js.
+      # The contract test (scripts/snapshot_contract.test.js) pins the guard
+      # side; if you change one, change both.
+      - name: Check for empty critical series (P0-3)
+        id: empties
+        run: |
+          # Fetch live status.json; fall back to deriving empties from snapshot.json
+          STATUS_RESP=$(curl -sS --max-time 30 --retry 2 -w "\n%{http_code}" https://trend-scan.github.io/status.json 2>/dev/null || echo "ERR")
+          STATUS_CODE=$(echo "$STATUS_RESP" | tail -1)
+          STATUS_BODY=$(echo "$STATUS_RESP" | head -n -1)
+
+          EMPTIES=""
+          SOURCE=""
+
+          if [ "$STATUS_CODE" = "200" ]; then
+            # Primary path: status.json's critical_empty list (authoritative —
+            # computed by the producer with full carry-forward knowledge)
+            export STATUS_JSON="$STATUS_BODY"
+            EMPTIES=$(python3 -c "
+            import json, os
+            d = json.loads(os.environ['STATUS_JSON'])
+            print(','.join(d.get('critical_empty', [])))
+            ")
+            SOURCE="status.json"
+          else
+            # Fallback: derive from snapshot.json with the same criticality rules
+            # (used pre-rollout when status.json doesn't exist yet, and as a
+            # belt-and-braces if it goes missing later)
+            SNAPSHOT_RESP=$(curl -sS --max-time 30 --retry 2 -w "\n%{http_code}" https://trend-scan.github.io/snapshot.json 2>/dev/null || echo "ERR")
+            SNAPSHOT_CODE=$(echo "$SNAPSHOT_RESP" | tail -1)
+            if [ "$SNAPSHOT_CODE" = "200" ]; then
+              export SNAPSHOT_JSON="$(echo "$SNAPSHOT_RESP" | head -n -1)"
+              EMPTIES=$(python3 -c "
+              import json, os, sys
+              d = json.loads(os.environ['SNAPSHOT_JSON'])
+              empties = []
+              def is_empty(v):
+                  if v is None: return True
+                  if isinstance(v, list): return len(v) == 0
+                  if isinstance(v, dict): return len(v) == 0
+                  return False
+              # whole-section criticals (mirror CRITICAL_SECTIONS minus
+              # tradfi_ohlcv, which lives in the separate tradfi shard)
+              for k in ['coingecko_top', 'global_metrics', 'fear_greed',
+                        'ken_french', 'vix_realtime', 'etf_flows']:
+                  if is_empty(d.get(k)): empties.append(k)
+              # bar-guarded criticals
+              cu = d.get('crypto_universe') or {}
+              if not isinstance(cu, dict) or len(cu) < 400: empties.append('crypto_universe')
+              oi = d.get('binance_oi') or {}
+              if not isinstance(oi, dict) or len(oi) < 100: empties.append('binance_oi')
+              # FRED: per-series (mirror FRED_CRITICAL) — an empty critical
+              # series after carry-forward is a regime-engine input gap
+              fred = d.get('fred') or {}
+              for sid in ['M2SL', 'WALCL', 'WTREGEN', 'RRPONTSYD', 'NFCI',
+                          'BAMLH0A0HYM2', 'T10YIE']:
+                  if is_empty(fred.get(sid)): empties.append(f'fred.{sid}')
+              print(','.join(sorted(set(empties))))
+              ")
+              SOURCE="snapshot.json-fallback"
+            fi
+          fi
+
+          echo "empties=$EMPTIES" >> $GITHUB_OUTPUT
+          echo "empties_source=$SOURCE" >> $GITHUB_OUTPUT
+          if [ -n "$EMPTIES" ]; then
+            echo "🚨 Empty critical sections ($SOURCE): $EMPTIES"
+          else
+            echo "✓ No critical sections empty ($SOURCE)"
+          fi
+
       - name: Open or update issue if stale
-        if: steps.check.outputs.status == 'stale' || steps.check.outputs.status == 'critical' || steps.check.outputs.status == 'fetch_failed' || steps.check.outputs.status == 'no_timestamp'
+        if: steps.check.outputs.status == 'stale' || steps.check.outputs.status == 'critical' || steps.check.outputs.status == 'fetch_failed' || steps.check.outputs.status == 'no_timestamp' || (steps.check.outputs.status == 'fresh' && steps.empties.outputs.empties != '')
         uses: actions/github-script@v9
         with:
           script: |
@@ -143,8 +228,16 @@ jobs:
             const ageHours = '${{ steps.check.outputs.age_hours }}';
             const generatedAt = '${{ steps.check.outputs.generated_at }}';
             const httpCode = '${{ steps.check.outputs.http_code }}';
+            const empties = '${{ steps.empties.outputs.empties }}';
+            const emptiesSource = '${{ steps.empties.outputs.empties_source }}';
             const timestamp = new Date().toISOString();
 
+            // P0-3: fresh-but-empty case. Fresh age + empty criticals = the
+            // refresh pipeline runs but is silently dropping sections — the
+            // exact F-1 class the rebuild's P0 phase exists to kill. Treat as
+            // STALE-severity issue (not critical: data is at most one cycle
+            // old, and per-section carries often have the section covered).
+            const isFreshEmpty = status === 'fresh' && empties !== '';
             const isCritical = status === 'critical' || status === 'fetch_failed';
             const label = isCritical ? 'stale-snapshot-critical' : 'stale-snapshot';
 
@@ -193,7 +286,35 @@ jobs:
             const existing = { data: [..._seen.values()].sort((a, b) => b.number - a.number) };
 
             let title, body, labels;
-            if (status === 'fetch_failed') {
+            if (isFreshEmpty) {
+              title = `Snapshot data gap: empty critical sections (${empties.split(',').length})`;
+              body = [
+                `**Status:** FRESH-BUT-EMPTY — snapshot is ${parseFloat(ageHours).toFixed(1)}h old but critical sections shipped empty`,
+                ``,
+                `**Detected at:** ${timestamp}`,
+                `**Empty sections:** ${empties.split(',').map(e => '`' + e + '`').join(', ')}`,
+                `**Detected via:** ${emptiesSource}`,
+                `**Snapshot generated_at:** ${generatedAt}`,
+                ``,
+                `The refresh pipeline ran, but these sections ended up empty after ALL fallbacks`,
+                `(carry-forward refused: no previous data, or older than the carry cap). This is the`,
+                `silent-data-loss class the rebuild plan's P0 phase targets (plan finding F-1;`,
+                `live specimens: \`fred.WALCL\` 502 in run #1687, \`vix_realtime\` CBOE 403s).`,
+                ``,
+                `**Impact:**`,
+                `- Macro regime engine may be missing inputs (fred.* series feed Ultra6+OB1+Core9)`,
+                `- Board/Scanner tables show gaps or stale patches for the affected sections`,
+                ``,
+                `**To resolve:**`,
+                `1. Check the latest refresh run's \`[guard]\` log lines — each empty section prints its status + reason`,
+                `2. Hit the failing upstream directly (FRED api.stlouisfed.org, CBOE cdn.cboe.com) from the run logs`,
+                `3. If upstream is truly discontinued (not transient), follow docs/INCIDENTS.md I-1 and consider a replacement series — owner sign-off required before changing signal inputs`,
+                `4. Close this issue once \`status.json\` reports \`critical_empty: []\` for a full cycle`,
+                ``,
+                `<!-- trendscan-empty-fingerprint: ${empties} -->`,
+              ].join('\n');
+              labels = ['stale-snapshot'];
+            } else if (status === 'fetch_failed') {
               title = `Snapshot health check: live site returned HTTP ${httpCode}`;
               body = [
                 `**Status:** CRITICAL — live snapshot.json unreachable`,
@@ -257,8 +378,23 @@ jobs:
             }
 
             if (existing.data.length > 0) {
-              // Comment on the most recent existing issue
+              // Comment on the most recent existing issue.
+              //
+              // P0-3 fingerprint dedup: for the fresh-but-empty case, comment
+              // only when the empty-SET changes (new/dropped section), not on
+              // every 2h probe — a chronic outage (e.g. the ongoing CBOE 403s)
+              // would otherwise spam 12 comments/day. Fingerprint lives in an
+              // HTML comment in the issue body (set at creation, compared on
+              // each probe). Non-empty issues lack the marker → comment as before.
               const issue = existing.data[0];
+              const currentFingerprint = empties; // '' for non-empty cases
+              const marker = `<!-- trendscan-empty-fingerprint: ${currentFingerprint} -->`;
+              const prevMarkerMatch = /\n?<!-- trendscan-empty-fingerprint: (.*?) -->/.exec(issue.body || '');
+              const prevFingerprint = prevMarkerMatch ? prevMarkerMatch[1] : null;
+              if (isFreshEmpty && prevFingerprint === currentFingerprint) {
+                console.log(`Empty-section fingerprint unchanged (${currentFingerprint || 'none'}) — suppressing duplicate comment on #${issue.number}`);
+                return;
+              }
               const comment = [
                 `### Update — ${timestamp}`,
                 ``,
@@ -267,10 +403,17 @@ jobs:
                 ...(status === 'stale' || status === 'critical'
                   ? [`Age: ${parseFloat(ageHours).toFixed(1)}h`, `Last refresh: ${generatedAt}`]
                   : []),
+                ...(isFreshEmpty
+                  ? [`Empty critical sections: ${empties.split(',').map(e => '`' + e + '`').join(', ')} (via ${emptiesSource})`]
+                  : []),
                 ``,
-                status === 'fresh'
+                status === 'fresh' && !isFreshEmpty
                   ? `✅ Snapshot has recovered — this issue can be closed.`
-                  : `Issue persists. See original report above for resolution steps.`,
+                  : isFreshEmpty
+                    ? (prevFingerprint != null && prevFingerprint !== currentFingerprint
+                        ? `Empty-section set changed (was: ${prevFingerprint || 'different'}). Still investigating.`
+                        : `Empty critical sections persist. See original report above for resolution steps.`)
+                    : `Issue persists. See original report above for resolution steps.`,
               ].join('\n');
               await github.rest.issues.createComment({
                 owner: context.repo.owner, repo: context.repo.repo,
@@ -297,10 +440,19 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
-            // If the snapshot is fresh, auto-close any open stale-snapshot issues.
+            // If the snapshot is fresh AND has no empty critical sections,
+            // auto-close any open stale-snapshot issues.
             // Same AND-semantics fix as above: query each label separately and
             // merge — the old combined filter matched zero issues, so this step
             // silently no-op'd on every fresh run while issue #5 stayed open.
+            //
+            // P0-3: fresh-but-EMPTY runs skip closing — the issue tracks the
+            // data gap, not the age; it closes when critical_empty clears.
+            const empties = '${{ steps.empties.outputs.empties }}';
+            if (empties !== '') {
+              console.log(`Snapshot fresh but empty sections present (${empties}) — keeping issues open`);
+              return;
+            }
             const [c1, c2] = await Promise.all([
               github.rest.issues.listForRepo({
                 owner: context.repo.owner, repo: context.repo.repo,
@@ -316,11 +468,13 @@ jobs:
               if (issue.state === 'open') _closeSeen.set(issue.number, issue);
             }
             const existing = { data: [..._closeSeen.values()].sort((a, b) => b.number - a.number) };
+            const generatedAt = '${{ steps.check.outputs.generated_at }}';
+            const ageHours = '${{ steps.check.outputs.age_hours }}';
             for (const issue of existing.data) {
               const comment = [
                 `### ✅ Resolved — ${new Date().toISOString()}`,
                 ``,
-                `Snapshot has recovered. Last refresh: ${'${{ steps.check.outputs.generated_at }}'} (age: ${{ steps.check.outputs.age_hours }}h).`,
+                `Snapshot has recovered. Last refresh: ${generatedAt} (age: ${ageHours}h).`,
                 `Closing this issue automatically. If staleness recurs, a new issue will be opened.`,
               ].join('\n');
               await github.rest.issues.createComment({
@@ -338,8 +492,14 @@ jobs:
         run: |
           STATUS="${{ steps.check.outputs.status }}"
           AGE="${{ steps.check.outputs.age_hours }}"
+          EMPTIES="${{ steps.empties.outputs.empties }}"
           echo "### Snapshot Health Check" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -n "$EMPTIES" ]; then
+            echo "🚨 CRITICAL SECTIONS EMPTY (fresh pipeline, empty data): $EMPTIES" >> $GITHUB_STEP_SUMMARY
+            echo "Detected via: ${{ steps.empties.outputs.empties_source }}" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+          fi
           if [ "$STATUS" = "fresh" ]; then
             echo "✅ Snapshot is fresh (${AGE}h old — under 8h threshold)" >> $GITHUB_STEP_SUMMARY
           elif [ "$STATUS" = "stale" ]; then

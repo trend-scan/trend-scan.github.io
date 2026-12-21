@@ -181,6 +181,18 @@ jobs:
         run: |
           mkdir -p dist
           cp public/snapshot.json dist/snapshot.json
+          # P0-2 (2026-12-21): status.json — machine-readable pipeline health
+          # (empty/flagged sections). Committed by refresh-snapshot.yml next to
+          # snapshot.json; copied here so dispatch/schedule deploys (which skip
+          # the snapshot build step) ship the latest committed status too.
+          # Warn-but-continue on absence: pre-P0 checkouts lack it, and the
+          # health check (P0-3) falls back to deriving empties from the
+          # snapshot envelope, so a missing file degrades, not fails.
+          if [ -f public/status.json ]; then
+            cp public/status.json dist/status.json
+          else
+            echo "⚠ public/status.json missing — dist omits it (health check falls back to envelope)"
+          fi
           # Issue #14 follow-up: on dispatch/schedule deploys the snapshot
           # build step is skipped (push-only), so snapshot.tradfi.json comes
           # solely from the gh-pages fetch step above. If that fetch also

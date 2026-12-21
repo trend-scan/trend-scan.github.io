@@ -37,6 +37,13 @@ dist-ssr
 # the daily workflow runs).
 !public/snapshot.json
 
+# IMPORTANT: also commit public/status.json (P0-2, 2026-12-21) — same
+# reasoning as snapshot.json: written by build_snapshot.js alongside the
+# snapshot, committed by refresh-snapshot.yml, copied into dist/ by
+# deploy.yml. Machine-readable pipeline health (flagged + empty critical
+# sections) for the health check (P0-3) and external readers.
+!public/status.json
+
 # IMPORTANT: DO ignore public/snapshot.tradfi.json on main branch.
 # This 13MB file is committed 4× daily by refresh-snapshot.yml, which would
 # bloat main's history by ~52MB/day. Instead, it's pushed directly to the

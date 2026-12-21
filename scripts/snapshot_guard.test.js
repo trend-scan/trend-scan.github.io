@@ -1,0 +1,296 @@
+#!/usr/bin/env node
+/**
+ * snapshot_guard.test.js — unit tests for the P0-2 carry-forward guard.
+ *
+ * Run: node --import ./scripts/esm-ext-hook-register.mjs --test scripts/snapshot_guard.test.js
+ * (also wired into `npm test` via package.json)
+ *
+ * Covers the three behaviours P0-2 promised (plan §P0-2 exit criterion:
+ * "No silent [] ever shipped again"):
+ *   1. fresh data ships as-is with status ok
+ *   2. failed fetch + usable previous data → carried, flagged stale-carried
+ *   3. failed fetch + no usable previous → empty, flagged empty-upstream
+ * plus the pre-P0 bug this guard fixes: carry caps must read the previous
+ * snapshot's generated_at (the only real timestamp), never a non-existent
+ * `timestamp`/`lastUpdated` field (docs/INCIDENTS.md I-2).
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  SCHEMA_VERSION,
+  prevAgeHours,
+  carryForward,
+  carryDictPerKey,
+  buildEnvelope,
+  buildStatusFile,
+  guardSnapshot,
+  markSection,
+} from './snapshot_guard.js';
+
+// ── prevAgeHours ─────────────────────────────────────────────────────────────
+
+test('prevAgeHours: computes age from generated_at', () => {
+  const h = 3;
+  const prev = { generated_at: new Date(Date.now() - h * 3.6e6).toISOString() };
+  assert.ok(Math.abs(prevAgeHours(prev) - h) < 0.01);
+});
+
+test('prevAgeHours: missing or malformed generated_at -> Infinity (fail closed)', () => {
+  assert.equal(prevAgeHours(null), Infinity);
+  assert.equal(prevAgeHours({}), Infinity);
+  assert.equal(prevAgeHours({ timestamp: new Date().toISOString() }), Infinity); // the dead field the old code read
+  assert.equal(prevAgeHours({ generated_at: 'not-a-date' }), Infinity);
+});
+
+// ── carryForward (whole-value sections) ─────────────────────────────────────
+
+const FRESH_SNAPSHOT = { generated_at: new Date().toISOString() };
+
+test('carryForward: fresh data ships as ok, untouched', () => {
+  const fresh = { price: 101, change: 1 };
+  const out = carryForward({ label: 'vix_realtime', fresh, prev: { price: 99 }, prevSnapshot: FRESH_SNAPSHOT, maxAgeHours: 24 });
+  assert.equal(out.status, 'ok');
+  assert.equal(out.value, fresh);
+});
+
+test('carryForward: empty fresh + fresh-enough prev -> stale-carried', () => {
+  const prev = { price: 99 };
+  const out = carryForward({ label: 'vix_realtime', fresh: null, prev, prevSnapshot: FRESH_SNAPSHOT, maxAgeHours: 24 });
+  assert.equal(out.status, 'stale-carried');
+  assert.equal(out.value, prev);
+  assert.match(out.detail, /stale-carried|carried from previous/);
+  assert.match(out.detail, /cap 24h/);
+});
+
+test('carryForward: empty fresh + prev older than cap -> empty-upstream, ships empty', () => {
+  const prevSnapshot = { generated_at: new Date(Date.now() - 30 * 3.6e6).toISOString() }; // 30h old
+  const out = carryForward({ label: 'crypto_universe', fresh: {}, prev: { BTC: 1 }, prevSnapshot, maxAgeHours: 24 });
+  assert.equal(out.status, 'empty-upstream');
+  assert.deepEqual(out.value, {});
+  assert.match(out.detail, /exceeds 24h carry cap/);
+});
+
+test('carryForward: empty fresh + empty prev -> empty-upstream with "no previous data" detail', () => {
+  const out = carryForward({ label: 'fear_greed', fresh: [], prev: null, prevSnapshot: FRESH_SNAPSHOT, maxAgeHours: 24 });
+  assert.equal(out.status, 'empty-upstream');
+  assert.deepEqual(out.value, []);
+  assert.match(out.detail, /no previous data/);
+});
+
+test('carryForward: cap uses generated_at, not the dead timestamp field (regression for I-2 bug)', () => {
+  // Previous snapshot 40h old, with a bogus .timestamp that the pre-P0 code
+  // would have read as the age source. The guard must refuse the carry.
+  const prevSnapshot = {
+    generated_at: new Date(Date.now() - 40 * 3.6e6).toISOString(),
+    timestamp: new Date().toISOString(), // lie: claims to be fresh
+    lastUpdated: new Date().toISOString(),
+  };
+  const out = carryForward({ label: 'ken_french', fresh: [], prev: [{ year: 2026 }], prevSnapshot, maxAgeHours: 24 });
+  assert.equal(out.status, 'empty-upstream');
+});
+
+test('carryForward: non-empty fresh below health bar -> degraded, still ships', () => {
+  const fresh = { BTC: 1 }; // e.g. 1 coin instead of 400+
+  const out = carryForward({
+    label: 'crypto_universe', fresh, prev: { BTC: 1, ETH: 2 },
+    prevSnapshot: FRESH_SNAPSHOT, maxAgeHours: 24,
+    degradedIf: v => Object.keys(v).length < 100,
+  });
+  assert.equal(out.status, 'degraded');
+  assert.equal(out.value, fresh);
+});
+
+// ── carryDictPerKey (fred, etf_flows) ────────────────────────────────────────
+
+test('carryDictPerKey: fresh keys win silently, only failures are flagged', () => {
+  const fresh = { M2SL: [{ date: '2026-10-01', value: 1 }], WALCL: [] };
+  const prev = { M2SL: [{ date: '2026-09-01', value: 0 }], WALCL: [{ date: '2026-12-17', value: 6.3 }] };
+  const out = carryDictPerKey({ label: 'fred', fresh, prev, prevSnapshot: FRESH_SNAPSHOT, maxAgeHours: 24 });
+  assert.equal(out.value.M2SL, fresh.M2SL);                 // fresh wins
+  assert.equal(out.value.WALCL, prev.WALCL);               // carried
+  assert.deepEqual(out.seriesStatus, { WALCL: 'stale-carried' }); // only failure listed
+});
+
+test('carryDictPerKey: per-key empty-upstream when prev also unusable', () => {
+  const fresh = { A: [], B: [1] };
+  const out = carryDictPerKey({ label: 'fred', fresh, prev: { A: [], B: [0] }, prevSnapshot: FRESH_SNAPSHOT, maxAgeHours: 24 });
+  assert.deepEqual(out.value.A, []);
+  assert.deepEqual(out.seriesStatus, { A: 'empty-upstream' });
+});
+
+test('carryDictPerKey: keyCarryable override (row-date carry, e.g. etf_flows <3d)', () => {
+  const rowFresh = d => [{ date: d, total: 1 }];
+  const fresh = { BTC: rowFresh('2026-12-21'), ETH: [] };
+  const prev = { ETH: rowFresh('2026-12-20'), SOL: rowFresh('2026-12-01') }; // SOL row too old to carry
+  const out = carryDictPerKey({
+    label: 'etf_flows', fresh, prev, prevSnapshot: FRESH_SNAPSHOT, maxAgeHours: 24,
+    keyCarryable: rows => Array.isArray(rows) && rows.length > 0 &&
+      (Date.now() - new Date(rows[rows.length - 1].date).getTime()) < 3 * 24 * 3.6e6,
+  });
+  assert.equal(out.value.ETH, prev.ETH);                    // 1-day-old row: carried
+  assert.deepEqual(out.value.SOL, undefined);              // too-old row: not carried
+  assert.equal(out.seriesStatus.ETH, 'stale-carried');
+  assert.equal(out.seriesStatus.SOL, undefined);           // key absent from fresh -> not touched
+});
+
+test('carryDictPerKey: includePrevKeys rescues a keyless total failure', () => {
+  // fetchFarsideETFFlows returns {} when every page 403s — the per-asset
+  // merge below in main() only looks at fresh keys, so the guard must fill
+  // from prev explicitly.
+  const out = carryDictPerKey({
+    label: 'etf_flows', fresh: {}, prev: { BTC: [1] }, prevSnapshot: FRESH_SNAPSHOT,
+    maxAgeHours: 24, includePrevKeys: true,
+  });
+  assert.deepEqual(out.value, { BTC: [1] });
+  assert.deepEqual(out.seriesStatus, { BTC: 'stale-carried' });
+});
+
+// ── buildEnvelope + buildStatusFile ──────────────────────────────────────────
+
+test('buildEnvelope: additive-only, lists non-ok sections only', () => {
+  const env = buildEnvelope({
+    fred: { status: 'ok' },
+    vix_realtime: { status: 'stale-carried', detail: 'carried (2.0h old)' },
+  });
+  assert.equal(env.schema_version, SCHEMA_VERSION);
+  assert.deepEqual(Object.keys(env.sections), ['vix_realtime']);
+});
+
+test('buildStatusFile: aggregates flags + critical empties incl. dict keys', () => {
+  const status = buildStatusFile({
+    generatedAt: '2026-12-21T16:00:00Z',
+    sectionStatus: {
+      fred: { status: 'degraded', series_status: { WALCL: 'empty-upstream', M2SL: 'stale-carried' } },
+      vix_realtime: { status: 'empty-upstream', detail: 'no data' },
+      crypto_universe: { status: 'ok' },
+    },
+    critical: ['fred', 'vix_realtime', 'crypto_universe'],
+    criticalKeys: { fred: ['WALCL', 'M2SL'] },
+    prevAgeH: 2.04,
+  });
+  assert.equal(status.schema_version, SCHEMA_VERSION);
+  assert.deepEqual(status.flagged_sections, ['fred', 'vix_realtime']);
+  assert.deepEqual(status.critical_empty, ['fred.WALCL', 'vix_realtime']);
+  assert.equal(status.prev_snapshot_age_hours, 2.0);
+});
+
+test('buildStatusFile: non-critical dict keys do not page', () => {
+  // T5YIFR is NOT in FRED_CRITICAL — its empty must flag in sections.fred
+  // (consumer-visible) but NOT page via critical_empty.
+  const status = buildStatusFile({
+    generatedAt: '2026-12-21T16:00:00Z',
+    sectionStatus: {
+      fred: { status: 'degraded', series_status: { T5YIFR: 'empty-upstream', WALCL: 'empty-upstream' } },
+    },
+    critical: ['fred'],
+    criticalKeys: { fred: ['WALCL', 'M2SL', 'WTREGEN', 'RRPONTSYD', 'NFCI', 'BAMLH0A0HYM2', 'T10YIE'] },
+  });
+  assert.deepEqual(status.critical_empty, ['fred.WALCL']);
+  assert.equal(status.sections.fred.series_status.T5YIFR, 'empty-upstream');
+});
+
+test('buildStatusFile: all-ok snapshot -> empty flags, tiny file', () => {
+  const status = buildStatusFile({
+    generatedAt: '2026-12-21T16:00:00Z',
+    sectionStatus: { fred: { status: 'ok' }, vix_realtime: { status: 'ok' } },
+    critical: ['fred', 'vix_realtime'],
+  });
+  assert.deepEqual(status.flagged_sections, []);
+  assert.deepEqual(status.critical_empty, []);
+});
+
+// ── guardSnapshot (compose-level) ────────────────────────────────────────────
+
+const NOW = () => ({ generated_at: new Date().toISOString() });
+
+test('guardSnapshot: healthy fresh run — every section ok, values untouched', () => {
+  const sections = {
+    fred: { M2SL: [{ date: '2026-10-01', value: 1 }], WALCL: [{ date: '2026-12-17', value: 6.3 }] },
+    crypto_universe: Object.fromEntries(Array.from({ length: 450 }, (_, i) => [`C${i}`, { id: i }])),
+    coingecko_top: { BTC: { price: 1 } },
+    global_metrics: { btcDominance: 54 },
+    binance_oi: Object.fromEntries(Array.from({ length: 120 }, (_, i) => [`S${i}`, { oiUsd: 1 }])),
+    vix_realtime: { price: 20 },
+    fear_greed: [{ value: 14 }],
+    ken_french: [{ year: 2026, month: 1 }],
+    etf_flows: { BTC: [{ date: '2026-12-21', total: 1 }] },
+  };
+  const { values, sectionStatus } = guardSnapshot({ prevSnapshot: NOW(), sections });
+  assert.equal(values.fred.M2SL, sections.fred.M2SL);
+  assert.equal(values.crypto_universe, sections.crypto_universe);
+  for (const name of Object.keys(sectionStatus)) {
+    assert.equal(sectionStatus[name].status, 'ok', `${name} should be ok`);
+  }
+});
+
+test('guardSnapshot: WALCL 502 specimen — per-series carry, derived FED_NET_LIQ untouched', () => {
+  const prev = {
+    generated_at: new Date(Date.now() - 2 * 3.6e6).toISOString(),
+    fred: { WALCL: [{ date: '2026-12-17', value: 6.3 }], M2SL: [{ date: '2026-09-01', value: 0 }] },
+    ...NOW(),
+  };
+  const sections = {
+    fred: { M2SL: [{ date: '2026-10-01', value: 1 }], WALCL: [], FED_NET_LIQ: [{ date: '2026-12-17', value: 2 }] },
+    crypto_universe: { C1: 1, C2: 2 }, // below bar on purpose; fresh wins, degraded
+    coingecko_top: {}, global_metrics: null, binance_oi: {}, vix_realtime: null,
+    fear_greed: [], ken_french: [], etf_flows: {},
+  };
+  const { values, sectionStatus } = guardSnapshot({ prevSnapshot: prev, sections });
+  assert.deepEqual(values.fred.WALCL, prev.fred.WALCL);           // carried
+  assert.equal(values.fred.M2SL, sections.fred.M2SL);              // fresh wins
+  assert.equal(values.fred.FED_NET_LIQ, sections.fred.FED_NET_LIQ); // derived untouched
+  assert.deepEqual(sectionStatus.fred.series_status, { WALCL: 'stale-carried' });
+  assert.equal(sectionStatus.crypto_universe.status, 'degraded');  // fresh-but-thin
+  assert.equal(sectionStatus.vix_realtime.status, 'empty-upstream');
+});
+
+test('guardSnapshot: chain-carry refuses via envelope as_of compounding', () => {
+  // Run 1 carries vix with a 30h-old vintage recorded in the envelope; run 2
+  // (2h later) must refuse: data vintage 32h > 24h cap even though the
+  // snapshot itself is only 2h old.
+  const run1Prev = { generated_at: new Date(Date.now() - 2 * 3.6e6).toISOString() };
+  const run1 = guardSnapshot({ prevSnapshot: run1Prev, sections: { vix_realtime: null, fear_greed: [], ken_french: [], fred: {}, crypto_universe: {}, coingecko_top: {}, global_metrics: {}, binance_oi: {}, etf_flows: {} } });
+  // Manufacture the shipped snapshot of run 1: envelope as_of = 30h ago
+  const shipped1 = {
+    ...NOW(),
+    vix_realtime: { price: 20 },
+    sections: { vix_realtime: { status: 'stale-carried', as_of: new Date(Date.now() - 30 * 3.6e6).toISOString() } },
+  };
+  const run2 = guardSnapshot({ prevSnapshot: shipped1, sections: { vix_realtime: null, fear_greed: [], ken_french: [], fred: {}, crypto_universe: {}, coingecko_top: {}, global_metrics: {}, binance_oi: {}, etf_flows: {} } });
+  assert.equal(run2.sectionStatus.vix_realtime.status, 'empty-upstream');
+  assert.equal(run2.values.vix_realtime, null);
+});
+
+test('guardSnapshot: preGuarded sections pass through with their status', () => {
+  const { sectionStatus } = guardSnapshot({
+    prevSnapshot: NOW(),
+    sections: { fred: {}, crypto_universe: {}, coingecko_top: {}, global_metrics: {}, binance_oi: {}, vix_realtime: null, fear_greed: [], ken_french: [], etf_flows: {} },
+    preGuarded: { tradfi_ohlcv: 'stale-carried', factor_watch: 'ok', signal_metrics: 'stale-carried' },
+  });
+  assert.equal(sectionStatus.tradfi_ohlcv.status, 'stale-carried');
+  assert.equal(sectionStatus.factor_watch.status, 'ok');
+  assert.equal(sectionStatus.signal_metrics.status, 'stale-carried');
+});
+
+test('guardSnapshot: envelope carries metadata only — never section values', () => {
+  // Regression: the first P0-2 build leaked the carried crypto_universe
+  // (~600 KB) into snapshot.sections.crypto_universe.value, nearly doubling
+  // snapshot.json. The envelope must stay a few hundred bytes.
+  const prev = {
+    generated_at: new Date().toISOString(),
+    crypto_universe: Object.fromEntries(Array.from({ length: 450 }, (_, i) => [`C${i}`, { id: i, marketCap: i * 1000 }])),
+    vix_realtime: { price: 20 },
+  };
+  const { sectionStatus } = guardSnapshot({
+    prevSnapshot: prev,
+    sections: { fred: {}, crypto_universe: {}, coingecko_top: {}, global_metrics: {}, binance_oi: {}, vix_realtime: null, fear_greed: [], ken_french: [], etf_flows: {} },
+  });
+  const env = buildEnvelope(sectionStatus);
+  const envStr = JSON.stringify(env);
+  for (const name of ['crypto_universe', 'vix_realtime']) {
+    assert.equal(env.sections[name].value, undefined, `${name} envelope entry must not embed the section value`);
+  }
+  assert.ok(envStr.length < 2000, `envelope must stay tiny (got ${envStr.length} bytes)`);
+});
