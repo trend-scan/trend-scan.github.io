@@ -1,0 +1,11 @@
+{
+ "url": "https://www.okx.com/api/v5/market/ticker?instId=TSLA-USDT-SWAP",
+ "method": "GET",
+ "status": 200,
+ "recordedAt": "2026-12-22T05:33:14.043Z",
+ "provenance": "live",
+ "meta": {
+  "label": "okx ticker TSLA-USDT-SWAP"
+ },
+ "body": "{\"code\":\"0\",\"data\":[{\"instType\":\"SWAP\",\"instId\":\"TSLA-USDT-SWAP\",\"last\":\"390.02\",\"lastSz\":\"0.02\",\"askPx\":\"390.05\",\"askSz\":\"0.82\",\"bidPx\":\"390.04\",\"bidSz\":\"2.14\",\"open24h\":\"404\",\"high24h\":\"406.6\",\"low24h\":\"389.58\",\"volCcy24h\":\"52416.59\",\"vol24h\":\"52416.59\",\"ts\":\"1797917593071\",\"sodUtc0\":\"393.9\",\"sodUtc8\":\"396.13\"}],\"msg\":\"\"}"
+}

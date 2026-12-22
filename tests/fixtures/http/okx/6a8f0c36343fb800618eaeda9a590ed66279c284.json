@@ -1,0 +1,11 @@
+{
+ "url": "https://www.okx.com/api/v5/market/ticker?instId=SPY-USDT-SWAP",
+ "method": "GET",
+ "status": 200,
+ "recordedAt": "2026-12-22T05:33:13.585Z",
+ "provenance": "live",
+ "meta": {
+  "label": "okx ticker SPY-USDT-SWAP"
+ },
+ "body": "{\"code\":\"0\",\"data\":[{\"instType\":\"SWAP\",\"instId\":\"SPY-USDT-SWAP\",\"last\":\"731.71\",\"lastSz\":\"0.03\",\"askPx\":\"731.71\",\"askSz\":\"4.01\",\"bidPx\":\"731.7\",\"bidSz\":\"7.05\",\"open24h\":\"729.54\",\"high24h\":\"734.21\",\"low24h\":\"729.39\",\"volCcy24h\":\"9184.35\",\"vol24h\":\"9184.35\",\"ts\":\"1797917593067\",\"sodUtc0\":\"733.79\",\"sodUtc8\":\"733.26\"}],\"msg\":\"\"}"
+}

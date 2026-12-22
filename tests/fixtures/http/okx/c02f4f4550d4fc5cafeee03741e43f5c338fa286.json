@@ -1,0 +1,11 @@
+{
+ "url": "https://www.okx.com/api/v5/market/ticker?instId=NVDA-USDT-SWAP",
+ "method": "GET",
+ "status": 200,
+ "recordedAt": "2026-12-22T05:33:13.897Z",
+ "provenance": "live",
+ "meta": {
+  "label": "okx ticker NVDA-USDT-SWAP"
+ },
+ "body": "{\"code\":\"0\",\"data\":[{\"instType\":\"SWAP\",\"instId\":\"NVDA-USDT-SWAP\",\"last\":\"137.62\",\"lastSz\":\"0.65\",\"askPx\":\"137.62\",\"askSz\":\"91.85\",\"bidPx\":\"137.61\",\"bidSz\":\"142.2\",\"open24h\":\"142.59\",\"high24h\":\"146.4\",\"low24h\":\"137.4\",\"volCcy24h\":\"2801461.2\",\"vol24h\":\"2801461.2\",\"ts\":\"1797917593570\",\"sodUtc0\":\"142.43\",\"sodUtc8\":\"142.82\"}],\"msg\":\"\"}"
+}

@@ -1,0 +1,11 @@
+{
+ "url": "https://www.okx.com/api/v5/market/ticker?instId=AAPL-USDT-SWAP",
+ "method": "GET",
+ "status": 200,
+ "recordedAt": "2026-12-22T05:33:14.193Z",
+ "provenance": "live",
+ "meta": {
+  "label": "okx ticker AAPL-USDT-SWAP"
+ },
+ "body": "{\"code\":\"0\",\"data\":[{\"instType\":\"SWAP\",\"instId\":\"AAPL-USDT-SWAP\",\"last\":\"344.01\",\"lastSz\":\"0.2\",\"askPx\":\"344.01\",\"askSz\":\"0.18\",\"bidPx\":\"344\",\"bidSz\":\"3.46\",\"open24h\":\"336.73\",\"high24h\":\"344.4\",\"low24h\":\"335.92\",\"volCcy24h\":\"27107.36\",\"vol24h\":\"27107.36\",\"ts\":\"1797917593465\",\"sodUtc0\":\"343.12\",\"sodUtc8\":\"341.96\"}],\"msg\":\"\"}"
+}

@@ -74,7 +74,15 @@ export async function fetchCandles(symbol, timeframe = '4H', limit = 300) {
   const universe = await loadUniverse();
   if (universe && !universe.has(symbol.toUpperCase())) return null;
 
-  const end = Date.now();
+  // Anchor the window to the candle grid, not the wall clock: round `end`
+  // DOWN to a timeframe boundary so the request only shifts when a candle
+  // actually closes. Two consequences:
+  //   1. live: identical requests within a candle period → upstream cache
+  //      friendliness, fewer distinct windows per day;
+  //   2. record-replay (P3): the POST body is stable across runs minutes
+  //      apart, so a recorded fixture keeps serving replay runs. The old
+  //      wall-clock startTime made every request unique — un-recordable.
+  const end = Math.floor(Date.now() / intervalMs) * intervalMs;
   const start = end - limit * intervalMs;
 
   try {

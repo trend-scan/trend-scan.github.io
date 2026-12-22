@@ -1,0 +1,11 @@
+{
+ "url": "https://www.okx.com/api/v5/market/ticker?instId=QQQ-USDT-SWAP",
+ "method": "GET",
+ "status": 200,
+ "recordedAt": "2026-12-22T05:33:13.742Z",
+ "provenance": "live",
+ "meta": {
+  "label": "okx ticker QQQ-USDT-SWAP"
+ },
+ "body": "{\"code\":\"0\",\"data\":[{\"instType\":\"SWAP\",\"instId\":\"QQQ-USDT-SWAP\",\"last\":\"675.1\",\"lastSz\":\"1.48\",\"askPx\":\"675.08\",\"askSz\":\"15.09\",\"bidPx\":\"675.07\",\"bidSz\":\"25.51\",\"open24h\":\"680.27\",\"high24h\":\"682.53\",\"low24h\":\"673.95\",\"volCcy24h\":\"49207.71\",\"vol24h\":\"49207.71\",\"ts\":\"1797917593059\",\"sodUtc0\":\"680.07\",\"sodUtc8\":\"677.28\"}],\"msg\":\"\"}"
+}

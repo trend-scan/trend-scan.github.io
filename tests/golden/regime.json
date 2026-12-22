@@ -1,0 +1,180 @@
+{
+ "capturedAt": "2026-12-22T05:36:31.783Z",
+ "engine": "regime/regimeEngine + regime/regimeCalculations",
+ "inputs": {
+  "seriesShape": "100 + i*0.5 + 10*sin(i/9), i<400 (deterministic)",
+  "signalVectors": {
+   "allOff": {
+    "altBreadth": 0,
+    "btcDominance": 0.9,
+    "btcTrend": -1,
+    "dollarFlow": -1,
+    "ethTrend": -1,
+    "marketBreadth": 0,
+    "volatility": 1
+   },
+   "allOn": {
+    "altBreadth": 1,
+    "btcDominance": 0.1,
+    "btcTrend": 1,
+    "dollarFlow": 1,
+    "ethTrend": 1,
+    "marketBreadth": 1,
+    "volatility": 0
+   },
+   "boundaryPos": {
+    "altBreadth": 0.5,
+    "btcDominance": 0.5,
+    "btcTrend": 0.75,
+    "dollarFlow": 0,
+    "ethTrend": 0.5,
+    "marketBreadth": 0.5,
+    "volatility": 0.5
+   },
+   "mixedBear": {
+    "altBreadth": 0.28,
+    "btcDominance": 0.71,
+    "btcTrend": -0.4,
+    "dollarFlow": -0.5,
+    "ethTrend": -0.6,
+    "marketBreadth": 0.32,
+    "volatility": 0.72
+   },
+   "mixedBull": {
+    "altBreadth": 0.35,
+    "btcDominance": 0.62,
+    "btcTrend": 0.9,
+    "dollarFlow": 0.4,
+    "ethTrend": 0.2,
+    "marketBreadth": 0.55,
+    "volatility": 0.3
+   },
+   "neutral": {
+    "altBreadth": 0.5,
+    "btcDominance": 0.5,
+    "btcTrend": 0,
+    "dollarFlow": 0,
+    "ethTrend": 0,
+    "marketBreadth": 0.5,
+    "volatility": 0.5
+   }
+  }
+ },
+ "mode": "replay",
+ "output": {
+  "buildRegimeSignals": {
+   "label": {
+    "bgColor": "rgba(156,163,175,0.08)",
+    "borderColor": "rgba(156,163,175,0.25)",
+    "color": "neutral",
+    "label": "MIXED"
+   },
+   "regime": "MIXED",
+   "score": -0.04000000000000001,
+   "signals": {
+    "altBreadth": 0.5,
+    "btcDominance": 0.5,
+    "btcTrend": 0,
+    "dollarFlow": -0.5,
+    "ethTrend": 0,
+    "marketBreadth": 0.5,
+    "volatility": 0.4
+   }
+  },
+  "calculations": {
+   "adaptiveZFlat": 0,
+   "adaptiveZTrend": 1.8369033447241228,
+   "classifyLiquidity": [
+    "LOOSE",
+    "NEUTRAL",
+    "TIGHT"
+   ],
+   "classifyQuadrant": [
+    "GOLDILOCKS",
+    "OVERHEAT",
+    "STAGFLATION",
+    "CONTRACTION",
+    "TRANSITIONAL"
+   ],
+   "computeNowcast": {
+    "impulseZ": 0,
+    "meZ": 0.1,
+    "nowcast": 50.5,
+    "score": 51
+   },
+   "currentEmaTrend": 284.77426847938256,
+   "impulseZTrend": 1.516538059085859,
+   "pctRocTrend": 6.624250796388232,
+   "scoreToGauge": [
+    95,
+    5,
+    53
+   ],
+   "smaTrend": 289.5233991337457,
+   "weightedComposite": 0,
+   "yoyRocTrend": 172.77353578847556
+  },
+  "computeRegime": {
+   "allOff": {
+    "label": {
+     "bgColor": "rgba(239,68,68,0.08)",
+     "borderColor": "rgba(239,68,68,0.25)",
+     "color": "risk-off",
+     "label": "RISK-OFF"
+    },
+    "regime": "RISK_OFF",
+    "score": -0.9700000000000001
+   },
+   "allOn": {
+    "label": {
+     "bgColor": "rgba(0,230,118,0.08)",
+     "borderColor": "rgba(0,230,118,0.25)",
+     "color": "risk-on",
+     "label": "RISK-ON"
+    },
+    "regime": "RISK_ON",
+    "score": 0.9700000000000001
+   },
+   "boundaryPos": {
+    "label": {
+     "bgColor": "rgba(0,230,118,0.08)",
+     "borderColor": "rgba(0,230,118,0.25)",
+     "color": "risk-on",
+     "label": "RISK-ON"
+    },
+    "regime": "RISK_ON",
+    "score": 0.22500000000000003
+   },
+   "mixedBear": {
+    "label": {
+     "bgColor": "rgba(239,68,68,0.08)",
+     "borderColor": "rgba(239,68,68,0.25)",
+     "color": "risk-off",
+     "label": "RISK-OFF"
+    },
+    "regime": "RISK_OFF",
+    "score": -0.447
+   },
+   "mixedBull": {
+    "label": {
+     "bgColor": "rgba(0,230,118,0.08)",
+     "borderColor": "rgba(0,230,118,0.25)",
+     "color": "risk-on",
+     "label": "RISK-ON"
+    },
+    "regime": "RISK_ON",
+    "score": 0.18900000000000003
+   },
+   "neutral": {
+    "label": {
+     "bgColor": "rgba(156,163,175,0.08)",
+     "borderColor": "rgba(156,163,175,0.25)",
+     "color": "neutral",
+     "label": "MIXED"
+    },
+    "regime": "MIXED",
+    "score": 0
+   }
+  }
+ }
+}

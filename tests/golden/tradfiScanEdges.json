@@ -1,0 +1,71 @@
+{
+ "capturedAt": "2026-12-22T05:36:32.588Z",
+ "engine": "scanner/tradfiScanEngine.runTradFiScan (synthetic edges, snapshot mode, one fresh process per edge)",
+ "inputs": {
+  "edgeShapes": [
+   "emptySection",
+   "singleRow",
+   "missingSeries",
+   "zeroVolume"
+  ]
+ },
+ "mode": "replay",
+ "output": {
+  "emptySection": {
+   "completePhaseEmitted": true,
+   "edge": "emptySection",
+   "returned": 0,
+   "symbols": [],
+   "tradfiMeta": {
+    "binancePerps": 40,
+    "dailyOnlyTickers": 438,
+    "intradayTickers": 47,
+    "isIntraday": false,
+    "okxPerps": 7,
+    "skippedIntraday": 0
+   }
+  },
+  "missingSeries": {
+   "completePhaseEmitted": true,
+   "edge": "missingSeries",
+   "returned": 0,
+   "symbols": [],
+   "tradfiMeta": {
+    "binancePerps": 40,
+    "dailyOnlyTickers": 438,
+    "intradayTickers": 47,
+    "isIntraday": false,
+    "okxPerps": 7,
+    "skippedIntraday": 0
+   }
+  },
+  "singleRow": {
+   "completePhaseEmitted": true,
+   "edge": "singleRow",
+   "returned": 0,
+   "symbols": [],
+   "tradfiMeta": {
+    "binancePerps": 40,
+    "dailyOnlyTickers": 438,
+    "intradayTickers": 47,
+    "isIntraday": false,
+    "okxPerps": 7,
+    "skippedIntraday": 0
+   }
+  },
+  "zeroVolume": {
+   "completePhaseEmitted": true,
+   "edge": "zeroVolume",
+   "returned": 0,
+   "symbols": [],
+   "tradfiMeta": {
+    "binancePerps": 40,
+    "dailyOnlyTickers": 438,
+    "intradayTickers": 47,
+    "isIntraday": false,
+    "okxPerps": 7,
+    "skippedIntraday": 0
+   }
+  }
+ }
+}

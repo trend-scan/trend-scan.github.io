@@ -1,0 +1,11 @@
+{
+ "url": "https://www.okx.com/api/v5/market/ticker?instId=XAG-USDT-SWAP",
+ "method": "GET",
+ "status": 200,
+ "recordedAt": "2026-12-22T05:33:14.518Z",
+ "provenance": "live",
+ "meta": {
+  "label": "okx ticker XAG-USDT-SWAP"
+ },
+ "body": "{\"code\":\"0\",\"data\":[{\"instType\":\"SWAP\",\"instId\":\"XAG-USDT-SWAP\",\"last\":\"41.72\",\"lastSz\":\"1\",\"askPx\":\"41.73\",\"askSz\":\"276377\",\"bidPx\":\"41.72\",\"bidSz\":\"588\",\"open24h\":\"43.07\",\"high24h\":\"43.18\",\"low24h\":\"41.56\",\"volCcy24h\":\"1113951.76\",\"vol24h\":\"111395176\",\"ts\":\"1797917594261\",\"sodUtc0\":\"42.37\",\"sodUtc8\":\"42.24\"}],\"msg\":\"\"}"
+}
