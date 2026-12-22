@@ -191,9 +191,12 @@ E3 therefore checks **envelope honesty, not data presence**:
 - an honestly-flagged empty (any status, incl. critical sections) → PASS;
   the health check pages on `critical_empty` as before;
 - `cboe_pc` exempt (documented dormant, I-1 table);
-- `tradfi_ohlcv` checked against the separate `snapshot.tradfi.json` when
-  the gate is given one (warns when not — deploy's first-run path omits
-  it).
+- `tradfi_ohlcv` checked against the separate `snapshot.tradfi.json`, which
+  is REQUIRED: auto-discovered next to the snapshot when not passed
+  explicitly; a missing companion is a REFUSAL, not a warning (review
+  2026-12-22 — a CRITICAL section the gate cannot see is not publishable).
+  The one escape is `--allow-missing-tradfi`, an inspection-only flag that
+  must never appear in a CI workflow.
 
 Other checks: E1 frozen 33-legacy-key shape + declared-envelope-only
 (invariant I-1); E2 envelope validity incl. the metadata-only/no-`.value`
@@ -202,7 +205,8 @@ refuses stale- or future-dated stamps); E5 size sanity (50 KB floor, 8 MB
 ceiling — runaway-payload class) and snapshot↔status.json flag agreement.
 Fail-closed: missing/unparseable inputs exit 2 and stop the run.
 
-Tests: `scripts/snapshot_validate.test.js` (26 cases, in `npm test`) —
-happy path, each lie class, both tradfi variants, escape-free (the
+Tests: `scripts/snapshot_validate.test.js` (27 cases, in `npm test`) —
+happy path, each lie class, tradfi variants (refusal when missing,
+auto-discovery, `--allow-missing-tradfi` escape), escape-free (the
 `VALIDATE_SNAPSHOT_STRICT_FRED` env hatch from the first draft was
 removed with the presence-check itself).

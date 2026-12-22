@@ -93,14 +93,24 @@ function writeCase({ snap, status }) {
   const { tmp, snapPath, statusPath } = runValidator();
   fs.writeFileSync(snapPath, JSON.stringify(snap));
   if (status != null) fs.writeFileSync(statusPath, JSON.stringify(status));
-  return { snapPath, statusPath: status != null ? statusPath : null, tmp };
+  // P2-4 review 2026-12-22: the tradfi companion is part of the contract
+  // set — the gate fails (not warns) without it. Write a valid one next to
+  // the snapshot unless the case itself provides its own (cases that test
+  // tradfi-edge behavior write their own to control its content).
+  const tradfiPath = path.join(tmp, 'snapshot.tradfi.json');
+  fs.writeFileSync(tradfiPath, JSON.stringify({
+    generated_at: snap.generated_at,
+    tradfi_ohlcv: { AAPL: [{ date: '2026-12-21', close: 1 }] },
+  }));
+  return { snapPath, statusPath: status != null ? statusPath : null, tradfiPath, tmp };
 }
 
-function run(snapPath, statusPath, env = {}, tradfiPath = null) {
+function run(snapPath, statusPath, env = {}, tradfiPath = null, extraArgs = []) {
   const args = ['--import', './scripts/esm-ext-hook-register.mjs', VALIDATOR];
   if (statusPath) args.push(snapPath, statusPath);
   else args.push(snapPath);
   if (tradfiPath) args.push(tradfiPath);
+  args.push(...extraArgs);
   try {
     const stdout = execFileSync('node', args, { env: { ...process.env, ...env }, cwd: path.resolve(__dirname, '..'), encoding: 'utf8' });
     return { code: 0, out: stdout };
@@ -328,4 +338,52 @@ test('E3: populated tradfi file passes and silences the not-checked warning', ()
   const r = run(snapPath, statusPath, {}, tradfiPath);
   assert.equal(r.code, 0, r.out);
   assert.doesNotMatch(r.out, /tradfi_ohlcv not checked/);
+});
+
+// ── P2-4 review 2026-12-22: missing tradfi is a REFUSAL, not a warning ────────
+// tradfi_ohlcv is a CRITICAL section living only in snapshot.tradfi.json; a
+// gate run that cannot see it cannot publish. These cases pin the new
+// fail-closed semantics: no companion anywhere → exit 1; explicit
+// --allow-missing-tradfi (inspection-only, never CI) → exit 0 + warning;
+// auto-discovery finds the companion next to the snapshot → exit 0.
+
+test('E3: missing snapshot.tradfi.json REFUSES publish (fail-closed, review 2026-12-22)', () => {
+  const { snap, status } = buildValidSnapshot();
+  const { snapPath, statusPath, tmp } = writeCase({ snap, status });
+  fs.rmSync(path.join(tmp, 'snapshot.tradfi.json'));
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /E3.*tradfi_ohlcv NOT VERIFIED/);
+  assert.match(r.out, /PUBLISH REFUSED/);
+});
+
+test('E3: --allow-missing-tradfi downgrades the refusal to a warning (inspection only)', () => {
+  const { snap, status } = buildValidSnapshot();
+  const { snapPath, statusPath, tmp } = writeCase({ snap, status });
+  fs.rmSync(path.join(tmp, 'snapshot.tradfi.json'));
+  const r = run(snapPath, statusPath, {}, null, ['--allow-missing-tradfi']);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /tradfi_ohlcv not checked/);
+  assert.match(r.out, /inspection only/);
+});
+
+test('E3: auto-discovery — companion next to the snapshot is found without an explicit arg', () => {
+  const { snap, status } = buildValidSnapshot();
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  // writeCase already dropped a valid tradfi companion next to the snapshot;
+  // calling WITHOUT the explicit third arg exercises the auto-discovery.
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /NOT VERIFIED/);
+  assert.doesNotMatch(r.out, /not checked/);
+});
+
+test('E3: missing tradfi REFUSES even with the companion absent from the whole directory', () => {
+  const { snap, status } = buildValidSnapshot();
+  const { snapPath, statusPath, tmp } = writeCase({ snap, status });
+  fs.rmSync(path.join(tmp, 'snapshot.tradfi.json'));
+  // Point the tradfi arg at a path that does not exist — exit 2 (fail-closed
+  // load), the same way CI behaves when the fetch step found nothing.
+  const r = run(snapPath, statusPath, {}, path.join(tmp, 'nonexistent.tradfi.json'));
+  assert.equal(r.code, 2);
 });

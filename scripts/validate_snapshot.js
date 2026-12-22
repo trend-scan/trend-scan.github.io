@@ -36,14 +36,19 @@
  * message so a missing build output isn't misread as a contract violation).
  *
  * Usage:
- *   node scripts/validate_snapshot.js <snapshot.json> [status.json] [snapshot.tradfi.json] [--max-age-hours N]
+ *   node scripts/validate_snapshot.js <snapshot.json> [status.json] [snapshot.tradfi.json] [--max-age-hours N] [--allow-missing-tradfi]
  *
- * snapshot.tradfi.json is optional because tradfi_ohlcv (a CRITICAL section)
- * lives there, not in the small snapshot: when provided, its honesty is
- * checked against the small snapshot's envelope; when absent, the gate
- * warns (it refuses to assert on a file it was not given). Refresh runs
- * always have it (the build writes it); deploy passes it only when the
- * gh-pages fetch found one (the fetch step warns+omits on absence).
+ * snapshot.tradfi.json is REQUIRED by default (review 2026-12-22: the gate
+ * must FAIL, not warn, when it is missing). tradfi_ohlcv is a CRITICAL
+ * section that lives in this separate file, not in the small snapshot, so
+ * a gate run without it cannot verify a critical section — an unverifiable
+ * publish is not publishable. When the third arg is absent the gate
+ * auto-discovers snapshot.tradfi.json next to the snapshot; if none is
+ * found it REFUSES (E3). CI always passes it explicitly: refresh runs build
+ * it, deploy runs get it from the gh-pages fetch or the push-time build.
+ * The one escape is --allow-missing-tradfi, which downgrades the refusal
+ * to a warning for inspection-only local runs — it must never appear in a
+ * CI workflow.
  */
 
 import fs from 'fs';
@@ -88,6 +93,7 @@ class Report {
 function parseArgs(argv) {
   const rest = [];
   let maxAgeHours = 6;
+  let allowMissingTradfi = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--max-age-hours') {
       const v = Number(argv[++i]);
@@ -96,12 +102,17 @@ function parseArgs(argv) {
         process.exit(2);
       }
       maxAgeHours = v;
+    } else if (argv[i] === '--allow-missing-tradfi') {
+      // Inspection-only escape hatch: downgrades the missing-tradfi refusal
+      // to a warning. For local diagnosis, NEVER for CI (a CRITICAL section
+      // unverifiable is not publishable).
+      allowMissingTradfi = true;
     } else {
       rest.push(argv[i]);
     }
     // unknown flags are tolerated for forward-compat but flagged
   }
-  return { files: rest, maxAgeHours };
+  return { files: rest, maxAgeHours, allowMissingTradfi };
 }// ── The checks ──────────────────────────────────────────────────────────────
 
 /**
@@ -208,7 +219,7 @@ const INTENTIONALLY_EMPTY = new Set([
  *     the live vix_realtime state today) into a red pipeline — a far worse
  *     failure mode than the flagged empty it tried to prevent.
  */
-function checkCritical(snap, tradfiSnap, rep) {
+function checkCritical(snap, tradfiSnap, rep, allowMissingTradfi) {
   // FRED per-series honesty: a CRITICAL series that is empty must be
   // declared non-ok in fred.series_status; one that is populated must not
   // be declared empty-upstream.
@@ -255,6 +266,12 @@ function checkCritical(snap, tradfiSnap, rep) {
   // is given, check it here with the same honesty rule: an empty tradfi_ohlcv
   // declared ok (or absent from the envelope) is the silent-empty lie; an
   // honestly-flagged empty passes (paging is the health check's job).
+  //
+  // Review 2026-12-22: a MISSING tradfi file is a refusal, not a warning —
+  // the gate cannot verify a CRITICAL section it was not given, and an
+  // unverifiable publish is not publishable (fail-closed). Only the explicit
+  // --allow-missing-tradfi flag (inspection-only, never in CI) downgrades
+  // this to a warning.
   if (tradfiSnap != null) {
     const st = declared.tradfi_ohlcv;
     const declaredOk = st == null || st.status === 'ok';
@@ -265,8 +282,10 @@ function checkCritical(snap, tradfiSnap, rep) {
     if (!empty && st?.status === 'empty-upstream') {
       rep.violation('E3', `tradfi_ohlcv: declared empty-upstream but snapshot.tradfi.json holds data — misflagged`);
     }
+  } else if (allowMissingTradfi) {
+    rep.warn('E3', 'tradfi_ohlcv not checked — no snapshot.tradfi.json given (--allow-missing-tradfi: inspection only, never publish)');
   } else {
-    rep.warn('E3', 'tradfi_ohlcv not checked — no snapshot.tradfi.json given to the gate');
+    rep.violation('E3', 'tradfi_ohlcv NOT VERIFIED — snapshot.tradfi.json missing and no --allow-missing-tradfi: a CRITICAL section the gate cannot see is a publish refusal, not a warning (fail-closed)');
   }
 
   // Envelope may not list sections that do not exist in the snapshot at all.
@@ -328,24 +347,33 @@ function round1(x) {
 // ── CLI ─────────────────────────────────────────────────────────────────────
 
 function main() {
-  const { files, maxAgeHours } = parseArgs(process.argv.slice(2));
+  const { files, maxAgeHours, allowMissingTradfi } = parseArgs(process.argv.slice(2));
   if (files.length < 1 || files.length > 3) {
-    console.error('usage: node scripts/validate_snapshot.js <snapshot.json> [status.json] [snapshot.tradfi.json] [--max-age-hours N]');
+    console.error('usage: node scripts/validate_snapshot.js <snapshot.json> [status.json] [snapshot.tradfi.json] [--max-age-hours N] [--allow-missing-tradfi]');
     process.exit(2);
   }
-  const [snapPath, statusPath, tradfiPath] = files;
+  const [snapPath, statusPath, tradfiPathArg] = files;
+
+  // Auto-discovery (review 2026-12-22): the tradfi file is part of the
+  // contract set; when the caller doesn't name it, look next to the
+  // snapshot before refusing.
+  let tradfiPath = tradfiPathArg;
+  if (tradfiPath == null) {
+    const guess = path.join(path.dirname(snapPath), 'snapshot.tradfi.json');
+    if (fs.existsSync(guess)) tradfiPath = guess;
+  }
 
   console.log(`validate_snapshot: ${path.relative(process.cwd(), snapPath)}${statusPath ? ` + ${path.relative(process.cwd(), statusPath)}` : ''}${tradfiPath ? ` + ${path.relative(process.cwd(), tradfiPath)}` : ''} (max age ${maxAgeHours}h)`);
   const snap = loadJson(snapPath, 'snapshot');
-  // Optional companions: absence of the FILE ARG is a caller's choice (warn
-  // where it matters, e.g. tradfi_ohlcv), but a PRESENT-but-unparseable one
-  // is a violation of fail-closed (exit 2).
+  // The tradfi companion is REQUIRED unless --allow-missing-tradfi is set:
+  // a PRESENT-but-unparseable file is exit 2 (fail-closed), an absent one
+  // is an E3 violation (the gate cannot see a CRITICAL section).
   const tradfiSnap = tradfiPath ? loadJson(tradfiPath, 'snapshot.tradfi') : null;
   const rep = new Report();
 
   checkShape(snap, rep);
   checkEnvelope(snap, rep);
-  checkCritical(snap, tradfiSnap, rep);
+  checkCritical(snap, tradfiSnap, rep, allowMissingTradfi);
   checkFreshness(snap, maxAgeHours, rep);
   try {
     checkSanity(snapPath, statusPath, snap, rep);
