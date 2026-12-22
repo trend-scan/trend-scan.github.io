@@ -387,3 +387,76 @@ test('E3: missing tradfi REFUSES even with the companion absent from the whole d
   const r = run(snapPath, statusPath, {}, path.join(tmp, 'nonexistent.tradfi.json'));
   assert.equal(r.code, 2);
 });
+
+// ═══ P5 sections_meta (plan §4): E2 validates as_of + source ═══════════════
+
+test('E2 (P5): valid as_of + source on a listed section — gate passes', () => {
+  // Honest state: the section is REALLY empty (live vix_realtime specimen),
+  // flagged in envelope AND status.json (E5), with the new fields attached.
+  const { snap, status } = buildValidSnapshot();
+  snap.vix_realtime = null;
+  snap.sections = { vix_realtime: { status: 'empty-upstream', label: 'vix_realtime', source: 'cboe' } };
+  status.sections.vix_realtime = snap.sections.vix_realtime;
+  status.flagged_sections = ['vix_realtime'];
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 0, r.out);
+});
+
+test('E2 (P5): as_of on a stale-carried section with ISO stamp — gate passes', () => {
+  // Honest state: fear_greed data PRESENT (carried), so stale-carried is the
+  // truthful status; envelope + status.json agree (E5).
+  const { snap, status } = buildValidSnapshot();
+  snap.sections = {
+    fear_greed: { status: 'stale-carried', label: 'fear_greed', source: 'alternative.me', as_of: new Date(Date.now() - 3 * 3.6e6).toISOString() },
+  };
+  status.sections.fear_greed = snap.sections.fear_greed;
+  status.flagged_sections = ['fear_greed'];
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 0, r.out);
+});
+
+test('E2 (P5): malformed as_of — REFUSED', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.sections = { vix_realtime: { status: 'empty-upstream', label: 'vix_realtime', source: 'cboe', as_of: 'not-a-date' } };
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /as_of must be an ISO-8601 string/);
+});
+
+test('E2 (P5): future as_of (fabricated stamp) — REFUSED', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.sections = { fear_greed: { status: 'stale-carried', label: 'fear_greed', as_of: new Date(Date.now() + 86400e3).toISOString() } };
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /as_of is in the future/);
+});
+
+test('E2 (P5): non-string / empty source — REFUSED', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.sections = { vix_realtime: { status: 'empty-upstream', label: 'vix_realtime', source: 42 } };
+  let { snapPath, statusPath } = writeCase({ snap, status });
+  let r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /source must be a nonempty string/);
+
+  const c2 = buildValidSnapshot();
+  c2.snap.sections = { vix_realtime: { status: 'empty-upstream', label: 'vix_realtime', source: '' } };
+  ({ snapPath, statusPath } = writeCase(c2));
+  r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /source must be a nonempty string/);
+});
+
+test('E2 (P5): unknown envelope field — REFUSED (contract discipline)', () => {
+  // New fields go through a SCHEMA_VERSION bump, not by smuggling them in.
+  const { snap, status } = buildValidSnapshot();
+  snap.sections = { vix_realtime: { status: 'empty-upstream', label: 'vix_realtime', vintage: 'yesterday' } };
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 1);
+  assert.match(r.out, /unknown envelope field "vintage"/);
+});

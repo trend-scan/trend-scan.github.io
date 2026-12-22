@@ -27,7 +27,10 @@ import {
   buildStatusFile,
   guardSnapshot,
   markSection,
+  deriveAsOf,
+  SECTION_SOURCES,
 } from './snapshot_guard.js';
+const guardModule = { deriveAsOf, SECTION_SOURCES };
 
 // ── prevAgeHours ─────────────────────────────────────────────────────────────
 
@@ -293,4 +296,114 @@ test('guardSnapshot: envelope carries metadata only — never section values', (
     assert.equal(env.sections[name].value, undefined, `${name} envelope entry must not embed the section value`);
   }
   assert.ok(envStr.length < 2000, `envelope must stay tiny (got ${envStr.length} bytes)`);
+});
+
+// ═══ P5 sections_meta (plan §4): per-section as_of + source ═════════════════
+
+test('deriveAsOf: per-section extractors on live-verified shapes', () => {
+  const { deriveAsOf } = guardModule;
+  // fred: rows carry {date, time, value}; max time across series
+  const fred = {
+    M2SL: [{ date: '2026-10-01', time: Date.parse('2026-10-01'), value: 1 }],
+    WALCL: [{ date: '2026-12-17', time: Date.parse('2026-12-17'), value: 6.3 }],
+  };
+  assert.equal(deriveAsOf('fred', fred), Date.parse('2026-12-17'));
+  // etf_flows: rows carry {date, total}
+  const etf = { BTC: [{ date: '2026-12-21', total: -1 }], ETH: [{ date: '2026-12-20', total: 2 }] };
+  assert.equal(deriveAsOf('etf_flows', etf), Date.parse('2026-12-21'));
+  // fear_greed: rows carry {time, value}
+  const fg = [{ time: 100 }, { time: 200 }, { time: 150 }];
+  assert.equal(deriveAsOf('fear_greed', fg), 200);
+  // ken_french: last row {year, month} (1-based month in the file)
+  const kf = [{ year: 2026, month: 10 }, { year: 2026, month: 11 }];
+  assert.equal(deriveAsOf('ken_french', kf), new Date(2026, 11, 0, 23, 59, 59).getTime());
+  // factor_watch: self-reports {timestamp, as_of}
+  const fw = { timestamp: '2026-12-22T05:38:52.775Z', as_of: '2026-12-21' };
+  assert.equal(deriveAsOf('factor_watch', fw), Date.parse('2026-12-22T05:38:52.775Z'));
+  // tradfi_ohlcv: last candle .t per symbol, max across
+  const tf = { SPX: [{ t: 1000 }], NET: [{ t: 2000 }] };
+  assert.equal(deriveAsOf('tradfi_ohlcv', tf), 2000);
+  // Dateless sections: honestly null (inventing a stamp = fabrication)
+  assert.equal(deriveAsOf('coingecko_top', { BTC: { price: 1 } }), null);
+  assert.equal(deriveAsOf('binance_oi', { BTC: { oiUsd: 1 } }), null);
+  assert.equal(deriveAsOf('vix_realtime', null), null);
+  // Malformed input never throws (observability must not block shipping)
+  assert.equal(deriveAsOf('fred', 'garbage-string'), null);
+  assert.equal(deriveAsOf('tradfi_ohlcv', { SPX: 'not-candles' }), null);
+});
+
+test('P5: whole-section carry attaches source + derived as_of to non-ok entries', () => {
+  // fear_greed empty fresh, prev carries rows with .time — entry must get
+  // source + an as_of derived from the CARRIED rows' newest observation.
+  const prev = {
+    ...NOW(),
+    fear_greed: [{ time: Date.now() - 2 * 3.6e6, value: 40 }],
+  };
+  const { sectionStatus } = guardSnapshot({
+    prevSnapshot: prev,
+    sections: { fred: {}, crypto_universe: {}, coingecko_top: {}, global_metrics: {}, binance_oi: {}, vix_realtime: null, fear_greed: [], ken_french: [], etf_flows: {} },
+  });
+  const st = sectionStatus.fear_greed;
+  assert.equal(st.status, 'stale-carried');
+  assert.equal(st.source, 'alternative.me');
+  // carryForward's own vintage as_of (prev snapshot stamp) wins over
+  // re-derivation when present — one as_of, never two.
+  assert.equal(st.as_of, prev.generated_at);
+});
+
+test('P5: dict-section degraded entry carries source + as_of from shipped rows', () => {
+  const fred = {
+    M2SL: [{ date: '2026-12-20', time: Date.parse('2026-12-20'), value: 1 }],
+    WALCL: [],  // one empty series → degraded, series_status lists WALCL
+  };
+  const { sectionStatus } = guardSnapshot({ prevSnapshot: NOW(), sections: {
+    fred, crypto_universe: {}, coingecko_top: {}, global_metrics: {}, binance_oi: {}, vix_realtime: null, fear_greed: [], ken_french: [], etf_flows: {},
+  } });
+  const st = sectionStatus.fred;
+  assert.equal(st.status, 'degraded');
+  assert.equal(st.source, 'fred');
+  assert.equal(st.as_of, new Date(Date.parse('2026-12-20')).toISOString());
+  assert.equal(st.series_status.WALCL, 'empty-upstream');
+});
+
+test('P5: preGuarded tradfi gets a REAL as_of (candles), not the null placeholder', () => {
+  // Regression target: the P0 code wrote `as_of: null` for stale-carried
+  // tradfi even when the carried value's candle dates were derivable.
+  const candles = { SPX: [{ t: 1795185000000, o: 1, h: 2, l: 0.5, c: 1.5, v: 100 }] };
+  const { sectionStatus } = guardSnapshot({
+    prevSnapshot: NOW(),
+    sections: { fred: {}, crypto_universe: {}, coingecko_top: {}, global_metrics: {}, binance_oi: {}, vix_realtime: null, fear_greed: [], ken_french: [], etf_flows: {}, tradfi_ohlcv: candles },
+    preGuarded: { tradfi_ohlcv: 'stale-carried' },
+  });
+  const st = sectionStatus.tradfi_ohlcv;
+  assert.equal(st.status, 'stale-carried');
+  assert.equal(st.source, 'yahoo-finance');
+  assert.equal(st.as_of, new Date(1795185000000).toISOString());
+  assert.notEqual(st.as_of, null);
+});
+
+test('P5: ok sections still get NO as_of in the envelope (failing-only, plan §4)', () => {
+  const { sectionStatus, values } = guardSnapshot({
+    prevSnapshot: NOW(),
+    sections: {
+      fred: { M2SL: [{ date: '2026-12-20', time: Date.parse('2026-12-20'), value: 1 }] },
+      crypto_universe: Object.fromEntries(Array.from({ length: 450 }, (_, i) => [`C${i}`, { id: i }])),
+      coingecko_top: { BTC: { price: 1 } },
+      global_metrics: { btcDominance: 54 },
+      binance_oi: Object.fromEntries(Array.from({ length: 120 }, (_, i) => [`S${i}`, { oiUsd: 1 }])),
+      vix_realtime: { price: 21 },
+      fear_greed: [{ time: Date.now(), value: 50 }],
+      ken_french: [{ year: 2026, month: 11 }],
+      etf_flows: { BTC: [{ date: '2026-12-21', total: 1 }] },
+    },
+  });
+  const env = buildEnvelope(sectionStatus);
+  assert.equal(Object.keys(env.sections).length, 0, 'all-ok envelope stays empty');
+  // Status entries MAY carry source/as_of internally (status.json consumers
+  // can use them), but the ENVELOPE lists only non-ok — ok entries absent.
+  for (const [name, st] of Object.entries(sectionStatus)) {
+    if (st.status === 'ok') {
+      assert.equal(env.sections[name], undefined, `ok section ${name} must not appear in envelope`);
+    }
+  }
 });

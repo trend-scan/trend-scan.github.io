@@ -168,6 +168,29 @@ function checkEnvelope(snap, rep) {
     if (!VALID_SECTION_STATUSES.has(st.status)) {
       rep.violation('E2', `sections.${name}: unknown status ${JSON.stringify(st.status)}`);
     }
+    // P5 sections_meta (plan §4): as_of (newest observation in the section's
+    // data) and source (upstream identifier) are additive metadata. Strict
+    // typing: as_of must be a parseable ISO string (fabricated stamps are the
+    // failure mode the E4 freshness work will build on), source a nonempty
+    // string. Unknown extra fields are refused — the envelope is a contract,
+    // not a dumping ground; new fields go through a schema_version bump.
+    if (st.as_of != null) {
+      const t = Date.parse(st.as_of);
+      if (typeof st.as_of !== 'string' || !Number.isFinite(t)) {
+        rep.violation('E2', `sections.${name}: as_of must be an ISO-8601 string (got ${JSON.stringify(st.as_of).slice(0, 60)})`);
+      } else if (t > Date.now() + 5 * 60 * 1000) {
+        rep.violation('E2', `sections.${name}: as_of is in the future — fabricated stamp (like E4's future check, per section)`);
+      }
+    }
+    if (st.source != null && (typeof st.source !== 'string' || st.source.length === 0)) {
+      rep.violation('E2', `sections.${name}: source must be a nonempty string`);
+    }
+    const KNOWN_ENTRY_FIELDS = new Set(['status', 'label', 'detail', 'series_status', 'as_of', 'source']);
+    for (const f of Object.keys(st)) {
+      if (!KNOWN_ENTRY_FIELDS.has(f)) {
+        rep.violation('E2', `sections.${name}: unknown envelope field ${JSON.stringify(f)} — additive contract; bump SCHEMA_VERSION for new fields`);
+      }
+    }
     // Envelope carries METADATA ONLY — a .value key means the P0-2 leak
     // regression is back (it nearly doubled the file on its first outing).
     if ('value' in st) {

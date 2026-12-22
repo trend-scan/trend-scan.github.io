@@ -168,6 +168,123 @@ export function buildEnvelope(sectionStatus) {
   return { schema_version: SCHEMA_VERSION, sections };
 }
 
+// ── P5 sections_meta (rebuild plan §4, 2026-12-22): per-section as_of + source ──
+//
+// as_of = the newest observation date IN the section's shipped data — the
+// content's real vintage, where generated_at only says when the file was
+// written. For stale-carried sections as_of can predate generated_at by
+// the whole carry cap. The health check / freshness banner (later E4 work)
+// gets a principled per-section age instead of judging by the file stamp.
+//
+// source = which upstream filled the section. On a stale-carried section
+// this answers "WHOSE data am I actually reading", which matters when the
+// fallback tier differs from the fresh tier (e.g. crypto_universe fresh =
+// CMC, an outage-carry may hold CoinGecko-sourced rows).
+//
+// Envelope stays FAILING-SECTIONS-ONLY (plan §4: "sections still listed
+// ONLY when non-ok") — as_of/source attach to the listed entries, exactly
+// the cases where "how old is this and from where" matters.
+
+/**
+ * Upstream identifier per section (plan §4 `source`). One place, next to
+ * the guard policy that computes the section — drift between the fetcher
+ * and its declared source is a review-visibility problem, not a silent one.
+ * Dict sections (fred, etf_flows) use per-key sources inside their values;
+ * the section-level source names the primary upstream.
+ */
+export const SECTION_SOURCES = {
+  fred: 'fred',                  // api.stlouisfed.org (12 series, fetchFredSeries)
+  crypto_universe: 'cmc',        // CoinMarketCap /info, CoinGecko fallback tier
+  coingecko_top: 'coingecko',
+  global_metrics: 'coingecko',
+  binance_oi: 'binance-fapi',
+  vix_realtime: 'cboe',
+  fear_greed: 'alternative.me',
+  ken_french: 'ken-french',
+  etf_flows: 'farside',
+  tradfi_ohlcv: 'yahoo-finance',
+  factor_watch: 'factor-watch-scrape',
+};
+
+/**
+ * Derive the newest observation instant from a section's shipped value.
+ * Per-section shapes (verified against live snapshot 2026-12-22):
+ *   fred.<series>   rows: {date, time, value}            → max row.time
+ *   etf_flows.<sym> rows: {date, total}                  → max Date(row.date)
+ *   fear_greed      rows: {time, value, classification}  → max row.time
+ *   ken_french      rows: {year, month, ...}              → Date(year, month+1, 0)
+ *                  (month is 1-based in the file; Date's is 0-based — the
+ *                  last day of the observation month)
+ *   factor_watch    self-reports {timestamp, as_of}       → as_of
+ *   tradfi_ohlcv    {sym: [{t,o,h,l,c,v}]}                → max candle t
+ *   dict sections without dates (coingecko_top, binance_oi, vix quotes,
+ *   global_metrics, crypto_universe rows) → null: no date IN the data, so
+ *   as_of is honestly null (the file-level generated_at remains the only
+ *   vintage signal for those; inventing one would be a fabricated stamp).
+ * @returns {number|null} epoch ms of the newest observation, or null.
+ */
+export function deriveAsOf(sectionName, value) {
+  try {
+    if (value == null) return null;
+    switch (sectionName) {
+      case 'fred': {
+        let max = null;
+        for (const rows of Object.values(value)) {
+          if (!Array.isArray(rows)) continue;
+          for (const r of rows) {
+            const t = typeof r?.time === 'number' ? r.time : Date.parse(r?.date);
+            if (Number.isFinite(t) && (max == null || t > max)) max = t;
+          }
+        }
+        return max;
+      }
+      case 'etf_flows': {
+        let max = null;
+        for (const rows of Object.values(value)) {
+          if (!Array.isArray(rows)) continue;
+          for (const r of rows) {
+            const t = Date.parse(r?.date);
+            if (Number.isFinite(t) && (max == null || t > max)) max = t;
+          }
+        }
+        return max;
+      }
+      case 'fear_greed': {
+        if (!Array.isArray(value)) return null;
+        let max = null;
+        for (const r of value) {
+          const t = typeof r?.time === 'number' ? r.time : Date.parse(r?.date);
+          if (Number.isFinite(t) && (max == null || t > max)) max = t;
+        }
+        return max;
+      }
+      case 'ken_french': {
+        if (!Array.isArray(value) || value.length === 0) return null;
+        const last = value[value.length - 1];
+        if (!Number.isFinite(last?.year) || !Number.isFinite(last?.month)) return null;
+        return new Date(last.year, last.month, 0, 23, 59, 59).getTime();
+      }
+      case 'factor_watch': {
+        const t = Date.parse(value?.timestamp);
+        return Number.isFinite(t) ? t : null;
+      }
+      case 'tradfi_ohlcv': {
+        let max = null;
+        for (const candles of Object.values(value)) {
+          if (!Array.isArray(candles) || candles.length === 0) continue;
+          const t = candles[candles.length - 1].t;
+          if (Number.isFinite(t) && (max == null || t > max)) max = t;
+        }
+        return max;
+      }
+      default:
+        return null;
+    }
+  } catch {
+    return null;  // deriveAsOf is observability, never a ship-blocker
+  }
+}
+
 /**
  * Build the standalone public/status.json (plan §10 observability, minimal
  * P0 cut). critical_empty is the page-worthy list the health check alerts
@@ -305,11 +422,16 @@ export function guardSnapshot({ prevSnapshot, sections, preGuarded = {} }) {
     // Envelope carries METADATA only — never the section value. The first
     // local P0-2 build leaked the carried crypto_universe (~600 KB) into
     // snapshot.sections.crypto_universe.value, nearly doubling the file.
+    // P5: attach source + derived as_of alongside the P0 status fields.
+    const asOfMs = r.status !== 'ok' ? deriveAsOf(name, r.value) : null;
     sectionStatus[name] = {
       status: r.status,
       label: r.label,
       ...(r.detail != null ? { detail: r.detail } : {}),
-      ...(r.as_of != null ? { as_of: r.as_of } : {}),
+      ...(SECTION_SOURCES[name] ? { source: SECTION_SOURCES[name] } : {}),
+      ...(r.as_of != null
+        ? { as_of: r.as_of }
+        : (asOfMs != null ? { as_of: new Date(asOfMs).toISOString() } : {})),
     };
   }
 
@@ -324,9 +446,12 @@ export function guardSnapshot({ prevSnapshot, sections, preGuarded = {} }) {
     maxAgeHours: 7 * 24,
   });
   values.fred = fredGuard.value;
+  const fredAsOf = deriveAsOf('fred', fredGuard.value);
   sectionStatus.fred = {
     status: Object.keys(fredGuard.seriesStatus).length === 0 ? 'ok' : 'degraded',
     label: 'fred',
+    source: SECTION_SOURCES.fred,
+    ...(fredAsOf != null ? { as_of: new Date(fredAsOf).toISOString() } : {}),
     series_status: fredGuard.seriesStatus,
   };
 
@@ -344,20 +469,27 @@ export function guardSnapshot({ prevSnapshot, sections, preGuarded = {} }) {
     includePrevKeys: true,
   });
   values.etf_flows = etfGuard.value;
+  const etfAsOf = deriveAsOf('etf_flows', etfGuard.value);
   sectionStatus.etf_flows = {
     status: Object.keys(etfGuard.seriesStatus).length === 0 ? 'ok' : 'degraded',
     label: 'etf_flows',
+    source: SECTION_SOURCES.etf_flows,
+    ...(etfAsOf != null ? { as_of: new Date(etfAsOf).toISOString() } : {}),
     series_status: etfGuard.seriesStatus,
   };
 
   // Pass-through of sections main() already guarded (tradfi OHLCV breaker,
   // factor_watch date-capped carry, btc_* merge-previous): value untouched,
   // status derived from emptiness so the envelope still reflects them.
+  // P5: these get as_of/source too — the old `as_of: null` placeholder for
+  // stale-carried tradfi was a lie-by-omission (the data's vintage is
+  // derivable from its candles, and factor_watch self-reports).
   for (const [name, status] of Object.entries(preGuarded)) {
     sectionStatus[name] = {
       status,
       label: name,
-      ...(status === 'stale-carried' ? { as_of: null } : {}),
+      ...(SECTION_SOURCES[name] ? { source: SECTION_SOURCES[name] } : {}),
+      ...(status !== 'ok' && deriveAsOf(name, sections[name]) != null ? { as_of: new Date(deriveAsOf(name, sections[name])).toISOString() } : {}),
     };
   }
 

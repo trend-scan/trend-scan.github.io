@@ -2342,6 +2342,12 @@ async function main() {
       factor_watch: factorWatchStatus,
     },
     sections: {
+      // P5: preGuarded values are passed too so deriveAsOf() can read the
+      // shipped data's own dates (tradfi candles .t, factor_watch .timestamp)
+      // — the guard leaves these values untouched (pass-through), it only
+      // reads them for the as_of envelope field.
+      tradfi_ohlcv: tradfiOHLCV,
+      factor_watch: factorWatch,
       fred,
       crypto_universe: cryptoUniverse,
       coingecko_top: coingecko,
