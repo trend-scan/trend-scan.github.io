@@ -10,7 +10,7 @@ import {
   pointChange,
   computeRSI,
   computeOBV,
-} from './regimeCalculations.js';
+} from './regimeCalculations.ts';
 
 // ─── Growth Composite ─────────────────────────────────────────────────────────
 

@@ -24,12 +24,12 @@ function getApiKey() {
   return 'demo';
 }
 
-async function callAV(functionName, params = {}) {
+async function callAV(functionName: string, params: Record<string, string | number> = {}) {
   const url = new URL(BASE);
   url.searchParams.set('function', functionName);
   url.searchParams.set('apikey', getApiKey());
   for (const [k, v] of Object.entries(params)) {
-    url.searchParams.set(k, v);
+    url.searchParams.set(k, String(v));
   }
   const res = await fetch(url.toString());
   if (!res.ok) throw new Error(`Alpha Vantage HTTP ${res.status}`);

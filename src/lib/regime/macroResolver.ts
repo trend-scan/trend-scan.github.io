@@ -12,9 +12,9 @@
  * If all sources fail, returns empty array — regime engine has graceful degradation.
  */
 
-import * as alphaVantage from './macroSources/alphaVantage.js';
-import * as treasuryGov from './macroSources/treasuryGov.js';
-import * as fredProxy from './macroSources/fredProxy.js';
+import * as alphaVantage from './macroSources/alphaVantage.ts';
+import * as treasuryGov from './macroSources/treasuryGov.ts';
+import * as fredProxy from './macroSources/fredProxy.ts';
 
 // Series-level cache (avoids re-fetching same series within 5 min)
 const _cache = new Map();

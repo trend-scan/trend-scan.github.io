@@ -588,7 +588,9 @@ export default function MacroRegime() {
   // Seasonality (from Ken French data in snapshot)
   const seasonality = useMemo(() => {
     // Field is 'ken_french' in snapshot.json (snake_case from build_snapshot.js)
-    const kf = rawData?.ken_french || rawData?.kenFrench;
+    // (camelCase fallback kept for legacy snapshots)
+    const snapAny = /** @type {any} */ (rawData);
+    const kf = snapAny?.ken_french || snapAny?.kenFrench;
     if (!kf || !kf.length) return null;
     return computeSeasonality(kf);
   }, [rawData]);

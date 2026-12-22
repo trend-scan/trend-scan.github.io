@@ -258,9 +258,11 @@ export async function fetchAllRegimeData() {
   const goldPrices = krakenGold.status === 'fulfilled' ? krakenGold.value : [];
   const krakenBTCPrices = krakenBTC.status === 'fulfilled' ? krakenBTC.value : [];
   const krakenETHPrices = krakenETH.status === 'fulfilled' ? krakenETH.value : [];
-  const cgGlobal = coingeckoGlobal.status === 'fulfilled' ? coingeckoGlobal.value : {};
-  const cgBTC = coingeckoBTC.status === 'fulfilled' ? coingeckoBTC.value : {};
-  const cgETH = coingeckoETH.status === 'fulfilled' ? coingeckoETH.value : {};
+  // CoinGecko chart shape: { prices: [ts, value][], marketCaps: [ts, value][] }
+  type CgChart = { prices?: [number, number][]; marketCaps?: [number, number][] };
+  const cgGlobal = coingeckoGlobal.status === 'fulfilled' ? coingeckoGlobal.value : {} as Record<string, number>;
+  const cgBTC = coingeckoBTC.status === 'fulfilled' ? coingeckoBTC.value : {} as CgChart;
+  const cgETH = coingeckoETH.status === 'fulfilled' ? coingeckoETH.value : {} as CgChart;
   const fred = fredData.status === 'fulfilled' ? fredData.value : { series: {}, fredAvailable: false };
 
   // Track data availability
