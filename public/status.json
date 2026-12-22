@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-22T04:01:45.082Z",
+  "generated_at": "2026-12-22T05:14:21.236Z",
   "pipeline": "legacy/build_snapshot.js",
-  "prev_snapshot_age_hours": 2,
+  "prev_snapshot_age_hours": 1.2,
   "sections": {
     "crypto_universe": {
       "status": "ok",
