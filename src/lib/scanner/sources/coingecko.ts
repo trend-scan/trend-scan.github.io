@@ -361,10 +361,10 @@ async function trySnapshotMarkets() {
   try {
     const res = await fetch('/snapshot.json');
     if (!res.ok) return {};
-    const snap = await res.json();
+    const snap = /** @type {any} */ (await res.json());
     const top = snap?.coingecko_top || {};
-    const out = {};
-    for (const [sym, data] of Object.entries(top)) {
+    const out: Record<string, any> = {};
+    for (const [sym, data] of Object.entries(top) as [string, any][]) {
       out[sym.toUpperCase()] = {
         price: data.price,
         marketCap: data.marketCap || 0,

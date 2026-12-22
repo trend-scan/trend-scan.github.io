@@ -23,8 +23,8 @@ import {
   loadWatchlists, saveWatchlists, defaultWatchlistState,
   createList, renameList, deleteList, addSymbols, removeSymbol,
   parseScreenerPaste, normalizeToken, classifyWatchlistSymbols,
-} from '../../src/lib/board/watchlistStore.js';
-import { sourceLabel } from '../../src/lib/board/watchlistEngine.js';
+} from '../../src/lib/board/watchlistStore.ts';
+import { sourceLabel } from '../../src/lib/board/watchlistEngine.ts';
 
 // ─── Fake storage adapter ────────────────────────────────────────────────────
 

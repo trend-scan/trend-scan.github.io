@@ -51,7 +51,7 @@ export function computeFactorScores(universe) {
     const closes = asset.candles.map(c => c.close);
     const returns = computeDailyReturns(asset.candles);
 
-    const scores = {};
+    const scores: Record<string, number | null> = {};
 
     // 1. Momentum 12-1mo: P(t-21d) / P(t-252d) - 1
     // Clamp to [-0.95, 5.0] to prevent extreme outliers from skewing quintiles
@@ -236,7 +236,11 @@ export function buildQuintilePortfolios(scoredUniverse, factorName) {
  * @param {Array<string>} benchmarkUniverse  - array of symbol strings (e.g. ['BTC','ETH','SOL'])
  * @returns {object} spread monitor data
  */
-export function computeSpreadMonitor(portfoliosByFactor, candlesBySymbol, benchmarkUniverse) {
+export function computeSpreadMonitor(
+  portfoliosByFactor: Record<string, any>,
+  candlesBySymbol: Record<string, Array<{ ts: number; close: number }>>,
+  benchmarkUniverse: string[],
+) {
   const factors = Object.keys(portfoliosByFactor);
   const horizons = [1, 5, 20, 60];
   const result = {};
@@ -249,7 +253,8 @@ export function computeSpreadMonitor(portfoliosByFactor, candlesBySymbol, benchm
     const longSeries = buildEqualWeightSeries(longOnly, candlesBySymbol);
     const shortSeries = buildEqualWeightSeries(shortOnly, candlesBySymbol);
 
-    const factorData = { factor, label: formatFactorLabel(factor) };
+    // factorData accumulates rel/spread/ytd cells below (Record keeps it open)
+    const factorData: Record<string, any> = { factor, label: formatFactorLabel(factor) };
 
     for (const h of horizons) {
       // rel = long-only minus benchmark (what an ETF-vs-benchmark watcher sees)
@@ -382,8 +387,8 @@ export function computeLeadershipHistory(portfoliosByFactor, candlesBySymbol, da
 
   // Latest candle timestamp across the universe (for date labels)
   let latestTs = 0;
-  for (const candles of Object.values(candlesBySymbol)) {
-    const last = candles[candles.length - 1];
+  for (const candles of Object.values(candlesBySymbol) as Array<{ ts: number; close: number }[]>) {
+    const last = candles?.[candles.length - 1];
     if (last?.ts && last.ts > latestTs) latestTs = last.ts;
   }
   if (!latestTs) return [];
@@ -430,7 +435,7 @@ export function computeLeadershipHistory(portfoliosByFactor, candlesBySymbol, da
  */
 export function detectFactorRotation(portfoliosByFactor, candlesBySymbol) {
   const factors = Object.keys(portfoliosByFactor);
-  const trailingReturns = {};
+  const trailingReturns: Record<string, number> = {};
 
   for (const factor of factors) {
     const { longOnly } = portfoliosByFactor[factor];

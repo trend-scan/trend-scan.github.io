@@ -14,7 +14,7 @@
  * In Phase 3, it will use server-side persisted history.
  */
 
-import { mean, stddev } from '../regime/regimeCalculations.js';
+import { mean, stddev } from '../regime/regimeCalculations.ts';
 
 /**
  * Compute Pearson correlation between two series.
@@ -59,9 +59,9 @@ function pearsonCorrelation(x, y) {
  *   avgCorrelation: function, // (factor) => avg |corr| vs other factors
  * }}
  */
-export function buildCrowdingMatrix(spreadSeriesByFactor, window = 90) {
+export function buildCrowdingMatrix(spreadSeriesByFactor: Record<string, any>, window: number = 90) {
   const factors = Object.keys(spreadSeriesByFactor);
-  const matrix = {};
+  const matrix: Record<string, Record<string, number>> = {};
 
   for (const fA of factors) {
     matrix[fA] = {};
@@ -137,9 +137,9 @@ export function buildCrowdingMatrix(spreadSeriesByFactor, window = 90) {
  * @returns {object} {factor: number[]} daily spread returns
  */
 export function extractSpreadSeries(portfoliosByFactor, candlesBySymbol, window = 90) {
-  const series = {};
+  const series: Record<string, any> = {};
 
-  for (const [factor, portfolios] of Object.entries(portfoliosByFactor)) {
+  for (const [factor, portfolios] of Object.entries(portfoliosByFactor) as [string, { longOnly?: any; shortOnly?: any }][]) {
     const { longOnly, shortOnly } = portfolios;
     if (!longOnly || !shortOnly) continue;
 

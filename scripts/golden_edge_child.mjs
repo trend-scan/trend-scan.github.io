@@ -24,7 +24,7 @@ process.env.TRENDSCAN_EDGE_SNAPSHOT = edge;
 const { installFetchShim } = await import('./http_replay.mjs');
 installFetchShim();
 
-const { runTradFiScan } = await import('../src/lib/scanner/tradfiScanEngine.js');
+const { runTradFiScan } = await import('../src/lib/scanner/tradfiScanEngine.ts');
 
 const settings = {
   // Snapshot mode: engine must not touch any perp API — deterministic and

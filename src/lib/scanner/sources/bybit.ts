@@ -94,7 +94,7 @@ async function _fetchCandlesForCategory(symbol, interval, limit, category) {
  *                              omitted, tries linear first then spot.
  * @returns {Promise<Array<{ts,open,high,low,close,vol}>|null>}
  */
-export async function fetchCandles(symbol, timeframe = '4H', limit = 300, category) {
+export async function fetchCandles(symbol: string, timeframe: string = '4H', limit: number = 300, category?: string) {
   const interval = TIMEFRAME_INTERVAL[timeframe] || '240';
 
   // If caller specified a category, use only that

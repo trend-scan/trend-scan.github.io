@@ -21,9 +21,9 @@
  * then optionally live-refreshes for fresh data.
  */
 
-import { computeFactorScores, buildQuintilePortfolios, computeSpreadMonitor, detectFactorRotation, buildQuilt, computeLeadershipHistory } from '../src/lib/scanner/factorEngine.js';
-import { detectRotation, appendToHistory } from '../src/lib/factors/rotationDetector.js';
-import { buildCrowdingMatrix, extractSpreadSeries } from '../src/lib/factors/crowdingMatrix.js';
+import { computeFactorScores, buildQuintilePortfolios, computeSpreadMonitor, detectFactorRotation, buildQuilt, computeLeadershipHistory } from '../src/lib/scanner/factorEngine.ts';
+import { detectRotation, appendToHistory } from '../src/lib/factors/rotationDetector.ts';
+import { buildCrowdingMatrix, extractSpreadSeries } from '../src/lib/factors/crowdingMatrix.ts';
 // F-14-b-6 + F-14-b-17 (2026-08-26): import the canonical computeFactorStance
 // from compositeEngine.js. Previously this file shipped a local
 // `computeStanceFromSpread` that mirrored computeFactorStance but drifted
@@ -31,9 +31,9 @@ import { buildCrowdingMatrix, extractSpreadSeries } from '../src/lib/factors/cro
 // client (FactorMonitor.jsx) recomputed stances client-side and discarded
 // the server's values — two implementations guaranteed to diverge. Now both
 // server and client use the same function, eliminating drift.
-import { computeFactorStance } from '../src/lib/factors/compositeEngine.js';
-import { filterTradableUniverse } from '../src/lib/factors/universeFilter.js';
-import { fetchWithTimeout } from '../src/lib/scanner/fetchWithTimeout.js';
+import { computeFactorStance } from '../src/lib/factors/compositeEngine.ts';
+import { filterTradableUniverse } from '../src/lib/factors/universeFilter.ts';
+import { fetchWithTimeout } from '../src/lib/scanner/fetchWithTimeout.ts';
 
 const FACTORS = ['momentum', 'size', 'volatility', 'beta', 'liquidity'];
 

@@ -20,7 +20,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { fmtCryptoPrice, fmtDollarPrice } from '../../src/lib/board/priceFormat.js';
+import { fmtCryptoPrice, fmtDollarPrice } from '../../src/lib/board/priceFormat.ts';
 
 // ─── 1. fmtCryptoPrice ────────────────────────────────────────────────────────
 

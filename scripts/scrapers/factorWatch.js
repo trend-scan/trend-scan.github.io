@@ -19,7 +19,7 @@
  * The caller (build_snapshot.js) handles null by setting factor_watch to null.
  */
 
-import { fetchWithTimeout } from '../../src/lib/scanner/fetchWithTimeout.js';
+import { fetchWithTimeout } from '../../src/lib/scanner/fetchWithTimeout.ts';
 
 const FW_BASE = 'https://factorwatch.ai';
 const USER_AGENT = 'TrendScan-Snapshot/1.0 (https://trend-scan.github.io)';

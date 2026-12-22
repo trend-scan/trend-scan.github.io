@@ -80,8 +80,8 @@ async function main() {
   console.log(`  ✓ Fear&Greed: ${fearGreed.length} days`);
 
   // Dynamically import the regime engine
-  const regimeSignals = await import('../src/lib/regime/regimeSignals.js');
-  const calc = await import('../src/lib/regime/regimeCalculations.js');
+  const regimeSignals = await import('../src/lib/regime/regimeSignals.ts');
+  const calc = await import('../src/lib/regime/regimeCalculations.ts');
 
   const fredAvailable = Object.values(fred).some(v => Array.isArray(v) && v.length > 0);
   const fgSeries = fearGreed.map(d => d.value).filter(v => v != null);

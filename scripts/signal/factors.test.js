@@ -29,11 +29,11 @@ import {
   computeSpreadMonitor,
   buildQuilt,
   computeLeadershipHistory,
-} from '../../src/lib/scanner/factorEngine.js';
-import { computeFactorStance, pickPrimarySignal } from '../../src/lib/factors/compositeEngine.js';
-import { detectRotation } from '../../src/lib/factors/rotationDetector.js';
-import { isExcludedAsset, filterTradableUniverse } from '../../src/lib/factors/universeFilter.js';
-import { pairHorizonReturnWithStats, pairYtdReturn } from '../../src/lib/regime/regimePercentile.js';
+} from '../../src/lib/scanner/factorEngine.ts';
+import { computeFactorStance, pickPrimarySignal } from '../../src/lib/factors/compositeEngine.ts';
+import { detectRotation } from '../../src/lib/factors/rotationDetector.ts';
+import { isExcludedAsset, filterTradableUniverse } from '../../src/lib/factors/universeFilter.ts';
+import { pairHorizonReturnWithStats, pairYtdReturn } from '../../src/lib/regime/regimePercentile.ts';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 

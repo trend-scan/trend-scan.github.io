@@ -22,11 +22,11 @@ async function fetchCGMarketData(cgKey) {
   try {
     const res = await fetch('/snapshot.json');
     if (res.ok) {
-      const snap = await res.json();
+      const snap = /** @type {any} */ (await res.json());
       const universe = snap?.crypto_universe;
       if (universe && Object.keys(universe).length >= 400) {
         _cgMarketCache = {};
-        for (const c of Object.values(universe)) {
+        for (const c of Object.values(universe) as Array<Record<string, any>>) {
           _cgMarketCache[c.symbol] = {
             marketCap: c.marketCap || 0,
             volume24h: c.volume24h || 0,
@@ -259,10 +259,10 @@ async function fetchGateOI() {
 // NOTE: snapshot.binance_oi may be empty when GitHub Actions runners are
 // geo-blocked by Binance (HTTP 451). In that case, only OI is missing —
 // funding is fetched client-side via fetchBinanceFundingClientSide().
-function readBinanceOIFromSnapshot(snap) {
-  const map = new Map();
+function readBinanceOIFromSnapshot(snap: any) {
+  const map = new Map<string, { oiUsd: number; oiCoin: number; funding: number | null }>();
   if (!snap?.binance_oi) return map;
-  for (const [symbol, b] of Object.entries(snap.binance_oi)) {
+  for (const [symbol, b] of Object.entries(snap.binance_oi) as [string, { oiUsd?: number; oiCoin?: number; fundingRate?: number | null }][]) {
     if (b && b.oiUsd > 0) {
       map.set(symbol, {
         oiUsd: b.oiUsd,

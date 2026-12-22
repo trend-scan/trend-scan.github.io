@@ -133,7 +133,7 @@ async function loadPairMap() {
       const map = {};
 
       // First pass: collect all USDT and USD pairs for each base
-      for (const [name, info] of Object.entries(pairs)) {
+      for (const [name, info] of Object.entries(pairs) as [string, { base?: string; quote?: string }][]) {
         if (!info.base || !info.quote) continue;
         const q = info.quote.replace(/^[XZ]/, '');  // ZUSD → USD, USDT stays
         const base = normalizeBase(info.base);

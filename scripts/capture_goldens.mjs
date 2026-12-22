@@ -90,8 +90,8 @@ function sortKeys(o) {
   const prev = process.env.TRENDSCAN_HTTP_MODE;
   process.env.TRENDSCAN_HTTP_MODE = 'deny';
   const { computeRegime, buildRegimeSignals, scoreToGauge, REGIME_LABELS } =
-    await import('../src/lib/regime/regimeEngine.js');
-  const calc = await import('../src/lib/regime/regimeCalculations.js');
+    await import('../src/lib/regime/regimeEngine.ts');
+  const calc = await import('../src/lib/regime/regimeCalculations.ts');
   process.env.TRENDSCAN_HTTP_MODE = prev;
 
   const signalVectors = {
@@ -146,7 +146,7 @@ function sortKeys(o) {
 
 // ═══ 2. TRADFI SCAN GOLDENS (replay fixtures) ════════════════════════════════
 {
-  const { runTradFiScan } = await import('../src/lib/scanner/tradfiScanEngine.js');
+  const { runTradFiScan } = await import('../src/lib/scanner/tradfiScanEngine.ts');
 
   const BASE_SETTINGS = {
     timeframe: '1D',
@@ -231,11 +231,11 @@ if (!process.env.TRENDSCAN_EDGE_CHILD) {
 
 // ═══ 3. WATCHLIST / BOARD GOLDENS (replay fixtures) ══════════════════════════
 {
-  const { computeMetrics } = await import('../src/lib/board/boardEngine.js');
-  const { resolveWatchlistTradfi } = await import('../src/lib/board/watchlistEngine.js');
+  const { computeMetrics } = await import('../src/lib/board/boardEngine.ts');
+  const { resolveWatchlistTradfi } = await import('../src/lib/board/watchlistEngine.ts');
 
   // 3a. computeMetrics on recorded BTC candles (okx fixture, newest-last).
-  const okx = await import('../src/lib/scanner/sources/okxTradfi.js');
+  const okx = await import('../src/lib/scanner/sources/okxTradfi.ts');
   const btcCandles = await okx.fetchCandles('BTC', '1D', 300);
   const metricsOut = computeMetrics(btcCandles);
 

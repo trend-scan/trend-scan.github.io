@@ -42,7 +42,7 @@ let _maxEntries = DEFAULT_MAX_ENTRIES;
  * and entry cap. Production code never calls this.
  * @param {{ now?: () => number, ttlMs?: number, maxEntries?: number }} [opts]
  */
-export function _resetCandleCacheForTests({ now, ttlMs, maxEntries } = {}) {
+export function _resetCandleCacheForTests({ now, ttlMs, maxEntries }: { now?: () => number; ttlMs?: number; maxEntries?: number } = {}) {
   _cache.clear();
   _inflight.clear();
   _stats.hits = 0;
@@ -68,7 +68,14 @@ function makeKey(symbol, exchange, timeframe, limit, minCandles) {
  * closure over exchanges.fetchCandles) so tests count calls and the module
  * has no import cycle with exchanges.js.
  */
-export async function fetchCandlesCached(fetcher, symbol, exchange, timeframe, limit, minCandles) {
+export async function fetchCandlesCached(
+  fetcher: (symbol: string, exchange: string, timeframe: string, limit?: number, minCandles?: number) => Promise<any[] | null>,
+  symbol: string,
+  exchange: string,
+  timeframe: string,
+  limit?: number,
+  minCandles?: number,
+) {
   const key = makeKey(symbol, exchange, timeframe, limit, minCandles);
   const now = _now();
   const entry = _cache.get(key);

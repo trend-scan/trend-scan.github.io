@@ -294,7 +294,10 @@ export function parseScreenerPaste(text) {
  * @param {Set<string>|Map<string, any>|object|null} [universes.hlTickers] - Hyperliquid perp names (crypto, live-capable)
  * @returns {{crypto: string[], tradfi: string[], unknown: string[]}}
  */
-export function classifyWatchlistSymbols(symbols, universes = {}) {
+export function classifyWatchlistSymbols(
+  symbols: string[],
+  universes: { crypto?: any; tradfi?: any; hlTickers?: any } = {},
+) {
   const toSet = (u) => {
     if (!u) return new Set();
     if (u instanceof Set) return u;

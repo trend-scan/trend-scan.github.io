@@ -1339,8 +1339,8 @@ function computeTradfiBreadthHistory(tradfiOHLCV) {
 async function computeRegimeHistory(fred, coingecko, fearGreed, cgHistorical, _prevSnapshot, globalMetrics, tradfiOHLCV) {
   try {
     // Dynamically import the regime engine modules (ES modules)
-    const regimeSignals = await import('../src/lib/regime/regimeSignals.js');
-    const calc = await import('../src/lib/regime/regimeCalculations.js');
+    const regimeSignals = await import('../src/lib/regime/regimeSignals.ts');
+    const calc = await import('../src/lib/regime/regimeCalculations.ts');
 
     // Build the data shape the regime engine expects
     const fredAvailable = fred && Object.values(fred).some(v => Array.isArray(v) && v.length > 0);

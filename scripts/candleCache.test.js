@@ -22,7 +22,7 @@ import {
   fetchCandlesCached,
   getCandleCacheStats,
   _resetCandleCacheForTests,
-} from '../src/lib/scanner/candleCache.js';
+} from '../src/lib/scanner/candleCache.ts';
 
 // Fake clock: _now() returns a mutable value the test walks forward.
 let clock = 1_000_000;

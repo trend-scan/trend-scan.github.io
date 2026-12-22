@@ -74,22 +74,22 @@ export function sourceLabel(sourceId) {
 // ─── Snapshot helpers ────────────────────────────────────────────────────────
 
 /** Market-cap map from snapshot (crypto_universe + coingecko_top), like Board.jsx's OI card. */
-function buildMcapMap(snapshotData) {
+function buildMcapMap(snapshotData: any) {
   const mcaps = {};
   const cu = snapshotData?.crypto_universe;
-  if (cu) for (const [sym, c] of Object.entries(cu)) if (c.marketCap) mcaps[sym] = c.marketCap;
+  if (cu) for (const [sym, c] of Object.entries(cu) as [string, any][]) if (c.marketCap) mcaps[sym] = c.marketCap;
   const cg = snapshotData?.coingecko_top;
-  if (cg) for (const [sym, c] of Object.entries(cg)) if (c.marketCap && !mcaps[sym]) mcaps[sym] = c.marketCap;
+  if (cg) for (const [sym, c] of Object.entries(cg) as [string, any][]) if (c.marketCap && !mcaps[sym]) mcaps[sym] = c.marketCap;
   return mcaps;
 }
 
 /** Name lookup from snapshot universes (crypto_universe names, coingecko_top names). */
-function buildNameMap(snapshotData) {
+function buildNameMap(snapshotData: any) {
   const names = {};
   const cu = snapshotData?.crypto_universe;
-  if (cu) for (const [sym, c] of Object.entries(cu)) if (c.name) names[sym] = c.name;
+  if (cu) for (const [sym, c] of Object.entries(cu) as [string, any][]) if (c.name) names[sym] = c.name;
   const cg = snapshotData?.coingecko_top;
-  if (cg) for (const [sym, c] of Object.entries(cg)) if (c.name && !names[sym]) names[sym] = c.name;
+  if (cg) for (const [sym, c] of Object.entries(cg) as [string, any][]) if (c.name && !names[sym]) names[sym] = c.name;
   return names;
 }
 
@@ -140,7 +140,7 @@ function snapshotCryptoRow(symbol, snapshotData, names) {
  * @param {(msg: string) => void} [opts.onProgress] - optional status callback
  * @returns {Promise<{rows: Array, fetchedAt: string, liveCount: number, snapshotCount: number}>}
  */
-export async function fetchWatchlistCryptoData(symbols, snapshotData, opts = {}) {
+export async function fetchWatchlistCryptoData(symbols: string[], snapshotData: any, opts: { onProgress?: (m: string) => void } = {}) {
   const { onProgress } = opts;
   const uniq = [...new Set(symbols.map(s => String(s).toUpperCase()))].filter(Boolean);
   const report = (m) => { if (onProgress) onProgress(m); };
@@ -266,9 +266,9 @@ export async function fetchWatchlistCryptoData(symbols, snapshotData, opts = {})
  * @param {object|null} tradData — from buildTradDataFromSnapshot / fetchTradMarketData
  * @returns {Array} rows in watchlist insertion order
  */
-export function resolveWatchlistTradfi(symbols, tradData) {
+export function resolveWatchlistTradfi(symbols: string[], tradData: any) {
   const wanted = new Set(symbols.map(s => String(s).toUpperCase()));
-  const bySym = new Map((tradData?.assets || []).map(a => [String(a.symbol).toUpperCase(), a]));
+  const bySym = new Map(((tradData?.assets || []) as Array<Record<string, any>>).map(a => [String(a.symbol).toUpperCase(), a]));
   const out = [];
   for (const sym of wanted) {
     const a = bySym.get(sym);
@@ -336,12 +336,12 @@ const _okxTradfiMiss = new Map();             // site symbol → miss timestamp 
  *        the divergence guard; null/undefined skips the guard)
  * @returns {Promise<{rows: Map<string, {price,ret1d,high24h,low24h,okxInstId}>, fetchedAt: string}>}
  */
-export async function fetchWatchlistTradfiLive(symbols, tradData) {
+export async function fetchWatchlistTradfiLive(symbols: string[], tradData: any) {
   const uniq = [...new Set((symbols || []).map(s => String(s).toUpperCase()))].filter(Boolean);
   const snapPrice = new Map(
-    (tradData?.assets || [])
+    ((tradData?.assets || []) as Array<Record<string, any>>)
       .filter(a => Number(a.price) > 0)
-      .map(a => [String(a.symbol).toUpperCase(), a.price])
+      .map(a => [String(a.symbol).toUpperCase(), Number(a.price)] as [string, number])
   );
 
   const rows = new Map();

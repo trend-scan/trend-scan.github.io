@@ -197,7 +197,7 @@ export async function isSupported(symbol) {
  *
  * @returns {Promise<string[]>}
  */
-export async function getTradfiPerpSymbols(symbol) {
+export async function getTradfiPerpSymbols(symbol?: string) {
   await loadUniverse();
   if (!_tradfiSet) return [];
   return Array.from(_tradfiSet);

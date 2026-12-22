@@ -30,8 +30,7 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = 10000) {
   } catch (e) {
     // Distinguish timeout aborts from network errors
     if (e.name === 'AbortError') {
-      /** @type {TimeoutError} */
-      const err = /** @type {TimeoutError} */ (new Error(`Request timed out after ${timeoutMs}ms: ${url}`));
+      const err: any = new Error(`Request timed out after ${timeoutMs}ms: ${url}`);
       err.name = 'TimeoutError';
       err.url = url;
       throw err;

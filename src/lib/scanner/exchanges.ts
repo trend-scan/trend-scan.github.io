@@ -7,7 +7,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // (TS's built-in Error type doesn't allow arbitrary properties) and gives
 // callers a clean way to distinguish geo-blocks from other failures.
 export class GeoBlockedError extends Error {
-  constructor(message, sourceId) {
+  code: string;
+  sourceId: string | undefined;
+  constructor(message: string, sourceId?: string) {
     super(message);
     this.name = 'GeoBlockedError';
     this.code = 'GEO_BLOCKED';
@@ -156,7 +158,7 @@ async function loadKrakenPairs() {
 
   const pairs = json.result;
   for (const pass of ['USDT', 'USD']) {
-    for (const [name, info] of Object.entries(pairs)) {
+    for (const [name, info] of Object.entries(pairs) as [string, { base?: string; quote?: string }][]) {
       if (!info.base || !info.quote) continue;
       const q = info.quote.replace(/^[XZ]/, '');
       if (q === pass) {
@@ -502,12 +504,18 @@ export async function fetch24hChange(symbol, exchange, candles) {
 //    which tries multiple sources in priority order with automatic fallback.
 //    This is the new default; no API key required.
 //
-export async function fetchCandles(symbol, exchange, timeframe = '4H', limit = 300, minCandles) {
+export async function fetchCandles(
+  symbol: string,
+  exchange: string,
+  timeframe: string = '4H',
+  limit: number = 300,
+  minCandles?: number,
+) {
   // AUTO mode — delegate to resolver
   if (!exchange || exchange === 'auto' || exchange === 'massive') {
     // 'massive' is now an alias for AUTO — Massive key is broken per diagnosis;
     // resolver routes to working free sources instead.
-    const opts = { timeframe, limit };
+    const opts: { timeframe: string; limit: number; minCandles?: number; preferredSource?: string } = { timeframe, limit };
     if (minCandles != null) opts.minCandles = minCandles;
     const { candles } = await resolveCandles(symbol, opts);
     return candles;
@@ -530,7 +538,7 @@ export async function fetchCandles(symbol, exchange, timeframe = '4H', limit = 3
   // (gate and kucoin were removed: their public APIs are CORS-blocked for
   // browser-side fetches. The sourceResolver no longer imports them.)
   if (['hyperliquid', 'bybit', 'coingecko', 'binance_perps'].includes(exchange)) {
-    const opts = { timeframe, limit, preferredSource: exchange };
+    const opts: { timeframe: string; limit: number; minCandles?: number; preferredSource?: string } = { timeframe, limit, preferredSource: exchange };
     if (minCandles != null) opts.minCandles = minCandles;
     const { candles } = await resolveCandles(symbol, opts);
     return candles;
@@ -542,7 +550,7 @@ export async function fetchCandles(symbol, exchange, timeframe = '4H', limit = 3
 let _resolveCandles = null;
 async function resolveCandles(symbol, opts) {
   if (!_resolveCandles) {
-    const mod = await import('./sourceResolver.js');
+    const mod = await import('./sourceResolver.ts');
     _resolveCandles = mod.fetchCandles;
   }
   const { candles } = await _resolveCandles(symbol, opts);
@@ -640,10 +648,10 @@ export async function fetchTop500(cgKey) {
   try {
     const res = await fetchWithTimeout('/snapshot.json');
     if (res.ok) {
-      const snap = await res.json();
+      const snap = /** @type {any} */ (await res.json());
       const universe = snap?.crypto_universe;
       if (universe && typeof universe === 'object') {
-        const assets = Object.values(universe)
+        const assets = (Object.values(universe) as Array<Record<string, any>>)
           .filter(c => c && c.symbol)
           .sort((a, b) => (a.marketCapRank || 999) - (b.marketCapRank || 999))
           .map(c => ({

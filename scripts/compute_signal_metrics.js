@@ -12,7 +12,7 @@
  */
 
 import { computeSignal, DEFAULT_THRESHOLDS } from '../src/lib/signal/compute.ts';
-import { fetchWithTimeout } from '../src/lib/scanner/fetchWithTimeout.js';
+import { fetchWithTimeout } from '../src/lib/scanner/fetchWithTimeout.ts';
 
 /**
  * Fetch daily candles for a symbol from OKX (server-side, no geo-block).

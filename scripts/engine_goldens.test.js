@@ -64,7 +64,7 @@ test('computeRegime: classification boundaries (±0.15) and monotonicity', async
   process.env.TRENDSCAN_HTTP_MODE = 'deny';
   const { installFetchShim } = await import('./http_replay.mjs');
   installFetchShim();
-  const { computeRegime } = await import('../src/lib/regime/regimeEngine.js');
+  const { computeRegime } = await import('../src/lib/regime/regimeEngine.ts');
 
   // Neutral center = MIXED
   assert.equal(computeRegime({}).regime, 'MIXED');
@@ -94,7 +94,7 @@ test('regimeCalculations: deterministic primitives on synthetic series', async (
   process.env.TRENDSCAN_HTTP_MODE = 'deny';
   const { installFetchShim } = await import('./http_replay.mjs');
   installFetchShim();
-  const calc = await import('../src/lib/regime/regimeCalculations.js');
+  const calc = await import('../src/lib/regime/regimeCalculations.ts');
 
   const trend = Array.from({ length: 400 }, (_, i) => 100 + i * 0.5 + 10 * Math.sin(i / 9));
   const z = calc.adaptiveZ(trend);

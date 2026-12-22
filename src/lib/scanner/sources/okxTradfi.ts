@@ -66,7 +66,7 @@ export async function fetchCandles(symbol, timeframe = '1D', limit = 300) {
 /**
  * Fetch 24h ticker for one OKX SWAP perp.
  */
-export async function fetchTicker(symbol) {
+export async function fetchTicker(symbol: string): Promise<{ price: number; [k: string]: any } | null> {
   const instId = `${symbol.toUpperCase()}-USDT-SWAP`;
   const url = `${BASE}/market/ticker?instId=${encodeURIComponent(instId)}`;
   try {
@@ -131,7 +131,7 @@ function parseTickerEntry(t, instId = null) {
  *          cache is returned (better than nothing); null only when nothing has
  *          ever succeeded — callers should fall back to per-symbol probes.
  */
-export async function fetchAllSwapTickers() {
+export async function fetchAllSwapTickers(): Promise<Map<string, { price: number; [k: string]: any }>> {
   const now = Date.now();
   if (_swapTickersCache && now - _swapTickersCacheTime < SWAP_TICKERS_TTL_MS) return _swapTickersCache;
   try {

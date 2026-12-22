@@ -41,14 +41,15 @@ const STANCE_COLORS = {
 };
 
 /**
- * @typedef {Object} FactorStance
- * @property {string} stance - CONSTRUCTIVE | SELECTIVE | DEFENSIVE | WAIT
- * @property {number} confidence - 0-10
- * @property {string[]} rationale - explanation fragments
- * @property {string} color - CSS color for the stance
- * @property {Object} gates - which checks passed
- * @property {Object} raw - raw input values
  */
+export interface FactorStance {
+  stance: string;              // CONSTRUCTIVE | SELECTIVE | DEFENSIVE | WAIT
+  confidence: number;          // 0-10
+  rationale: string[];          // explanation fragments
+  color: string;                // CSS color for the stance
+  gates: Record<string, boolean>;  // which checks passed
+  raw: Record<string, any>;     // raw input values
+}
 
 /**
  * Compute a factor stance from z-scores, rotation state, and crowding.
@@ -83,7 +84,14 @@ export function computeFactorStance({
   crowdingScore,
   confirmation,
   factorName = 'factor',
-}) {
+}: {
+  spreadZ?: number | null;
+  spreadPctile?: number | null;
+  rotation?: { heldSessions?: number; confirmSessions?: number; currentLabel?: string; [k: string]: any } | null;
+  crowdingScore?: number | null;
+  confirmation?: number | null;
+  factorName?: string;
+}): FactorStance {
   const z = spreadZ ?? 0;
   const absZ = Math.abs(z);
   const pctile = spreadPctile ?? 50;
@@ -211,7 +219,7 @@ export function computeFactorStance({
  * @param {object} [crowdingMatrix] - output of crowdingMatrix.buildCrowdingMatrix
  * @returns {{primary: object, all: Array}} primary signal + all factor stances
  */
-export function computeAllStances(spreadMonitorRows, rotation, crowdingMatrix) {
+export function computeAllStances(spreadMonitorRows: Array<Record<string, any>>, rotation: Record<string, any> | null, crowdingMatrix: any) {
   const all = spreadMonitorRows.map(row => {
     // Use the 20d spread z-score as the primary signal
     const spread20d = row.spread_20d || row.rel_20d || {};
@@ -243,7 +251,7 @@ export function computeAllStances(spreadMonitorRows, rotation, crowdingMatrix) {
  * @param {Object<string, FactorStance>} stances
  * @returns {{factorName: string, stance: FactorStance}|null}
  */
-export function pickPrimarySignal(stances) {
+export function pickPrimarySignal(stances: Record<string, FactorStance>): { factorName: string; stance: FactorStance } | null {
   const entries = Object.entries(stances || {});
   if (entries.length === 0) return null;
   entries.sort(([, a], [, b]) => {

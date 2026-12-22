@@ -265,7 +265,7 @@ export default function FactorMonitor() {
         }
 
         // 6. Build candles-by-symbol map for spread monitor
-        const candlesBySymbol = {};
+        const candlesBySymbol = /** @type {Record<string, {ts: number, close: number}[]>} */ ({});
         for (const u of universe) candlesBySymbol[u.symbol] = u.candles;
 
         // 7. Compute spread monitor

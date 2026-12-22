@@ -1587,7 +1587,7 @@ function buildTradResult(rawResults, sourceTracker) {
     categoryMap[cat].push(r);
   }
 
-  const categories = Object.entries(categoryMap).map(([name, items]) => {
+  const categories = (Object.entries(categoryMap) as [string, Array<{ metrics?: Record<string, number> }>][]).map(([name, items]) => {
     const valid = items.filter(i => i.metrics);
     const pctAbove20  = valid.length ? valid.filter(i => i.metrics.above20  === 1).length / valid.length * 100 : 0;
     const pctAbove50  = valid.length ? valid.filter(i => i.metrics.above50  === 1).length / valid.length * 100 : 0;
@@ -1650,8 +1650,8 @@ function buildTradResult(rawResults, sourceTracker) {
   };
 
   // Count sources used
-  const sourceCounts = {};
-  for (const s of Object.values(sourceTracker)) {
+  const sourceCounts: Record<string, number> = {};
+  for (const s of Object.values(sourceTracker) as string[]) {
     sourceCounts[s] = (sourceCounts[s] || 0) + 1;
   }
 

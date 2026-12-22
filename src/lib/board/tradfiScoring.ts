@@ -98,14 +98,14 @@ export function computeThemeScores(assets, priorAssets = null) {
       if (!priorMap[theme]) priorMap[theme] = [];
       priorMap[theme].push(a);
     }
-    for (const [theme, group] of Object.entries(priorMap)) {
+    for (const [theme, group] of Object.entries(priorMap) as [string, any[]][]) {
       if (group.length < 3) continue;
       priorScores[theme] = computeSingleThemeScore(group).score;
     }
   }
 
-  const rows = [];
-  for (const [theme, group] of Object.entries(themeMap)) {
+  const rows: any[] = [];
+  for (const [theme, group] of Object.entries(themeMap) as [string, any[]][]) {
     if (group.length < 3) continue;
     const scored = computeSingleThemeScore(group);
     const priorScore = priorScores[theme] ?? scored.score;
@@ -389,7 +389,7 @@ export function getEtfPulse(assets) {
   return { styleRotation, riskPulse, sectorRotation };
 }
 
-function ratioPerf(assets, num, den, label, context) {
+function ratioPerf(assets: any, num: string, den: string, label: string, context?: any) {
   const n = findAsset(assets, num);
   const d = findAsset(assets, den);
   if (!n || !d) return null;
@@ -573,7 +573,7 @@ export function getEtfExtension(assets) {
  * @param {Object} opts — { minRatio, minDollarVol, tiers, topN }
  * @returns {Array} sorted RVOL results
  */
-export function getRvolScan(assets, opts = {}) {
+export function getRvolScan(assets: any[], opts: { minRatio?: number; minDollarVol?: number; tiers?: string[]; topN?: number } = {}) {
   const {
     minRatio = 1.5,
     minDollarVol = 0,

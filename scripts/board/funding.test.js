@@ -21,7 +21,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { annualizeFunding8h, fundingAnnFromInterval, toPer8h } from '../../src/lib/board/funding.js';
+import { annualizeFunding8h, fundingAnnFromInterval, toPer8h } from '../../src/lib/board/funding.ts';
 
 // ─── 1. toPer8h ───────────────────────────────────────────────────────────────
 

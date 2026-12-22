@@ -21,8 +21,8 @@
  */
 
 import assert from 'node:assert/strict';
-import { fetchAllSwapTickers, fetchTicker as fetchOkxTicker } from '../../src/lib/scanner/sources/okxTradfi.js';
-import { fetchWatchlistTradfiLive } from '../../src/lib/board/watchlistEngine.js';
+import { fetchAllSwapTickers, fetchTicker as fetchOkxTicker } from '../../src/lib/scanner/sources/okxTradfi.ts';
+import { fetchWatchlistTradfiLive } from '../../src/lib/board/watchlistEngine.ts';
 
 // ─── fetch instrumentation ───────────────────────────────────────────────────
 const realFetch = globalThis.fetch;

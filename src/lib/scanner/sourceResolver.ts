@@ -67,7 +67,7 @@ function classifySymbol(symbol) {
 //
 // With VPN ON: OKX succeeds for most symbols (~320/378).
 //   Binance fills in the rest. Expected coverage: ~350+
-const CRYPTO_SOURCES = [
+const CRYPTO_SOURCES: Array<{ id: string; tier: number; fetch: SourceFetch; [k: string]: any }> = [
   { id: 'okx_perps',     tier: 1, fetch: okxCrypto.fetchCandles,
     supports: async (s) => okxCrypto.isSupported(s) },
   { id: 'bybit',         tier: 1, fetch: bybit.fetchCandles },
@@ -84,7 +84,7 @@ const CRYPTO_SOURCES = [
 ];
 
 // ─── Tradfi sources (in priority order) ─────────────────────────────────────
-const TRADFI_SOURCES = [
+const TRADFI_SOURCES: Array<{ id: string; tier: number; fetch: SourceFetch; [k: string]: any }> = [
   { id: 'lighter',         tier: 1, fetch: lighter.fetchCandles },
   { id: 'okx_swap',        tier: 1, fetch: okxTradfi.fetchCandles,
     supports: (s) => OKX_TRADFI.has(s.toUpperCase()) },
@@ -161,7 +161,14 @@ function recordSuccess(sourceId, symbol) {
  * @param {string} [opts.type]             - 'crypto' | 'tradfi'
  * @returns {Promise<{source: string|null, candles: Array|null}>}
  */
-export async function fetchCandles(symbol, opts = {}) {
+type SourceFetch = (symbol: string, timeframe?: string, limit?: number) => Promise<any[] | null>;
+export async function fetchCandles(symbol: string, opts: {
+  timeframe?: string;
+  limit?: number;
+  minCandles?: number;
+  preferredSource?: string;
+  type?: string;
+} = {}) {
   const { timeframe = '1D', limit = 300, minCandles = 5, preferredSource, type } = opts;
   const acceptAt = Math.max(minCandles, 5);
   const assetType = type || classifySymbol(symbol);

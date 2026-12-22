@@ -31,13 +31,13 @@ const BASE = {
 };
 
 if (which === 'boardMetrics') {
-  const { computeMetrics } = await import('../src/lib/board/boardEngine.js');
-  const okx = await import('../src/lib/scanner/sources/okxTradfi.js');
+  const { computeMetrics } = await import('../src/lib/board/boardEngine.ts');
+  const okx = await import('../src/lib/scanner/sources/okxTradfi.ts');
   const btc = await okx.fetchCandles('BTC', '1D', 300);
   const metrics = computeMetrics(btc);
   process.stdout.write(JSON.stringify({ candles: btc ? btc.length : 0, metrics }));
 } else {
-  const { runTradFiScan } = await import('../src/lib/scanner/tradfiScanEngine.js');
+  const { runTradFiScan } = await import('../src/lib/scanner/tradfiScanEngine.ts');
   let settings;
   switch (which) {
     case 'gatesOn': settings = { ...BASE }; break;

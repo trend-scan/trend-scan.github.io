@@ -295,8 +295,8 @@ function computeThemeScoreAtOffset(rawResults, offset) {
     };
   }
 
-  const themeGroups = {};
-  for (const [sym, m] of Object.entries(snapshot)) {
+  const themeGroups: Record<string, any[]> = {};
+  for (const [sym, m] of Object.entries(snapshot) as [string, any][]) {
     if (!themeGroups[m.theme]) themeGroups[m.theme] = [];
     themeGroups[m.theme].push(m);
   }
@@ -534,7 +534,7 @@ function buildBreadthSeries(rawResults) {
     if (r.metrics.above200 === 1) themeMap[t].above200++;
   }
 
-  const themeBreadth = Object.entries(themeMap).map(([name, d]) => ({
+  const themeBreadth = (Object.entries(themeMap) as [string, { total: number; above20: number; above50: number; above200: number }][]).map(([name, d]) => ({
     name,
     pctAbove20:  d.total ? Math.round(d.above20  / d.total * 100) : 0,
     pctAbove50:  d.total ? Math.round(d.above50  / d.total * 100) : 0,
