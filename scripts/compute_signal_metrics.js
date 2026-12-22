@@ -11,7 +11,7 @@
  * Output: signal_metrics object written to snapshot.json
  */
 
-import { computeSignal, DEFAULT_THRESHOLDS } from '../src/lib/signal/compute.js';
+import { computeSignal, DEFAULT_THRESHOLDS } from '../src/lib/signal/compute.ts';
 import { fetchWithTimeout } from '../src/lib/scanner/fetchWithTimeout.js';
 
 /**

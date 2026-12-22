@@ -18,7 +18,7 @@ import {
   sma, stdev, ema, rsi, rollZscore,
   computePivotSignal, computeRawSignals, computeOrthoS,
   DEFAULT_PARAMS, SIGNAL_NAMES,
-} from '../../src/lib/signal/orthogonal.js';
+} from '../../src/lib/signal/orthogonal.ts';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 

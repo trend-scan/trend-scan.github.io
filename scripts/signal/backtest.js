@@ -38,7 +38,7 @@ import { fileURLToPath } from 'url';
 import {
   computeSignal,
   DEFAULT_THRESHOLDS,
-} from '../../src/lib/signal/compute.js';
+} from '../../src/lib/signal/compute.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

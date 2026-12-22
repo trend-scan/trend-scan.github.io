@@ -54,24 +54,24 @@
 
 // ─── Statistical primitives ──────────────────────────────────────────────────
 
-export function mean(arr) {
+export function mean(arr: number[]): number {
   if (!arr || arr.length === 0) return 0;
   return arr.reduce((s, v) => s + v, 0) / arr.length;
 }
 
-export function stddev(arr, mu) {
+export function stddev(arr: number[], mu?: number): number {
   if (!arr || arr.length === 0) return 1;
   const m = mu ?? mean(arr);
   const variance = arr.reduce((s, v) => s + (v - m) ** 2, 0) / arr.length;
   return Math.sqrt(variance) || 1;
 }
 
-export function sma(arr, period) {
+export function sma(arr: number[], period: number): number {
   if (!arr || arr.length < period) return arr && arr.length ? mean(arr) : null;
   return mean(arr.slice(-period));
 }
 
-export function ema(arr, period) {
+export function ema(arr: number[], period: number): number[] {
   if (!arr || arr.length === 0) return [];
   const k = 2 / (period + 1);
   const out = [arr[0]];
@@ -85,7 +85,7 @@ export function ema(arr, period) {
  * Adaptive Z-Score: blends short-term (responsive) z with long-term (structural) z.
  * shortZ * shortWeight + longZ * (1 - shortWeight)
  */
-export function adaptiveZ(series, shortLen = 90, longLen = 365, shortWeight = 0.6) {
+export function adaptiveZ(series: number[], shortLen: number = 90, longLen: number = 365, shortWeight: number = 0.6): number {
   if (!series || series.length < 10) return 0;
   const current = series[series.length - 1];
   const shortSlice = series.slice(-shortLen);
@@ -102,7 +102,7 @@ export function adaptiveZ(series, shortLen = 90, longLen = 365, shortWeight = 0.
 /**
  * Adaptive Z-Score + percentile vs trailing lookback windows.
  */
-export function adaptiveZWithPctile(series, shortLen = 90, longLen = 365, lookback = 252) {
+export function adaptiveZWithPctile(series: number[], shortLen: number = 90, longLen: number = 365, lookback: number = 252) {
   const z = adaptiveZ(series, shortLen, longLen);
   if (series.length < shortLen + lookback) return { z, pctile: 50 };
   const historicalZ = [];
@@ -117,7 +117,7 @@ export function adaptiveZWithPctile(series, shortLen = 90, longLen = 365, lookba
 
 // ─── Additional signals ──────────────────────────────────────────────────────
 
-export function computeRSI(closes, period = 14) {
+export function computeRSI(closes: number[], period: number = 14): number {
   if (!closes || closes.length < period + 1) return 50;
   let gains = 0, losses = 0;
   for (let i = 1; i <= period; i++) {
@@ -259,7 +259,10 @@ export function computeMultiHorizonAlignment(closes, threshold = 0.02) {
  * Integration: driver display only. The former tiebreaker boost
  * (conf 7→8 when macroZ > 1.5) was removed 2026-10-29 (Task 36 S1).
  */
-export function computeMacroZ(candles, params = {}) {
+export function computeMacroZ(
+  candles: Array<{ close: number }>,
+  params: { fastLen?: number; slowLen?: number; volLen?: number; bullThreshold?: number; bearThreshold?: number } = {},
+) {
   const {
     fastLen = 4, slowLen = 17, volLen = 7,
     bullThreshold = 0.5, bearThreshold = -0.3,
@@ -641,7 +644,7 @@ export function computeSignal({
   };
 }
 
-function round(v, decimals) {
+function round(v: number | null | undefined, decimals: number): number | null {
   if (v == null || !isFinite(v)) return null;
   const f = Math.pow(10, decimals);
   return Math.round(v * f) / f;

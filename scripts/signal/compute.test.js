@@ -32,7 +32,7 @@ import {
   computeAssetStance, mapStanceToVerdict, computeSignal,
   computeHorizonStance, computeMultiHorizon,
   DEFAULT_THRESHOLDS,
-} from '../../src/lib/signal/compute.js';
+} from '../../src/lib/signal/compute.ts';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

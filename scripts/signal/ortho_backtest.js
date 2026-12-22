@@ -41,7 +41,7 @@ import {
   computeOrthoS,
   DEFAULT_PARAMS,
   SIGNAL_NAMES,
-} from '../../src/lib/signal/orthogonal.js';
+} from '../../src/lib/signal/orthogonal.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

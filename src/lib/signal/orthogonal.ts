@@ -348,7 +348,7 @@ export const SIGNAL_NAMES = [
  *   weights: object,
  * }}
  */
-export function computeOrthoS(candles, params = {}) {
+export function computeOrthoS(candles: Array<Record<string, number>>, params: { weights?: Record<string, number> } = {}) {
   const p = { ...DEFAULT_PARAMS, ...params };
   p.weights = { ...DEFAULT_PARAMS.weights, ...(params.weights || {}) };
 
