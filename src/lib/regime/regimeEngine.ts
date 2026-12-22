@@ -3,7 +3,8 @@
  * Based on composite score from multiple regime indicators
  */
 
-export const REGIME_LABELS = {
+export interface RegimeLabelStyle { label: string; color: string; bgColor: string; borderColor: string }
+export const REGIME_LABELS: Record<string, RegimeLabelStyle> = {
   RISK_ON: { label: 'RISK-ON',  color: 'risk-on',  bgColor: 'rgba(0,230,118,0.08)',  borderColor: 'rgba(0,230,118,0.25)' },
   RISK_OFF: { label: 'RISK-OFF', color: 'risk-off', bgColor: 'rgba(239,68,68,0.08)',   borderColor: 'rgba(239,68,68,0.25)' },
   MIXED:   { label: 'MIXED',    color: 'neutral',  bgColor: 'rgba(156,163,175,0.08)', borderColor: 'rgba(156,163,175,0.25)' },

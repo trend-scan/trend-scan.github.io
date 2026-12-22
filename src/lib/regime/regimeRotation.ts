@@ -35,7 +35,7 @@ const FLIP_FRESH_SESSIONS = 10;    // flag stays visible for this many sessions 
  *
  * @returns {object} rotation state
  */
-export function detectRegimeRotation(history) {
+export function detectRegimeRotation(history: Array<Record<string, unknown>>) {
   if (!history || history.length < 4) {
     return {
       currentLabel: null,
@@ -135,7 +135,7 @@ export function detectRegimeRotation(history) {
  *
  * @returns {object} per-axis rotation states
  */
-export function detectAxisRotation(history) {
+export function detectAxisRotation(history: Array<Record<string, unknown>>) {
   if (!history || history.length < 4) return null;
 
   const axes = ['growth', 'inflation', 'liquidity'];

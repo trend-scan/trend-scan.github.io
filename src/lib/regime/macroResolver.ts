@@ -50,7 +50,7 @@ const CHAINS = {
  * Fetch a macro series by FRED-style id.
  * @returns {Promise<{source: string|null, series: Array}>}
  */
-export async function fetchSeries(seriesId) {
+export async function fetchSeries(seriesId: string) {
   // Check cache
   const cacheKey = seriesId;
   const cached = _cache.get(cacheKey);
@@ -82,12 +82,16 @@ export async function fetchSeries(seriesId) {
  *
  * @returns {Promise<{series: object, sources: object, available: boolean}>}
  */
-export async function fetchAllMacro() {
+export async function fetchAllMacro(): Promise<{
+  series: Record<string, MacroSeriesRow[]>;
+  sources: Record<string, string>;
+  available: boolean;
+}> {
   const seriesIds = Object.keys(CHAINS);
   const results = await Promise.all(seriesIds.map(id => fetchSeries(id).then(r => ({ id, ...r }))));
 
-  const series = {};
-  const sources = {};
+  const series: Record<string, MacroSeriesRow[]> = {};
+  const sources: Record<string, string> = {};
   let anyAvailable = false;
 
   for (const r of results) {
@@ -103,7 +107,8 @@ export async function fetchAllMacro() {
  * Compute FRED_NET_LIQUIDITY (derived series, matches FRED's calculation):
  *   Fed Assets (WALCL) − TGA (WTREGEN) − RRP (RRPONTSYD), in $ trillions
  */
-export function computeNetLiquidity(series) {
+export interface MacroSeriesRow { date: string; time: number; value: number }
+export function computeNetLiquidity(series: Partial<Record<'WALCL' | 'WTREGEN' | 'RRPONTSYD' | string, MacroSeriesRow[]>>) {
   const { WALCL = [], WTREGEN = [], RRPONTSYD = [] } = series;
   if (!WALCL.length || !WTREGEN.length || !RRPONTSYD.length) return [];
 

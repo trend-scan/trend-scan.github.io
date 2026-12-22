@@ -18,7 +18,7 @@
  * Removed: hardcoded FRED API key (moved to GitHub Actions secret, baked into snapshot.json)
  */
 
-import { fetchAllMacro, computeNetLiquidity } from './macroResolver.js';
+import { fetchAllMacro, computeNetLiquidity } from './macroResolver.ts';
 // Audit F-14-d-17 (2026-08-26): `fetchCandles as resolverFetchCandles` import
 // removed — was only used by the now-deleted fetchMassiveCryptoOHLC +
 // fetchMassiveForexOHLC shims. Crypto OHLC for the regime engine is fetched

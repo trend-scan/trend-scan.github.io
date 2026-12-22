@@ -30,7 +30,19 @@ const STORAGE_TS_KEY = 'trendscan_last_regime_ts';
  * refactors that break the MacroRegime merge order are visible — but we
  * still persist (better to have a fallback than nothing).
  */
-export function saveSnapshot(regime) {
+export interface RegimeSnapshot {
+  quadrant?: string;
+  liquidity?: string;
+  label?: string;
+  growth?: { nowcast?: number; label?: string };
+  inflation?: { nowcast?: number; label?: string };
+  liquidityData?: { nowcast?: number; label?: string };
+  grandComposite?: number;
+  fredAvailable?: boolean;
+  allocation_status?: string;
+  [key: string]: unknown;
+}
+export function saveSnapshot(regime: RegimeSnapshot) {
   try {
     if (!regime.fromSnapshot) {
       console.warn('[changeLog] saving regime WITHOUT fromSnapshot flag — verdicts may not match server snapshot');
@@ -67,7 +79,7 @@ export function saveSnapshot(regime) {
  * Load the previous regime snapshot from localStorage.
  * @returns {object|null} previous snapshot or null
  */
-export function loadLastSnapshot() {
+export function loadLastSnapshot(): RegimeSnapshot | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
@@ -81,7 +93,7 @@ export function loadLastSnapshot() {
  * Get the timestamp of the last snapshot.
  * @returns {number|null} epoch ms or null
  */
-export function getLastSnapshotTime() {
+export function getLastSnapshotTime(): number | null {
   try {
     const ts = localStorage.getItem(STORAGE_TS_KEY);
     return ts ? parseInt(ts, 10) : null;
@@ -94,7 +106,7 @@ export function getLastSnapshotTime() {
  * Format a "time ago" string from epoch ms.
  * @returns {string} e.g. "2h ago", "5m ago", "yesterday"
  */
-export function timeAgo(ts) {
+export function timeAgo(ts: number): string {
   if (!ts) return 'never';
   const diff = Date.now() - ts;
   const sec = Math.floor(diff / 1000);
@@ -117,7 +129,7 @@ export function timeAgo(ts) {
  * @param {object|null} previous - previous snapshot (from loadLastSnapshot)
  * @returns {Array<string>} human-readable change messages
  */
-export function computeChanges(current, previous) {
+export function computeChanges(current: RegimeSnapshot, previous: RegimeSnapshot | null) {
   if (!previous || !current) return [];
 
   const changes = [];
@@ -129,7 +141,7 @@ export function computeChanges(current, previous) {
 
   // 2. Per-axis nowcast breaches (nowcast is 0-100 scale; 50 = neutral)
   // "Extreme" threshold: nowcast >= 70 (bullish extreme) or <= 30 (bearish extreme)
-  for (const axis of ['growth', 'inflation', 'liquidityData']) {
+  for (const axis of ['growth', 'inflation', 'liquidityData'] as const) {
     const cur = current[axis]?.nowcast;
     const prev = previous[axis]?.nowcast;
     if (cur == null || prev == null) continue;
@@ -147,7 +159,7 @@ export function computeChanges(current, previous) {
   }
 
   // 3. Per-axis label changes (e.g. NEUTRAL → EXPANSION)
-  for (const axis of ['growth', 'inflation', 'liquidityData']) {
+  for (const axis of ['growth', 'inflation', 'liquidityData'] as const) {
     const curLabel = current[axis]?.label;
     const prevLabel = previous[axis]?.label;
     if (curLabel && prevLabel && curLabel !== prevLabel) {
@@ -184,7 +196,7 @@ export function computeChanges(current, previous) {
  * @param {object} current - current regime
  * @returns {Array<string>} change messages (may be empty)
  */
-export function diffAndPersist(current) {
+export function diffAndPersist(current: RegimeSnapshot) {
   const previous = loadLastSnapshot();
   const changes = computeChanges(current, previous);
   saveSnapshot(current);
@@ -205,7 +217,16 @@ export function diffAndPersist(current) {
  * @param {Array<object>} serverHistory - snapshot.regime_history (90-day server-side)
  * @returns {Array<string>} change messages (may be empty)
  */
-export function diffAndPersistWithServerHistory(current, serverHistory) {
+export interface RegimeHistoryEntry {
+  date: string;
+  quadrant?: string;
+  growth?: string;
+  inflation?: string;
+  liquidity?: string;
+  allocation_status?: string;
+  [key: string]: unknown;
+}
+export function diffAndPersistWithServerHistory(current: RegimeSnapshot, serverHistory: RegimeHistoryEntry[]) {
   const previous = loadLastSnapshot();
   const lastVisitTs = getLastSnapshotTime();
   const changes = computeChanges(current, previous);
