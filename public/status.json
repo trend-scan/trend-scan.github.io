@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-22T10:54:42.073Z",
+  "generated_at": "2026-12-22T12:01:14.936Z",
   "pipeline": "legacy/build_snapshot.js",
-  "prev_snapshot_age_hours": 0.9,
+  "prev_snapshot_age_hours": 1.1,
   "sections": {
     "crypto_universe": {
       "status": "ok",
@@ -51,7 +51,7 @@
       "status": "ok",
       "label": "etf_flows",
       "source": "farside",
-      "as_of": "2026-12-21T00:00:00.000Z",
+      "as_of": "2026-12-22T00:00:00.000Z",
       "series_status": {}
     },
     "tradfi_ohlcv": {
