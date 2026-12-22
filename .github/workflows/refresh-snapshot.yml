@@ -74,20 +74,43 @@ jobs:
     runs-on: ubuntu-latest
     # The cron schedule runs 7 days a week (0-6). workflow_dispatch always runs.
     steps:
-      - name: Checkout main
+      - name: Checkout release tag (P2-5)
         uses: actions/checkout@v4
         with:
           fetch-depth: 0  # need full history for cross-branch push
-          # ⚠️ Check out the LIVE branch tip, not the trigger-pinned github.sha.
-          # For schedule events, github.sha is resolved when the run is CREATED
-          # (and it goes stale when the run is held in the concurrency queue).
-          # If another refresh (e.g. the Cloudflare worker's workflow_dispatch)
-          # commits snapshot.json while this run waits in the queue, checking
-          # out the pinned sha makes our later push a non-fast-forward → run
-          # fails → bogus ci-failure issue (observed 2026-09-14, run #623).
-          # With the concurrency group serializing runs, refs/heads/main at
-          # checkout time is always the latest completed refresh's commit.
-          ref: main
+          # ⚠️ P2-5 release discipline (2026-12-22): data runs build ONLY from
+          # the approved release tag, never from raw main — a push to main
+          # that hasn't passed app checks cannot enter the data path until
+          # an operator moves the tag (plan §3). Unapproved code on main is
+          # invisible to this workflow; rollback = re-tag (atomic).
+          # Fail-closed: if release/current is missing the job errors here
+          # and no snapshot is built or committed — deliberately NOT a
+          # fallback-to-main (that would reopen the hole P2-5 closes).
+          # The commit this run produces is pure DATA; it still lands on
+          # refs/heads/main via the rebase+push below, so main keeps the
+          # data history and deploy.yml (which builds from main) is right.
+          ref: release/current
+
+      - name: Pull latest data files from main (P2-5)
+        run: |
+          # P2-5 splits CODE from DATA: the working tree keeps tag-approved
+          # CODE (scripts/, src/, package.json — everything build_snapshot.js
+          # executes), but the builder reads the PREVIOUS snapshot as its
+          # carry-forward/stale-fallback base (build_snapshot.js:60-64) and
+          # merges history into it. If that base were the tag-time snapshot,
+          # every interim data commit on main would be invisible and history
+          # arrays could regress. So: take the freshest DATA files from main.
+          # Data is produced only by this workflow (data commits) — it cannot
+          # smuggle code into the build; the executable surface stays the tag.
+          git fetch origin main
+          # One file per checkout: a combined checkout fails wholesale if
+          # either path is missing on main (e.g. pre-P0 main had no
+          # status.json), losing both bases in one go.
+          git checkout origin/main -- public/snapshot.json 2>/dev/null \
+            || echo "(no snapshot.json on main yet — fresh build)"
+          git checkout origin/main -- public/status.json 2>/dev/null \
+            || echo "(no status.json on main yet — fresh build)"
+          git checkout origin/main -- data 2>/dev/null || true
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -139,22 +162,37 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
+          # P2-5: the build ran on the release tag's checkout; the data
+          # commit must land on main's LIVE tip instead — committing on the
+          # tag HEAD and rebasing would replay a near-total snapshot.json
+          # rewrite onto a heavily-diverged main tip = line conflicts almost
+          # every run. So: park the built files, hard-switch to main's tip,
+          # commit there. (Same /tmp-park pattern as the tradfi step below.)
+          cp public/snapshot.json /tmp/new_snapshot.json
+          cp public/status.json /tmp/new_status.json
+          git fetch origin main
+          git checkout -f origin/main
+          cp /tmp/new_snapshot.json public/snapshot.json
+          cp /tmp/new_status.json public/status.json
           git add public/snapshot.json public/status.json
           git commit -m "chore(data): refresh snapshot $(date -u +'%Y-%m-%d %H:%M UTC')"
-          # Rebase before pushing: if main moved between checkout and push
-          # (e.g. a manual code commit lands mid-run), replay our snapshot
-          # commit on top instead of failing with non-fast-forward. Conflicts
-          # are impossible in practice — only this workflow commits
-          # public/snapshot.json, and the concurrency group serializes runs.
-          # --autostash: build_snapshot.js leaves unstaged changes in tracked
-          # cache files (data/historical/*, regime_history_backfill.json);
-          # a plain `git pull --rebase` aborts on those with exit 128
-          # (observed run #625). Autostash parks them for the rebase and
-          # restores them after; the stash pop cannot conflict because the
-          # replayed commit only touches public/snapshot.json.
-          git pull --rebase --autostash origin main
-          git push
-          echo "Pushed snapshot.json to main."
+          # Push with rebase retry: main can only have moved via another
+          # refresh's data commit in the fetch→push window (concurrency
+          # group serializes runs, so rare). Conflicts remain impossible
+          # in practice — only this workflow commits public/snapshot.json,
+          # and a replayed data commit carries the full fresh file, so
+          # re-applying it over a newer one is a clean fast takeover.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              echo "Pushed snapshot.json to main."
+              exit 0
+            fi
+            echo "⚠ Push attempt ${attempt} rejected — rebasing onto moved main, retrying..."
+            git fetch origin main
+            git rebase origin/main || { echo "rebase failed"; exit 1; }
+          done
+          echo "✗ Could not land snapshot.json on main after 3 attempts"
+          exit 1
 
       # ── Push snapshot.tradfi.json directly to gh-pages ─────────────────────
       # This avoids committing the ~22MB file to main's history. gh-pages here
@@ -243,8 +281,10 @@ jobs:
             if git push origin gh-pages; then
               echo "✓ Pushed snapshot.tradfi.json to gh-pages on attempt $attempt"
               echo "pushed=true" >> $GITHUB_OUTPUT
-              # Switch back to main and restore stashed changes
-              git checkout main
+              # Return to the release-tag checkout and restore stashed changes
+              # (P2-5: checkout is release/current, NOT main — there is no
+              # local main branch to go back to; the tag commit is the base)
+              git checkout -f release/current 2>/dev/null || git checkout -f HEAD 2>/dev/null || true
               git stash pop || true
               exit 0
             else
@@ -259,8 +299,10 @@ jobs:
 
           echo "✗ All 3 push attempts failed"
           echo "pushed=false" >> $GITHUB_OUTPUT
-          # Switch back to main even on failure (so subsequent steps don't break)
-          git checkout main 2>/dev/null || true
+          # Return to the release-tag checkout even on failure (P2-5: not
+          # main — see above). Non-blocking: the snapshot.json commit to
+          # main already happened; deploy rebuilds tradfi from source.
+          git checkout -f release/current 2>/dev/null || git checkout -f HEAD 2>/dev/null || true
           git stash pop 2>/dev/null || true
           # Don't exit 1 — the push failure is non-blocking. The snapshot.json
           # was already committed to main, and the deploy workflow will build
@@ -339,7 +381,8 @@ jobs:
             if git push --force origin HEAD:gh-pages; then
               echo "✓ gh-pages history orphan-reset: ${COUNT} commits -> 1"
               echo "gh-pages history orphan-reset: ${COUNT} commits -> 1 (A-03)" >> $GITHUB_STEP_SUMMARY
-              git checkout main
+              # P2-5: no local main under the tag checkout — return to the tag
+              git checkout -f release/current 2>/dev/null || git checkout -f HEAD 2>/dev/null || true
               git stash pop || true
               exit 0
             fi
@@ -347,7 +390,7 @@ jobs:
             sleep $((attempt * 10))
           done
           echo "⚠️ gh-pages orphan-reset failed after 3 attempts (non-blocking; next run retries)" >> $GITHUB_STEP_SUMMARY
-          git checkout main 2>/dev/null || true
+          git checkout -f release/current 2>/dev/null || git checkout -f HEAD 2>/dev/null || true
           git stash pop 2>/dev/null || true
           exit 0
 
