@@ -1,5 +1,6 @@
 import { calcEMA, calcVWAP, calcRSI } from './calculations';
 import { fetchCandles, fetch24hChange, preloadExchange, fetchTop500, CANDLES_PER_DAY } from './exchanges';
+import { fetchCandlesCached, getCandleCacheStats } from './candleCache';
 import { fetchAllTickers as fetchHyperliquidTickers } from './sources/hyperliquid';
 import { fetchWithTimeout } from './fetchWithTimeout';
 import { toPer8h } from '../board/funding';
@@ -586,10 +587,12 @@ async function analyzeAsset(asset, settings, cgMarketData, oiData) {
   // AND as the resolver's minCandles so sources that can't go that deep (OKX 300)
   // yield to deeper ones (Bybit 1000 / Binance 1500 / Kraken 720 / Hyperliquid
   // start-end) instead of winning with a shallow result that fails the check below.
-  let candles = await fetchCandles(asset.symbol, exchange, timeframe, required, required);
+  // P7: both fetches go through the candle cache (90s TTL) — a settings-only
+  // change (EMA length, gate toggles) re-runs this on CACHED candles, no refetch.
+  let candles = await fetchCandlesCached(fetchCandles, asset.symbol, exchange, timeframe, required, required);
   if ((!candles || candles.length < required) && exchange !== 'auto') {
     // Retry once via the auto resolver (tries all sources in priority order)
-    candles = await fetchCandles(asset.symbol, 'auto', timeframe, required, required);
+    candles = await fetchCandlesCached(fetchCandles, asset.symbol, 'auto', timeframe, required, required);
   }
   if (!candles || candles.length < required) return null;
 
@@ -632,9 +635,9 @@ async function analyzeAsset(asset, settings, cgMarketData, oiData) {
     // reuse the already-fetched closes to avoid an extra API call.
     let rsiCloses = closes;
     if (rsiTimeframe && rsiTimeframe !== timeframe) {
-      let rsiCandles = await fetchCandles(asset.symbol, exchange, rsiTimeframe);
+      let rsiCandles = await fetchCandlesCached(fetchCandles, asset.symbol, exchange, rsiTimeframe);
       if ((!rsiCandles || rsiCandles.length < (rsiPeriod || 14) + 1) && exchange !== 'auto') {
-        rsiCandles = await fetchCandles(asset.symbol, 'auto', rsiTimeframe);
+        rsiCandles = await fetchCandlesCached(fetchCandles, asset.symbol, 'auto', rsiTimeframe);
       }
       if (rsiCandles && rsiCandles.length >= (rsiPeriod || 14) + 1) {
         rsiCloses = rsiCandles.map(c => c.close);
@@ -730,15 +733,36 @@ export async function runScan(settings, onProgress) {
   let scannedCount = 0;
   let matchedCount = 0;
 
+  // ── P7 scan-time budget instrumentation (plan §9.2) ──────────────────────
+  // Per-phase breakdown so the refetch-vs-cache win is measurable in the
+  // UI (ScannerHeader chip), not just in console timing. performance.mark/
+  // measure gives a trace in the browser Performance panel; the marks are
+  // namespaced trendscan:* so they never collide with React DevTools ones.
+  // No hard cap on scan time (asset count varies) — the phases make the
+  // budget visible.
+  const phases = {};
+  const phase = (name, fn) => {
+    const markStart = `trendscan:${name}:start`;
+    if (typeof performance !== 'undefined' && performance.mark) performance.mark(markStart);
+    const t0 = Date.now();
+    return Promise.resolve(fn()).then(v => {
+      phases[name] = Math.round(((Date.now() - t0) / 1000) * 10) / 10;
+      if (typeof performance !== 'undefined' && performance.measure) {
+        performance.measure(`trendscan:${name}`, markStart);
+      }
+      return v;
+    });
+  };
+
   onProgress({ phase: 'fetching_universe', message: 'Fetching Top 500 (snapshot → CMC → CoinGecko → CoinCap → Binance)…' });
 
-  const assets = await fetchTop500(settings.cgKey);
+  const assets = await phase('universeFetch', () => fetchTop500(settings.cgKey));
   const totalAssets = assets.length;
 
   // Fetch market data (volume and market cap) — snapshot-first (reuses crypto_universe),
   // falls back to CoinGecko top-250-by-volume if snapshot is missing.
   onProgress({ phase: 'fetching_market_data', message: 'Fetching market data (volume, market cap)…' });
-  const cgMarketData = await fetchCGMarketData(settings.cgKey);
+  const cgMarketData = await phase('marketDataFetch', () => fetchCGMarketData(settings.cgKey));
 
   // ── Always fetch 6-exchange aggregated OI (HL + OKX + Bybit + Bitget + Gate + Binance) ──
   // OI/MC ratio uses the SUM across all 6 exchanges regardless of which exchange the
@@ -758,13 +782,15 @@ export async function runScan(settings, onProgress) {
   }
 
   let oiData = { aggregatedOI: new Map(), fundingByExchange: {}, selectedFundingKey: null };
-  try {
-    const { aggregatedOI, fundingByExchange } = await fetchAggregatedOI(snapshot);
-    const selectedFundingKey = fundingKeyForExchange(settings.exchange);
-    oiData = { aggregatedOI, fundingByExchange, selectedFundingKey };
-  } catch (e) {
-    console.warn('[scanEngine] Aggregated OI fetch failed:', e.message);
-  }
+  await phase('oiFetch', async () => {
+    try {
+      const { aggregatedOI, fundingByExchange } = await fetchAggregatedOI(snapshot);
+      const selectedFundingKey = fundingKeyForExchange(settings.exchange);
+      oiData = { aggregatedOI, fundingByExchange, selectedFundingKey };
+    } catch (e) {
+      console.warn('[scanEngine] Aggregated OI fetch failed:', e.message);
+    }
+  });
 
   onProgress({
     phase: 'loading_exchange',
@@ -772,7 +798,7 @@ export async function runScan(settings, onProgress) {
     total: totalAssets
   });
 
-  await preloadExchange(settings.exchange);
+  await phase('exchangePreload', () => preloadExchange(settings.exchange));
 
   // Build filter info message
   const filterParts = [];
@@ -811,7 +837,7 @@ export async function runScan(settings, onProgress) {
   // (10 workers), `done` jumps non-monotonically (3 → 7 → 4 → 11 → 5), causing
   // the progress bar to move backwards. Now using a separate `++scannedCount`
   // counter that only increments.
-  await runWithPool(tasks, settings.concurrency || 5, (_done, match) => {
+  await phase('candleScan', () => runWithPool(tasks, settings.concurrency || 5, (_done, match) => {
     ++scannedCount;
     if (match) {
       results.push(match);
@@ -827,7 +853,7 @@ export async function runScan(settings, onProgress) {
       matched: matchedCount,
       results: [...results]
     });
-  });
+  }));
 
   // Retry pass: re-attempt failed assets via 'auto' resolver with lower concurrency
   if (failedAssets.length > 0) {
@@ -841,12 +867,12 @@ export async function runScan(settings, onProgress) {
     });
     const retrySettings = { ...settings, exchange: 'auto' };
     const retryTasks = failedAssets.map(asset => () => analyzeAsset(asset, retrySettings, cgMarketData, oiData));
-    await runWithPool(retryTasks, 3, (_, match) => {
+    await phase('retryPass', () => runWithPool(retryTasks, 3, (_, match) => {
       if (match) {
         results.push(match);
         matchedCount++;
       }
-    });
+    }));
   }
 
   const duration = ((Date.now() - startTime) / 1000).toFixed(1);
@@ -880,6 +906,8 @@ export async function runScan(settings, onProgress) {
     matched: matchedCount,
     results,
     duration,
+    phases,                                     // P7: per-phase seconds (§9.2)
+    candleCache: getCandleCacheStats(),          // P7: hit/miss so cache wins are visible
     updatedAt: new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
   });
 

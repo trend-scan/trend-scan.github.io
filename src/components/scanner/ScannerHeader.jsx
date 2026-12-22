@@ -142,6 +142,22 @@ export default function ScannerHeader({ settings, scanMeta, onModeChange }) {
           <MetaChip label="Source" value={EXCHANGE_NAMES[settings.exchange] || settings.exchange.toUpperCase()} />
           <MetaChip label="Updated"  value={scanMeta.updatedAt || '—'} />
           <MetaChip label="Duration" value={scanMeta.duration ? `${scanMeta.duration}s` : '—'} />
+          {/* P7 (plan §9.2): per-phase breakdown so cache-vs-refetch wins are
+              visible. Fetch = universeFetch + marketDataFetch + oiFetch +
+              exchangePreload (settings-independent part); cache hit rate shows
+              how much of the re-scan was served warm. */}
+          {scanMeta.phases && (
+            <MetaChip
+              label="Fetch/Scan"
+              value={`${['universeFetch', 'marketDataFetch', 'oiFetch', 'exchangePreload'].reduce((s, k) => s + (scanMeta.phases[k] || 0), 0).toFixed(1)}s + ${scanMeta.phases.candleScan?.toFixed?.(1) ?? '—'}s`}
+            />
+          )}
+          {scanMeta.candleCache && scanMeta.candleCache.totalFetches > 0 && (
+            <MetaChip
+              label="Candle cache"
+              value={`${Math.round((scanMeta.candleCache.hits / scanMeta.candleCache.totalFetches) * 100)}% hit`}
+            />
+          )}
         </div>
       </div>
     </div>

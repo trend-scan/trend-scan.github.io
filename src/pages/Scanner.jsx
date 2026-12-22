@@ -177,7 +177,14 @@ export default function Scanner() {
         throttleRef.current = null;
       }
       setResultsRef.current(p.results);
-      setScanMetaRef.current({ updatedAt: p.updatedAt, duration: p.duration });
+      // P7: phases + candleCache stats ride the same event (may be absent on
+      // tradfi mode — runTradFiScan doesn't emit them yet; header renders '—').
+      setScanMetaRef.current({
+        updatedAt: p.updatedAt,
+        duration: p.duration,
+        phases: p.phases || null,
+        candleCache: p.candleCache || null,
+      });
       return;
     }
 

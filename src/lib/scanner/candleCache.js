@@ -1,0 +1,128 @@
+/**
+ * candleCache.js — P7 browser candle cache (rebuild plan §9).
+ *
+ * Problem: `runScan` fetched candles per asset per timeframe with no
+ * candle-level cache (only _cgMarketCache for CoinGecko market data
+ * existed). Changing a scan setting (EMA length, gate toggles) re-runs
+ * calculateSignals and REFETCHeS every candle — hundreds of exchange API
+ * calls for data that is seconds old.
+ *
+ * Fix: an in-memory cache at the scanEngine call layer, keyed
+ * `(symbol, exchange, timeframe, limit, minCandles)` with a TTL inside the
+ * plan's 60–120s window (90s chosen: long enough to survive a settings
+ * tweak-and-rescan, short enough not to serve stale prices mid-session)
+ * and an entry cap (LRU eviction) so a 500-asset × multi-timeframe scan
+ * can't grow it unbounded across sessions.
+ *
+ * Placement: wraps fetchCandles() where scanEngine calls it — NOT inside
+ * exchanges.js — so explicit-exchange fetches, the auto resolver, and the
+ * retry pass all benefit identically, and the module is testable with a
+ * fake clock and a counting fetcher.
+ *
+ * Only SUCCESSFUL fetches are cached (null/short results are not — a failed
+ * fetch must retry on the next scan, not get pinned for the TTL).
+ * `limit` is part of the key: a deep VWAP fetch (limit 2190) must never be
+ * served from a shallow 300-candle entry.
+ */
+
+const DEFAULT_TTL_MS = 90 * 1000;          // plan §9: 60–120s window
+const DEFAULT_MAX_ENTRIES = 4000;          // 500 assets × ~8 key shapes, headroom
+
+// ── Module-level state (single cache per page, like _cgMarketCache) ─────────
+const _cache = new Map();   // key → { candles, expiresAt } ; Map iteration order = insertion order (LRU basis)
+const _inflight = new Map(); // key → Promise<candles> ; concurrent identical fetches share one request
+const _stats = { hits: 0, misses: 0, evictions: 0 };
+
+let _now = () => Date.now();   // injectable clock for tests
+let _ttlMs = DEFAULT_TTL_MS;
+let _maxEntries = DEFAULT_MAX_ENTRIES;
+
+/**
+ * Test hook: clear cache + counters, optionally inject a fake clock, TTL,
+ * and entry cap. Production code never calls this.
+ * @param {{ now?: () => number, ttlMs?: number, maxEntries?: number }} [opts]
+ */
+export function _resetCandleCacheForTests({ now, ttlMs, maxEntries } = {}) {
+  _cache.clear();
+  _inflight.clear();
+  _stats.hits = 0;
+  _stats.misses = 0;
+  _stats.evictions = 0;
+  if (now) _now = now;
+  else _now = () => Date.now();
+  if (ttlMs != null) _ttlMs = ttlMs;
+  else _ttlMs = DEFAULT_TTL_MS;
+  if (maxEntries != null) _maxEntries = maxEntries;
+  else _maxEntries = DEFAULT_MAX_ENTRIES;
+}
+
+function makeKey(symbol, exchange, timeframe, limit, minCandles) {
+  // JSON key: unambiguous across all shapes (null vs undefined normalized
+  // to '-' so a plain fetchCandles(sym, ex, tf) and one passing the same
+  // effective defaults share an entry).
+  return JSON.stringify([symbol, exchange ?? 'auto', timeframe ?? '4H', limit ?? 300, minCandles ?? null]);
+}
+
+/**
+ * Cached fetchCandles. `fetcher` is injected (the real call site passes a
+ * closure over exchanges.fetchCandles) so tests count calls and the module
+ * has no import cycle with exchanges.js.
+ */
+export async function fetchCandlesCached(fetcher, symbol, exchange, timeframe, limit, minCandles) {
+  const key = makeKey(symbol, exchange, timeframe, limit, minCandles);
+  const now = _now();
+  const entry = _cache.get(key);
+
+  if (entry && entry.expiresAt > now) {
+    // LRU touch: delete+reinsert moves the key to the newest position.
+    _cache.delete(key);
+    _cache.set(key, entry);
+    _stats.hits++;
+    return entry.candles;
+  }
+  if (entry) _cache.delete(key);   // present but expired → drop before refetch
+
+  // In-flight dedupe: analyzeAsset runs under a concurrency pool, so two
+  // workers can request the same (symbol, tf) in the same wave (main +
+  // RSI timeframes, or a rescan racing the previous scan's stragglers).
+  // Sharing the in-flight promise means one fetch for N waiters.
+  const pending = _inflight.get(key);
+  if (pending) {
+    _stats.hits++;
+    return pending;
+  }
+
+  _stats.misses++;
+  const p = (async () => {
+    try {
+      const candles = await fetcher(symbol, exchange, timeframe, limit, minCandles);
+      // Only cache a real result. A null (unknown exchange / total failure) or
+      // an empty array is NOT pinned — the next scan retries the live fetch.
+      if (candles && candles.length > 0) {
+        _cache.set(key, { candles, expiresAt: _now() + _ttlMs });
+        // LRU cap: evict from the OLDEST insertion-order end.
+        while (_cache.size > _maxEntries) {
+          const oldest = _cache.keys().next().value;
+          _cache.delete(oldest);
+          _stats.evictions++;
+        }
+      }
+      return candles;
+    } finally {
+      _inflight.delete(key);
+    }
+  })();
+  _inflight.set(key, p);
+  return p;
+}
+
+export function getCandleCacheStats() {
+  return {
+    entries: _cache.size,
+    hits: _stats.hits,
+    misses: _stats.misses,
+    totalFetches: _stats.hits + _stats.misses,
+    evictions: _stats.evictions,
+    hitRate: _stats.hits + _stats.misses === 0 ? null : _stats.hits / (_stats.hits + _stats.misses),
+  };
+}
