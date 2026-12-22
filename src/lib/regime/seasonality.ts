@@ -22,7 +22,7 @@
  * Data source: /snapshot.json → ken_french field (populated by build_snapshot.js)
  */
 
-import { mean } from './regimeCalculations.js';
+import { mean } from './regimeCalculations.ts';
 
 /**
  * Compute seasonality baselines from Ken French monthly data.
@@ -35,7 +35,7 @@ import { mean } from './regimeCalculations.js';
  *     hml:    [...],
  *   }
  */
-export function computeSeasonality(kenFrench) {
+export function computeSeasonality(kenFrench: Array<Record<string, number | null>>) {
   if (!kenFrench || kenFrench.length === 0) return null;
 
   const factors = ['market', 'smb', 'hml'];
@@ -74,8 +74,8 @@ export function computeSeasonality(kenFrench) {
   return out;
 }
 
-function computeFactorMonthly(data, factor) {
-  const byMonth = {};  // 1-12 → number[]
+function computeFactorMonthly(data: Array<Record<string, number | null>>, factor: string) {
+  const byMonth: Record<number, number[]> = {};  // 1-12 → returns
   for (const d of data) {
     if (!byMonth[d.month]) byMonth[d.month] = [];
     byMonth[d.month].push(d[factor]);
@@ -105,7 +105,13 @@ function computeFactorMonthly(data, factor) {
  * Format a seasonality baseline for display.
  * @returns {string} e.g. "June: +1.0% mean / 70% hit rate (n=30, 30y)"
  */
-export function formatSeasonalityBaseline(baseline, windowKey = 'trailing_30y') {
+export interface SeasonalityWindowStats { n: number; mean_pct: number; hit_rate: number }
+export interface SeasonalityBaseline {
+  month: number;
+  trailing_30y?: SeasonalityWindowStats;
+  full_history?: SeasonalityWindowStats;
+}
+export function formatSeasonalityBaseline(baseline: SeasonalityBaseline | null, windowKey: string = 'trailing_30y') {
   if (!baseline) return '—';
   const w = baseline[windowKey];
   if (!w || w.n === 0) return '—';
@@ -117,7 +123,7 @@ export function formatSeasonalityBaseline(baseline, windowKey = 'trailing_30y') 
 /**
  * Get the current month's baseline for a given factor.
  */
-export function getCurrentMonthBaseline(seasonality, factor) {
+export function getCurrentMonthBaseline(seasonality: Record<string, SeasonalityBaseline[]> | null, factor: string): SeasonalityBaseline | null {
   if (!seasonality?.[factor]) return null;
   const currentMonth = new Date().getMonth() + 1;  // 1-12
   return seasonality[factor].find(b => b.month === currentMonth) || null;

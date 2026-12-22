@@ -31,7 +31,19 @@ export const SIGNAL_THRESHOLDS = {
  * @param {Array} [leaderHistory] - factor_watch_leader_history from snapshot
  * @returns {object|null} unified signal state
  */
-export function computeFactorSignals(fwData, leaderHistory = []) {
+export interface FactorWatchBucket {
+  factors?: Record<string, Record<string, number | null>>;
+  revisions?: Record<string, Record<string, number | null>>;
+}
+export interface FactorWatchData {
+  sp500?: FactorWatchBucket;
+  fw3000?: FactorWatchBucket;
+  baskets?: Record<string, FactorWatchBucket>;
+}
+export function computeFactorSignals(
+  fwData: FactorWatchData | null,
+  leaderHistory: Array<{ date: string; leader: string }> = [],
+) {
   if (!fwData?.sp500?.factors?.momentum) return null;
 
   const spMom = fwData.sp500.factors.momentum;
@@ -129,7 +141,7 @@ export function computeFactorSignals(fwData, leaderHistory = []) {
   };
 }
 
-export const BASKET_TO_CRYPTO_THEME = {
+export const BASKET_TO_CRYPTO_THEME: Record<string, string> = {
   'AI Software & Platforms': 'AI & Compute',
   'AI Infrastructure Leaders': 'AI & Compute',
   'AI Displacement Risk': null,
@@ -147,6 +159,6 @@ export const BASKET_TO_CRYPTO_THEME = {
   'Housing Chain': 'RWA',
 };
 
-export function basketToCryptoTheme(basketName) {
+export function basketToCryptoTheme(basketName: string): string {
   return BASKET_TO_CRYPTO_THEME[basketName] ?? null;
 }

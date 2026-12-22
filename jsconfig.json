@@ -10,6 +10,8 @@
     "lib": ["esnext", "dom"],
     "target": "esnext",
     "checkJs": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
     "skipLibCheck": true,
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,

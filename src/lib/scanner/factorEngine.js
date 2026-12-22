@@ -25,8 +25,8 @@
  *   - Report |z| >= 2 as a flag
  */
 
-import { mean, stddev } from '../regime/regimeCalculations.js';
-import { pairHorizonReturnWithStats, pairYtdReturn } from '../regime/regimePercentile.js';
+import { mean, stddev } from '../regime/regimeCalculations.ts';
+import { pairHorizonReturnWithStats, pairYtdReturn } from '../regime/regimePercentile.ts';
 
 // ─── Factor Score Computations ────────────────────────────────────────────────
 

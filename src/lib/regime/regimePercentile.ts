@@ -17,7 +17,7 @@
  *   // z = 1.8σ, pctile = 96.4 → "above 96.4% of historical 90d windows"
  */
 
-import { adaptiveZ, mean, stddev } from './regimeCalculations.js';
+import { adaptiveZ, mean, stddev } from './regimeCalculations.ts';
 
 /**
  * Compute adaptive z-score AND its percentile against trailing overlapping windows.
@@ -32,7 +32,7 @@ import { adaptiveZ, mean, stddev } from './regimeCalculations.js';
  * @param {number} [lookback=252] - how many historical windows to compare against (~1 trading year)
  * @returns {{z: number, pctile: number}} - z-score and percentile (0-100)
  */
-export function adaptiveZWithPctile(series, shortLen = 90, longLen = 365, lookback = 252) {
+export function adaptiveZWithPctile(series: number[], shortLen: number = 90, longLen: number = 365, lookback: number = 252) {
   if (!series || series.length < shortLen + lookback) {
     return { z: adaptiveZ(series, shortLen, longLen), pctile: 50 };
   }
@@ -70,7 +70,7 @@ export function adaptiveZWithPctile(series, shortLen = 90, longLen = 365, lookba
  * @param {number[]} history - array of historical values
  * @returns {number} percentile 0-100 (50 = median)
  */
-export function percentileOf(current, history) {
+export function percentileOf(current: number, history: number[]): number {
   if (!history || history.length === 0) return 50;
   const below = history.filter(h => h < current).length;
   return (below / history.length) * 100;
@@ -84,7 +84,7 @@ export function percentileOf(current, history) {
  * @param {number} horizonDays - 1, 5, 20, 60
  * @returns {number|null} - decimal return (0.05 = +5%) or null if insufficient data
  */
-export function horizonReturn(prices, horizonDays) {
+export function horizonReturn(prices: number[], horizonDays: number): number | null {
   if (!prices || prices.length < horizonDays + 1) return null;
   const end = prices[prices.length - 1];
   const start = prices[prices.length - 1 - horizonDays];
@@ -98,7 +98,7 @@ export function horizonReturn(prices, horizonDays) {
  *
  * @returns {{ret: number, z: number, pctile: number}|null}
  */
-export function horizonReturnWithStats(prices, horizonDays, lookback = 252) {
+export function horizonReturnWithStats(prices: number[], horizonDays: number, lookback: number = 252) {
   if (!prices || prices.length < horizonDays + 1) return null;
 
   const currentRet = Math.max(-0.95, Math.min(10.0, horizonReturn(prices, horizonDays)));
@@ -151,7 +151,7 @@ export function horizonReturnWithStats(prices, horizonDays, lookback = 252) {
  * @param {number} [lookback=252] - how many overlapping windows to compare against
  * @returns {{ret: number, z: number, pctile: number}|null}
  */
-export function pairHorizonReturnWithStats(seriesA, seriesB, horizonDays, lookback = 252) {
+export function pairHorizonReturnWithStats(seriesA: number[], seriesB: number[], horizonDays: number, lookback: number = 252) {
   if (!seriesA || !seriesB) return null;
 
   // Align the two legs to the trailing minLen points (most recent dates),
@@ -199,7 +199,7 @@ export function pairHorizonReturnWithStats(seriesA, seriesB, horizonDays, lookba
  * @returns {number|null} YTD pair return, or null if either leg doesn't reach
  *   back to the start of the year.
  */
-export function pairYtdReturn(seriesA, seriesB, endTs = Date.now()) {
+export function pairYtdReturn(seriesA: number[], seriesB: number[], endTs: number = Date.now()) {
   if (!seriesA || !seriesB) return null;
   const minLen = Math.min(seriesA.length, seriesB.length);
   if (minLen === 0) return null;
