@@ -1,16 +1,22 @@
 /**
  * Regime Calculations - Core Calculation Functions for MMM Suite
  * Adaptive Z-Score, Nowcast, Classification
+ *
+ * P6 TS port (rebuild plan §6/§7): typed in place, byte-identical runtime
+ * semantics. The engine goldens (tests/golden/regime.json) are the parity
+ * oracle — types describe the EXISTING shapes; annotations are erased by
+ * Node type-stripping (node ≥22.6) and esbuild (Vite), so the emitted JS
+ * is unchanged. No behavioral edits allowed in the port commit class.
  */
 
 // ─── Statistical Helpers ────────────────────────────────────────────────────────
 
-export function mean(arr) {
+export function mean(arr: number[]): number {
   if (!arr || arr.length === 0) return 0;
   return arr.reduce((a, b) => a + b, 0) / arr.length;
 }
 
-export function stddev(arr, mu) {
+export function stddev(arr: number[], mu?: number): number {
   if (!arr || arr.length < 2) return 1;
   if (mu === undefined) mu = mean(arr);
   return Math.sqrt(
@@ -28,7 +34,7 @@ export function stddev(arr, mu) {
  * @param {number} shortWeight - Weight on short z (default: 0.60)
  * @returns {number} adaptive z-score
  */
-export function adaptiveZ(series, shortLen = 90, longLen = 365, shortWeight = 0.60) {
+export function adaptiveZ(series: number[], shortLen: number = 90, longLen: number = 365, shortWeight: number = 0.60): number {
   if (!series || series.length < shortLen) return 0;
 
   const recentSlice = series.slice(-shortLen);
@@ -48,7 +54,7 @@ export function adaptiveZ(series, shortLen = 90, longLen = 365, shortWeight = 0.
 
 // ─── Rolling Statistics ────────────────────────────────────────────────────────
 
-export function sma(series, period) {
+export function sma(series: number[], period: number): number {
   if (!series || series.length === 0) return 0;
   if (series.length < period) {
     return mean(series);
@@ -56,13 +62,13 @@ export function sma(series, period) {
   return mean(series.slice(-period));
 }
 
-export function rollingStd(series, period) {
+export function rollingStd(series: number[], period: number): number {
   if (!series || series.length < period) return 1;
   const slice = series.slice(-period);
   return stddev(slice);
 }
 
-export function ema(series, period) {
+export function ema(series: number[], period: number): number[] {
   if (!series || series.length === 0) return [];
   const k = 2 / (period + 1);
   const result = [series[0]];
@@ -72,13 +78,13 @@ export function ema(series, period) {
   return result;
 }
 
-export function currentEMA(series, period) {
+export function currentEMA(series: number[], period: number): number {
   return ema(series, period).at(-1) ?? 0;
 }
 
 // ─── Rate of Change ───────────────────────────────────────────────────────────
 
-export function pctROC(series, n = 13) {
+export function pctROC(series: number[], n: number = 13): number {
   if (!series || series.length < n + 1) return 0;
   const curr = series[series.length - 1];
   const prev = series[series.length - 1 - n];
@@ -86,18 +92,18 @@ export function pctROC(series, n = 13) {
   return ((curr - prev) / Math.abs(prev)) * 100;
 }
 
-export function yoyROC(series, n = 365) {
+export function yoyROC(series: number[], n: number = 365): number {
   return pctROC(series, n);
 }
 
-export function pointChange(series, n = 13) {
+export function pointChange(series: number[], n: number = 13): number {
   if (!series || series.length < n + 1) return 0;
   return series[series.length - 1] - series[series.length - 1 - n];
 }
 
 // ─── Z-Score to 0-100 ─────────────────────────────────────────────────────────
 
-export function zToScore(z) {
+export function zToScore(z: number): number {
   // Linear mapping: z=0 → 50, z=+2 → 70, z=-2 → 30
   return Math.min(100, Math.max(0, 50 + z * 10));
 }
@@ -110,7 +116,7 @@ export function zToScore(z) {
  * @param {number} deltaPeriod - lookback for change (default: 13)
  * @param {number} normPeriod - normalization window (default: 52)
  */
-export function impulseZ(compositeSeries, deltaPeriod = 13, normPeriod = 52) {
+export function impulseZ(compositeSeries: number[], deltaPeriod: number = 13, normPeriod: number = 52): number {
   if (!compositeSeries || compositeSeries.length < deltaPeriod + normPeriod) return 0;
 
   const deltas = [];
@@ -133,7 +139,7 @@ export function impulseZ(compositeSeries, deltaPeriod = 13, normPeriod = 52) {
  * @param {Array<{value: number, weight: number}>} signals
  * @returns {number} normalized composite z-score
  */
-export function weightedComposite(signals) {
+export function weightedComposite(signals: Array<{ value: number | null, weight: number }>): number {
   const active = signals.filter(s => s.value !== null && !isNaN(s.value));
   if (active.length === 0) return 0;
 
@@ -152,7 +158,7 @@ export function weightedComposite(signals) {
  * @param {number[]} compositeHistory - historical composite z values
  * @returns {{ meZ, impulseZ, nowcast, score }}
  */
-export function computeNowcast(compositeHistory) {
+export function computeNowcast(compositeHistory: number[]): { meZ: number; impulseZ: number; nowcast: number; score: number } {
   if (!compositeHistory || compositeHistory.length === 0) {
     return { meZ: 0, impulseZ: 0, nowcast: 50, score: 50 };
   }
@@ -176,7 +182,8 @@ export function computeNowcast(compositeHistory) {
 const MIDLINE = 50;
 const BAND = 5;
 
-export function classifyQuadrant(growNowcast, inflNowcast) {
+export type Quadrant = 'GOLDILOCKS' | 'OVERHEAT' | 'STAGFLATION' | 'CONTRACTION' | 'TRANSITIONAL';
+export function classifyQuadrant(growNowcast: number, inflNowcast: number): Quadrant {
   const gUp   = growNowcast > MIDLINE + BAND;
   const gDown = growNowcast < MIDLINE - BAND;
   const iUp   = inflNowcast > MIDLINE + BAND;
@@ -189,13 +196,14 @@ export function classifyQuadrant(growNowcast, inflNowcast) {
   return 'TRANSITIONAL';
 }
 
-export function classifyLiquidity(liqNowcast) {
+export type Liquidity = 'LOOSE' | 'NEUTRAL' | 'TIGHT';
+export function classifyLiquidity(liqNowcast: number): Liquidity {
   if (liqNowcast > MIDLINE + BAND) return 'LOOSE';
   if (liqNowcast < MIDLINE - BAND) return 'TIGHT';
   return 'NEUTRAL';
 }
 
-export function classifyRegime(growNowcast, inflNowcast, liqNowcast) {
+export function classifyRegime(growNowcast: number, inflNowcast: number, liqNowcast: number): { quadrant: Quadrant; liquidity: Liquidity; label: string; key: string } {
   const quadrant = classifyQuadrant(growNowcast, inflNowcast);
   const liq     = classifyLiquidity(liqNowcast);
   return {
@@ -208,7 +216,7 @@ export function classifyRegime(growNowcast, inflNowcast, liqNowcast) {
 
 // ─── Season Labels ────────────────────────────────────────────────────────────
 
-export const SEASON_LABELS = {
+export const SEASON_LABELS: Record<Quadrant, { season: string; color: string }> = {
   GOLDILOCKS:   { season: 'SPRING', color: 'var(--scanner-green)' },
   OVERHEAT:     { season: 'SUMMER', color: 'var(--scanner-red)' },
   STAGFLATION:  { season: 'FALL',   color: '#f5c842' },
@@ -216,7 +224,7 @@ export const SEASON_LABELS = {
   TRANSITIONAL: { season: 'FLUX',   color: 'var(--scanner-text3)' },
 };
 
-export const REGIME_COLORS = {
+export const REGIME_COLORS: Record<Quadrant, string> = {
   GOLDILOCKS:   'var(--scanner-green)',
   OVERHEAT:     'var(--scanner-red)',
   STAGFLATION:  '#f5c842',
@@ -224,7 +232,7 @@ export const REGIME_COLORS = {
   TRANSITIONAL: 'var(--scanner-text3)',
 };
 
-export const REGIME_BG_OPACITY = {
+export const REGIME_BG_OPACITY: Record<Liquidity, number> = {
   LOOSE:   0.15,
   NEUTRAL: 0.08,
   TIGHT:   0.04,
@@ -232,7 +240,7 @@ export const REGIME_BG_OPACITY = {
 
 // ─── Grand Composite ─────────────────────────────────────────────────────────
 
-export function computeGrandComposite(growNowcast, inflNowcast, liqNowcast) {
+export function computeGrandComposite(growNowcast: number, inflNowcast: number, liqNowcast: number): number {
   const G_WEIGHT = 0.33;
   const I_WEIGHT = 0.33;
   const L_WEIGHT = 0.34;
@@ -241,7 +249,7 @@ export function computeGrandComposite(growNowcast, inflNowcast, liqNowcast) {
 
 // ─── RSI ──────────────────────────────────────────────────────────────────────
 
-export function computeRSI(series, period = 14) {
+export function computeRSI(series: number[], period: number = 14): number {
   if (!series || series.length < period + 1) return 50;
 
   let gains = 0, losses = 0;
@@ -261,7 +269,7 @@ export function computeRSI(series, period = 14) {
 
 // ─── OBV ─────────────────────────────────────────────────────────────────────
 
-export function computeOBV(prices, volumes) {
+export function computeOBV(prices: number[], volumes: number[]): number[] {
   if (!prices || prices.length === 0) return [];
   const obv = [0];
   for (let i = 1; i < prices.length; i++) {
@@ -281,7 +289,7 @@ export function computeOBV(prices, volumes) {
 
 // ─── Next Execution Date ──────────────────────────────────────────────────────
 
-export function getNextExecutionDate() {
+export function getNextExecutionDate(): Date {
   const now = new Date();
   const firstOfNext = new Date(now.getFullYear(), now.getMonth() + 1, 1);
   let dayOfWeek = firstOfNext.getDay();
