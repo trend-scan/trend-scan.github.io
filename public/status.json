@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-23T00:01:42.338Z",
+  "generated_at": "2026-12-23T01:52:27.388Z",
   "pipeline": "legacy/build_snapshot.js",
-  "prev_snapshot_age_hours": 2,
+  "prev_snapshot_age_hours": 1.9,
   "sections": {
     "crypto_universe": {
       "status": "ok",
@@ -48,13 +48,11 @@
       "series_status": {}
     },
     "etf_flows": {
-      "status": "degraded",
+      "status": "ok",
       "label": "etf_flows",
       "source": "farside",
       "as_of": "2026-12-22T00:00:00.000Z",
-      "series_status": {
-        "ETH": "stale-carried"
-      }
+      "series_status": {}
     },
     "tradfi_ohlcv": {
       "status": "ok",
@@ -68,7 +66,6 @@
     }
   },
   "flagged_sections": [
-    "etf_flows",
     "vix_realtime"
   ],
   "critical_empty": [
