@@ -1,0 +1,68 @@
+# TrendScan — CI (tests, lint, typecheck)
+#
+# Review finding 3 (2026-12-23): no workflow ran the test suite — the
+# 328-test suite (goldens, guard, validator, archive, release discipline)
+# only ran on a developer's machine, and the TypeScript port shipped to
+# main straight from a 20-minute session with no CI at all. This workflow
+# makes the suite a blocking check on every push to main and every PR.
+#
+# Blocking on main means: a red suite is visible immediately at the
+# moment code lands (the deploy gate is separate — see deploy.yml, which
+# now `needs` this workflow's conclusion for push-triggered deploys via
+# workflow_run).
+#
+# Why not merge into deploy.yml? Deploy runs on schedule/dispatch too,
+# where a test failure should NOT block a data-only redeploy of already-
+# shipped code; and keeping CI separate lets PRs run it without dragging
+# Pages artifacts along. The coupling is done through deploy.yml's
+# workflow_run gate (tests must be green for a push-deploy to proceed).
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Lint (errors are blocking; warnings tolerated)
+        # --quiet = errors only. The TS port opened a warnings backlog
+        # (48 in src/lib) that should shrink, but blocking on it today
+        # would just train people to skip CI.
+        run: npm run lint
+
+      - name: Typecheck (BLOCKING)
+        run: npm run typecheck
+
+      - name: Test suite (BLOCKING — goldens, guard, validator, archive)
+        # Hermetic since 2026-12-23: goldens replay committed fixtures
+        # (tests/fixtures/http) and read the committed shard fixture —
+        # no gitignored public/snapshot.tradfi.json needed, so a fresh
+        # checkout passes (the fresh-clone failure that motivated this).
+        run: npm test

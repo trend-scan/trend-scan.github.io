@@ -58,6 +58,50 @@ jobs:
     name: Build & deploy to GitHub Pages
     runs-on: ubuntu-latest
     steps:
+      # ── CI gate (review finding 4, 2026-12-23) ──────────────────────────────
+      # The site builds from main, so an untested push could be live in
+      # minutes. This step refuses to build a push-run whose CI (tests,
+      # lint, typecheck — ci.yml) is not green for THIS exact SHA. Only
+      # gates push runs: schedule/dispatch redeploy already-shipped code
+      # (data-only) and must not be held hostage by a CI run that may not
+      # exist for an old SHA.
+      - name: Require green CI for this SHA (push runs only)
+        if: github.event_name == 'push'
+        uses: actions/github-script@v9
+        with:
+          script: |
+            // The CI workflow starts simultaneously with this deploy on a
+            // push; racing it would red-flag every push deploy. Wait for
+            // in-progress CI runs (poll 30s, up to 15 min) before judging.
+            const sha = context.sha;
+            const list = () => github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner, repo: context.repo.repo,
+              workflow_id: 'ci.yml', head_sha: sha, per_page: 10,
+            });
+            let runs = (await list()).data.workflow_runs;
+            const deadline = Date.now() + 15 * 60 * 1000;
+            while (
+              runs.length > 0 &&
+              runs.every(r => r.status !== 'completed') &&
+              Date.now() < deadline
+            ) {
+              core.info(`CI for ${sha.slice(0, 7)} still ${runs[0].status} — waiting 30s`);
+              await new Promise(r => setTimeout(r, 30_000));
+              runs = (await list()).data.workflow_runs;
+            }
+            if (runs.length === 0) {
+              core.setFailed(`No CI run for ${sha.slice(0, 7)} — push runs require ci.yml (tests) green before deploy.`);
+            } else {
+              const done = runs.filter(r => r.status === 'completed');
+              if (done.length === 0) {
+                core.setFailed(`CI for ${sha.slice(0, 7)} did not finish within 15 min — refusing to deploy untested. Investigate the CI run.`);
+              } else if (!done.some(r => r.conclusion === 'success')) {
+                core.setFailed(`CI not green for ${sha.slice(0, 7)} (conclusions: ${done.map(r => r.conclusion).join(', ')}) — fix tests before deploying.`);
+              } else {
+                core.info(`✓ CI green for ${sha.slice(0, 7)} — proceeding to build & deploy.`);
+              }
+            }
+
       - name: Checkout
         uses: actions/checkout@v4
         with:

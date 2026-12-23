@@ -3,8 +3,41 @@ import pluginJs from "@eslint/js";
 import pluginReact from "eslint-plugin-react";
 import pluginReactHooks from "eslint-plugin-react-hooks";
 import pluginUnusedImports from "eslint-plugin-unused-imports";
+import tseslint from "typescript-eslint";
 
 export default [
+  // TypeScript sources (2026-12-23, review finding 3): the TS port moved
+  // the engines to src/lib/**/*.ts, but the JS-only glob silently stopped
+  // linting them ("File ignored — no matching configuration"). Same rule
+  // set as the JS block below (unused-imports, no-console, hooks rules are
+  // JS/JSX-only), minus type-aware checks — a lint hole is worse than a
+  // strict config that nobody runs.
+  ...tseslint.configs.recommended.map((c) => ({
+    ...c,
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/components/ui/**/*"],
+  })),
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
+    rules: {
+      "@typescript-eslint/no-unused-vars": "off",
+      "unused-imports/no-unused-imports": "error",
+      "unused-imports/no-unused-vars": [
+        "warn",
+        { vars: "all", varsIgnorePattern: "^_", args: "after-used", argsIgnorePattern: "^_" },
+      ],
+      "@typescript-eslint/no-explicit-any": "off",   // staged port: engines still use `any` liberally
+      "@typescript-eslint/no-empty-object-type": "off",
+      // Allow console.warn/error (devtools surfacing), flag console.log.
+      "no-console": ["warn", { allow: ["warn", "error"] }],
+    },
+    plugins: {
+      "unused-imports": pluginUnusedImports,
+    },
+  },
   {
     files: [
       "src/**/*.{js,mjs,cjs,jsx}",
