@@ -249,3 +249,51 @@ adjacent design lesson for the archive module: the module's auth header
 was opt-in, so every new caller silently shipped with it off. The token
 must be wired at every call site, not assumed — the test pins exist
 precisely because "the runner always provides it" was wrong.
+
+
+---
+
+## I-9 · Scanner EMA warmup starvation + fresh-checkout goldens (review findings 1–3, 2026-12-23)
+
+**Class: correctness + test-infrastructure.** External review (2026-12-23)
+found the scan fetched exactly `required = max(EMA/VWAP windows)` candles,
+so an EMA whose length equaled the fetch length had ZERO recurrence steps
+after its SMA seed — "EMA 200" on a 200-bar fetch was a plain 200-bar
+average. Measured on the live shard (462 full-history daily series):
+median 3.1% off the converged value, max 25.7%, fast>mid flipped on
+50/462. The same settings-derived fetch length keyed the candle cache,
+so editing the longest line refetched every candle.
+
+**Fixes** (e616c80): `SCAN_FETCH_DEPTH = 600` fixed per timeframe in both
+engines — max window (500, UI cap) keeps ≥100 warmup bars, and the depth
+is settings-independent so the cache key is stable (minCandles also
+dropped from the key: it is a source-selection gate, not a fetch
+parameter). OKX paging added (`after=` walk, 300/call, verified 1440
+daily bars live) across spot/perps/okxTradfi. The snapshot path stays
+data-capped at the builder's 250-bar collection — documented, bounded,
+and a data-lineage change to deepen (needs owner sign-off).
+
+**Live bug found by the fix's own golden:** `analyzeAsset`'s RSI gate
+`rsi >= rsiMin && rsi <= rsiMax` evaluated `55 <= null` → false, so the
+crypto scanner rejected EVERY asset whenever the RSI filter was enabled
+with unset bounds — the UI's default state. Exactly the untested-port
+risk the review flagged. Fixed to the tradfi engine's null-safe shape
+and pinned by the new cryptoScan golden (the port's goldens covered
+tradfi + board but never the main crypto scanner).
+
+**Fresh-checkout failure (blocked CI adoption):** capture_goldens.mjs and
+record_http.mjs read the gitignored `public/snapshot.tradfi.json`
+directly — every fresh clone failed the suite. Both now read the
+committed replay fixture (`tests/fixtures/http/misc/dc0f44cd…`), the same
+bytes the engines replay: goldens hermetic by construction.
+
+**CI adopted** (ee9a3aa): ci.yml runs lint + typecheck + the 334-test
+suite on every push/PR — previously NO workflow ran the tests, and the TS
+port landed without any. Lint hole closed (TS sources were silently
+unlinted). Deploy push-runs now require CI green for the exact SHA
+(polls up to 15 min for the simultaneous CI run; schedule/dispatch stay
+ungated). Verified live: CI run #1 green, deploy #2134 passed the gate.
+
+Tests: scan_depth.test.js (5 pins), archive.test.js ladder-integrity
+case (finding 5: dedup host cited by a kept pointer survives the prune).
+Suite 334 / 332 pass / 0 fail; fresh-checkout simulation green.
