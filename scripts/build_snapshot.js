@@ -2410,8 +2410,11 @@ async function main() {
       // reads them for the as_of envelope field.
       tradfi_ohlcv: tradfiOHLCV,
       factor_watch: factorWatch,
-      // N-3: null value — deriveAsOf returns null, envelope carries no as_of
-      cmc_trending,
+      // N-3: null value — deriveAsOf returns null, envelope carries no as_of.
+      // (Explicit key: object shorthand `cmc_trending,` would reference a
+      // VARIABLE of that name, which does not exist — the variable is
+      // cmcTrending. Exactly the deploy #2137 failure.)
+      cmc_trending: cmcTrending,
       fred,
       crypto_universe: cryptoUniverse,
       coingecko_top: coingecko,
