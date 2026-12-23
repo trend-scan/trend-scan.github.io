@@ -42,6 +42,32 @@ the source of truth; this doc must never re-list the keys (drift risk).
 Envelope: additive-only `schema_version` + `sections`; `E1` in the gate
 refuses undeclared top-level keys; `E2` enforces the metadata-only rule.
 
+### §2a — Remaining data-path debt (N-2, 2026-12-23 review; sequenced after integrity)
+
+Shipped now: minified snapshot.json + status.json (33% off the every-page
+payload), shallow deploy checkout (the gh-pages shuttle's fetch-depth: 0
+vestige), tradfi content-addressed dedup actually working (N-1).
+
+Deliberately deferred (each is a workflow-architecture change, not a
+patch — do them as one designed step, not opportunistically):
+1. **Single atomic publish.** Today: refresh commits to main → dispatches
+   deploy → deploy rebuilds the site from scratch. Two runs, a dispatch,
+   a verify-poll, and a full vite build per data refresh. Target: refresh
+   publishes data-only artifacts (archive + a dist-cached path) and the
+   site consumes them without a rebuild.
+2. **Cached dist.** A code push builds; a data refresh should not. Needs
+   either a Pages artifact cache keyed by SHA or serving snapshot data
+   from the archive with a thin index.html.
+3. **Repo growth from data commits** stops when (1)+(2) land: snapshot.json
+   + status.json leave main (~4 commits/day × ~1.1MB). Until then the
+   archive carries history and main grows slowly (~4.4MB/day pre-commit
+   compression).
+
+App-side performance (per-domain slices, columnar tradfi, worker compute,
+virtualized tables, IndexedDB SWR — the 22MB lazy load and full-file
+first paint) remains sequenced AFTER the data path: integrity before
+speed, unchanged.
+
 ## 3. Release discipline (v1 gap: data runs could ship unapproved code)
 
 v1 let any data run rebuild from "current code", so code that failed app
@@ -76,8 +102,13 @@ escalating strictness: (1) status quo + CI gate (current); (2) deploy
 builds from `release/current` too (site and data share one approval —
 adds tag-move latency to every site ship); (3) deploy builds from
 `release/current` for code-touching pushes only, from `main` for
-data-only commits (needs a paths filter — more moving parts). Decision
-needed from the owner; until then (1) is the documented default.
+data-only commits (needs a paths filter — more moving parts). Decision (2026-12-23, reviewer + maintainer converge): **option 1 —
+status quo + CI gate** is the standing policy. The CI gate is a real
+mechanical floor (a push cannot deploy without a green 339-test run for
+the exact SHA); option 2 taxes every ship with a tag move; option 3
+(paths-filtered hybrid) adds moving parts for an exposure that has not
+materialized. Revisit option 3 ONLY if an unreviewed green-CI push
+actually causes a live incident.
 
 ## 4. Envelope extension: per-section `sections_meta` (new design work)
 

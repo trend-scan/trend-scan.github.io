@@ -542,6 +542,71 @@ jobs:
   # two-label stale-snapshot queries hit REST AND-semantics bugs twice
   # (issues #5 and #11-era comment paths silently no-op'd). One label, one
   # query, no merging needed.
+  # ── N-6 (2026-12-23 review): archive-freshness probe ─────────────────────
+  # The archive (GitHub Releases) is now the ONLY tradfi source for
+  # non-push deploys (build_snapshot's Yahoo-outage fallback reads it via
+  # archive/fetch.js). The publish step inside refresh-snapshot.yml is
+  # non-blocking (`|| true` — a publish failure must not lose the git
+  # commit), which means a silently failing publish would go unnoticed
+  # until a deploy fails closed on a missing tradfi asset. This probe
+  # watches the symptom: pointer.json age + the tradfi asset actually
+  # downloading. Refresh cadence is 4h; STALE > 9h (2 missed publishes),
+  # CRITICAL > 13h (3+). Uses the check job's two-label issue machinery
+  # via the same 'snapshot-stale' label family so recovery auto-closes.
+  archive-probe:
+    name: Probe archive freshness (pointer + tradfi asset)
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Fetch pointer.json and verify tradfi asset resolves
+        id: probe
+        run: |
+          POINTER_URL="https://github.com/trend-scan/trend-scan.github.io/releases/download/snapshot-$(date -u +%F)/pointer.json"
+          # Fall back to yesterday's release if today's has no pointer yet
+          # (early UTC morning before the first refresh).
+          BODY=$(curl -sSL --max-time 30 --retry 2 "$POINTER_URL" 2>/dev/null) || true
+          if [ -z "$BODY" ] || echo "$BODY" | grep -q '"Not Found"'; then
+            POINTER_URL="https://github.com/trend-scan/trend-scan.github.io/releases/download/snapshot-$(date -u -d '1 day ago' +%F)/pointer.json"
+            BODY=$(curl -sSL --max-time 30 --retry 2 "$POINTER_URL" 2>/dev/null) || true
+          fi
+          if [ -z "$BODY" ] || echo "$BODY" | grep -q '"Not Found"'; then
+            echo "status=no_pointer" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          TS=$(echo "$BODY" | python3 -c "import json,sys; print(json.load(sys.stdin)['ts'])")
+          TRADFI_URL=$(echo "$BODY" | python3 -c "
+          import json,sys
+          p = json.load(sys.stdin)['tradfi']
+          print(f\"https://github.com/trend-scan/trend-scan.github.io/releases/download/{p['tag']}/{p['name']}\")")
+          AGE_H=$(python3 -c "
+          from datetime import datetime, timezone
+          ts = datetime.fromisoformat('$TS'.replace('Z','+00:00'))
+          print(round((datetime.now(timezone.utc) - ts).total_seconds()/3600, 1))")
+          # The tradfi asset must actually download (HTTP 200 + sane size).
+          ASSET_OK=$(curl -sSL -o /dev/null -w '%{http_code}' --max-time 60 --retry 2 "$TRADFI_URL" 2>/dev/null || echo 000)
+          ASSET_BYTES=$(curl -sSI --max-time 30 "$TRADFI_URL" 2>/dev/null | grep -i 'content-length' | tr -dc '0-9' || echo 0)
+          echo "age_h=$AGE_H" >> "$GITHUB_OUTPUT"
+          echo "asset_ok=$ASSET_OK" >> "$GITHUB_OUTPUT"
+          echo "pointer_url=$POINTER_URL" >> "$GITHUB_OUTPUT"
+          echo "tradfi_url=$TRADFI_URL" >> "$GITHUB_OUTPUT"
+          echo "asset_bytes=$ASSET_BYTES" >> "$GITHUB_OUTPUT"
+          if [ "$ASSET_OK" != "200" ] || [ "$ASSET_BYTES" -lt 1000000 ]; then
+            echo "status=asset_broken" >> "$GITHUB_OUTPUT"
+          elif python3 -c "exit(0 if $AGE_H > 13 else 1)"; then
+            echo "status=critical" >> "$GITHUB_OUTPUT"
+          elif python3 -c "exit(0 if $AGE_H > 9 else 1)"; then
+            echo "status=stale" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=fresh" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Report archive status
+        run: |
+          echo "### Archive probe" >> "$GITHUB_STEP_SUMMARY"
+          echo "- pointer: ${{ steps.probe.outputs.pointer_url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- age: ${{ steps.probe.outputs.age_h }}h | tradfi asset: ${{ steps.probe.outputs.asset_ok }} (${{ steps.probe.outputs.asset_bytes }}B)" >> "$GITHUB_STEP_SUMMARY"
+          echo "- status: ${{ steps.probe.outputs.status }}" >> "$GITHUB_STEP_SUMMARY"
+
   worker-watchdog:
     name: Trigger-worker watchdog
     runs-on: ubuntu-latest

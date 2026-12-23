@@ -105,7 +105,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # need full history to push back to gh-pages
+          # N-2b (2026-12-23): fetch-depth 1. The old comment ("need full
+          # history to push back to gh-pages") described the P4/P9-removed
+          # data shuttle; the deploy now ships dist/ via the Pages artifact
+          # API (actions/deploy-pages) — nothing reads history at all.
+          fetch-depth: 1
 
       - name: Setup Node
         uses: actions/setup-node@v4

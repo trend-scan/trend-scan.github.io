@@ -1,14 +1,14 @@
 # TrendScan — Snapshot Refresh (4× daily, 7 days/week)
 #
 # This is a lightweight workflow that ONLY refreshes the snapshot data.
-# It commits snapshot.json (small, ~1.4MB) to main, then publishes the
-# full run (snapshot + status + tradfi) to the P4-1 archive on GitHub
-# Releases (scripts/archive/publish.js) — one release per UTC day, gz
-# assets, content-addressed tradfi. This prevents Git repository bloat:
-# committing a 22MB file ~9× daily to main would add ~200MB/day to .git
-# history. (Until 2026-12-23 the large file rode a gh-pages data-shuttle
-# branch instead; that shuttle was deleted by P4/P9 — the archive
-# replaced it, and deploy.yml fetches tradfi from it.)
+# It commits snapshot.json + status.json (minified, ~1.1MB + ~1KB) to
+# main, then publishes the full run (snapshot + status + tradfi) to the
+# P4-1 archive on GitHub Releases (scripts/archive/publish.js) — one
+# release per UTC day, gz assets, tradfi content-addressed BY BAR CONTENT
+# (N-1, 2026-12-23: unchanged bars dedup to one stored asset, ever).
+# The 22MB tradfi file is gitignored and never committed. (Until
+# 2026-12-23 it rode a gh-pages data-shuttle branch; the archive replaced
+# it, and build_snapshot's outage fallback reads it via archive/fetch.js.)
 #
 # Schedule: 04:00, 10:00, 16:00, 22:00 UTC (7 days a week, every 6 hours)
 #   - 04:00 UTC = 12am ET (catches overnight ETF flow data from Farside)
@@ -76,7 +76,12 @@ jobs:
       - name: Checkout release tag (P2-5)
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # need full history for cross-branch push
+          # Full history: the run checks out the release/current TAG then
+          # pushes a new commit to main — git needs enough history to create
+          # a parent-linked commit that main will accept (push rejects
+          # shallow-cut parents). Verified needed; do not "optimize" to
+          # fetch-depth: 1 without testing a full refresh cycle.
+          fetch-depth: 0
           # ⚠️ P2-5 release discipline (2026-12-22): data runs build ONLY from
           # the approved release tag, never from raw main — a push to main
           # that hasn't passed app checks cannot enter the data path until

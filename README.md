@@ -1,6 +1,6 @@
 # TrendScan
 
-Multi-source crypto + tradfi market scanner with macro regime monitoring. Deployed as a static site on GitHub Pages with 4× daily server-side data refreshes via GitHub Actions + Cloudflare Workers.
+Multi-source crypto + tradfi market scanner with macro regime monitoring. Deployed as a static site on GitHub Pages; data refreshes 4× daily (04:00/10:00/16:00/22:00 UTC) via a Cloudflare Worker trigger + GitHub Actions, snapshot history archived on GitHub Releases (content-addressed).
 
 ## Pages
 
@@ -15,13 +15,15 @@ Multi-source crypto + tradfi market scanner with macro regime monitoring. Deploy
 
 ```
 [Client Browser]
-  ├─ Loads index.html (with inlined Vite bundle)
-  ├─ Reads /snapshot.json (~1.1 MB: FRED macro + CoinGecko top + crypto_universe
-  │     (CMC top-500 with tags + supply + multi-tf changes) + Fear & Greed +
-  │     ETF flows + signal metrics + crypto factors + regime history +
-  │     tradfi breadth history + VIX + Ken French + FactorWatch + global metrics)
+  ├─ Loads index.html + Vite bundle
+  ├─ Reads /snapshot.json (minified, ~1.1 MB: FRED macro + CoinGecko top +
+  │     crypto_universe (CMC top-500 with tags + supply + multi-tf changes) +
+  │     Fear & Greed + ETF flows + signal metrics + crypto factors + regime
+  │     history + tradfi breadth history + VIX + Ken French + FactorWatch +
+  │     global metrics) — 33 legacy top-level keys, frozen contract
   ├─ Lazy-loads /snapshot.tradfi.json (only on Board/Macro pages — ~22 MB of
-  │     OHLCV for ~470 tradfi tickers)
+  │     OHLCV for ~470 tradfi tickers); scanner fetches a FIXED 600-bar
+  │     history per timeframe (EMA warmup) with a 90s candle cache
   ├─ Live fetches crypto OHLC via sourceResolver (auto fallback):
   │     OKX Perps → Bybit → Kraken → Hyperliquid → Yahoo Crypto →
   │     Binance Spot → Binance Perps → CoinGecko → (opt-in: Massive/Polygon)
@@ -33,20 +35,32 @@ Multi-source crypto + tradfi market scanner with macro regime monitoring. Deploy
   └─ Computes regime signals, factor scores, breadth — all client-side
 
 [GitHub Actions]
-  ├─ refresh-snapshot.yml (4× daily 7 days/week at 04:00/10:00/16:00/22:00 UTC)
+  ├─ ci.yml (every push to main + every PR) — BLOCKING: eslint, tsc,
+  │     the full node:test suite (339 tests) incl. engine goldens on
+  │     committed record-replay fixtures
+  ├─ refresh-snapshot.yml (4× daily at 04:00/10:00/16:00/22:00 UTC, worker-fired)
+  │     ├─ Checks out the release/current TAG (approved code, not main)
   │     ├─ Runs scripts/build_snapshot.js with FRED_API_KEY + CMC_API_KEY secrets
   │     ├─ Fetches FRED + CoinGecko + CMC (top-500 + tags + global metrics) +
-  │     │   Fear&Greed + Ken French + CBOE VIX + Yahoo tradfi (470 tickers) +
-  │     │   Farside ETF flows + Binance OI + crypto factors + signal metrics
-  │     ├─ Computes crypto factors + signal metrics (BTC/Majors/Cash verdicts)
-  │     ├─ Writes public/snapshot.json (~1.1 MB) → commits to main
-  │     ├─ Writes public/snapshot.tradfi.json (~22 MB) → pushes to gh-pages branch (bypasses main)
+  │     │   Fear&Greed + Ken French + VIX (CBOE 403 → Yahoo-derived) +
+  │     │   Yahoo tradfi (470 tickers) + Farside ETF flows + Binance OI +
+  │     │   crypto factors + signal metrics
+  │     ├─ Pre-publish contract gate (validate_snapshot.js) REFUSES bad data
+  │     ├─ Writes public/snapshot.json (~1.1 MB minified) + status.json → commits to main
+  │     ├─ Publishes the archive to GitHub Releases (publish.js): snapshot +
+  │     │   status gz'd per-run, tradfi CONTENT-ADDRESSED (deduped by bar
+  │     │   content — unchanged bars are stored once, ever), pointer.json
+  │     │   resolves entries; retention ladder prunes >90d dailies to
+  │     │   year/quarter/week anchors
   │     └─ Dispatches deploy.yml to rebuild + redeploy
   └─ deploy.yml (on push to main + daily at 23:00 UTC)
-        ├─ Builds the Vite bundle
-        ├─ Fetches snapshot.tradfi.json from gh-pages branch
-        ├─ Copies both snapshot files into dist/
-        └─ Pushes dist/ to gh-pages branch → live site updates
+        ├─ CI GATE: push runs require a green ci.yml run for the exact SHA
+        │     (polls the simultaneously-started CI run, up to 15 min)
+        ├─ Builds the Vite bundle from the checked-out commit
+        ├─ Copies the committed snapshot files into dist/
+        └─ Ships dist/ via the Pages artifact API (no gh-pages branch —
+           the data shuttle was removed 2026-12-23; big files live in
+           the Releases archive)
 ```
 
 ## Quick start (local dev)
@@ -83,11 +97,8 @@ Without `CMC_API_KEY`: the snapshot falls back to CoinGecko top-250-by-volume (s
 ### 4. Ensure GitHub Pages is configured
 
 1. Go to **Settings** → **Pages**
-2. Source: **Deploy from a branch**
-3. Branch: `gh-pages` / root
-4. Save
-
-(If `gh-pages` doesn't exist yet, the deploy workflow will create it on the first run.)
+2. Source: **GitHub Actions** (the deploy ships `dist/` via the Pages
+   artifact API — no `gh-pages` branch exists anymore)
 
 ### 5. Push to main
 
@@ -98,10 +109,9 @@ git push origin main
 ```
 
 The `deploy.yml` workflow will:
-1. Install deps
-2. Run `scripts/build_snapshot.js` with your `FRED_API_KEY` + `CMC_API_KEY` secrets
-3. Build the Vite bundle
-4. Push to `gh-pages` branch
+1. Install deps (ci.yml runs lint + typecheck + the test suite on your push)
+2. Build the Vite bundle from the pushed commit
+3. Ship `dist/` through the Pages artifact API
 
 Your site at `https://trend-scan.github.io/` will be live within ~2 minutes.
 
@@ -211,7 +221,14 @@ Series marked "snapshot (FRED only)" cannot be fetched from the browser (FRED is
 ### `.github/workflows/deploy.yml`
 
 - Triggers on: push to main, daily at 23:00 UTC, manual dispatch
-- Builds the site, fetches FRED data, deploys to `gh-pages` branch
+- Push runs are GATED: requires a green ci.yml (tests) run for the exact SHA
+- Builds the site, deploys `dist/` through the Pages artifact API
+
+### `.github/workflows/ci.yml`
+
+- Triggers on: every push to main, every PR, manual dispatch
+- Blocking gate: eslint (errors), tsc, the full 339-test node:test suite
+- The suite is hermetic — goldens replay committed fixtures; a fresh clone passes
 
 ### `.github/workflows/refresh-snapshot.yml`
 
@@ -225,6 +242,9 @@ Series marked "snapshot (FRED only)" cannot be fetched from the browser (FRED is
 
 - Triggers: every 2 hours, 24/7 (`0 */2 * * *`)
 - Fetches live `snapshot.json`, checks `generated_at` age
+- Archive probe (N-6): fetches the release pointer.json, checks its age
+  (STALE >9h, CRITICAL >13h) and verifies the tradfi asset downloads —
+  the archive is the tradfi source for outage fallbacks
 - Thresholds: FRESH <8h, STALE 8-24h, CRITICAL >24h
 - Auto-opens GitHub Issues with `stale-snapshot` / `stale-snapshot-critical` labels
 - Auto-closes issues when snapshot recovers (prevents issue rot)
@@ -248,7 +268,7 @@ npm test                 # 149-test suite (signal compute + orthogonal + factor 
 
 ## Snapshot keys
 
-`snapshot.json` (~1.1 MB) contains 28 top-level keys built by `scripts/build_snapshot.js`:
+`snapshot.json` (~1.1 MB minified) contains 33 legacy top-level keys (frozen contract, additive-only) + the `schema_version`/`sections` envelope, built by `scripts/build_snapshot.js`. A `sections` entry appears for any non-ok section (`empty-upstream`, `stale-carried`, `degraded`, `dormant` — e.g. `cmc_trending` is dormant since CMC's free-tier 403):
 
 | Key | Description | Source |
 |-----|-------------|--------|
@@ -293,9 +313,10 @@ npm test                 # 149-test suite (signal compute + orthogonal + factor 
 .
 ├── .github/
 │   ├── workflows/
-│   │   ├── deploy.yml                # Build + deploy to gh-pages
-│   │   ├── refresh-snapshot.yml      # Refresh snapshot data 4× daily
-│   │   └── snapshot-health-check.yml # Every 2h: staleness check + auto-issue
+│   │   ├── ci.yml                    # Every push/PR: lint + tsc + tests (blocking)
+│   │   ├── deploy.yml                # Build + Pages artifact deploy (CI-gated on push)
+│   │   ├── refresh-snapshot.yml      # Refresh snapshot data 4× daily + archive publish
+│   │   └── snapshot-health-check.yml # Every 2h: staleness + archive-freshness probes
 │   ├── ISSUE_TEMPLATE/               # Bug / feature / data issue templates
 │   └── PULL_REQUEST_TEMPLATE.md      # PR checklist
 ├── config/
@@ -476,7 +497,7 @@ Set the worker token via `wrangler secret put WORKER_TOKEN` and the client token
 
 ### Git Repository Size
 
-`snapshot.tradfi.json` (~22 MB) is pushed directly to the `gh-pages` branch, NOT committed to `main`. This prevents Git history bloat — committing a 22 MB file 4× daily to main would add ~88 MB/day to the `.git` folder.
+`public/snapshot.tradfi.json` (~22 MB) is gitignored and never committed. Each refresh publishes it (gzip'd, content-addressed by bar content — unchanged bars are stored once, ever) to GitHub Releases via `scripts/archive/publish.js`; `pointer.json` on the day's release resolves which asset to fetch, and a retention ladder keeps >90d dailies only as year/quarter/week anchors. `snapshot.json` (~1.1 MB minified) + `status.json` still commit to main ~4× daily — the remaining known repo-growth item (see REBUILD_PLAN §2, single-publish step).
 
 ## License
 

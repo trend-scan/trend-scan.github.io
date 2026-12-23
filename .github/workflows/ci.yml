@@ -1,7 +1,8 @@
 # TrendScan — CI (tests, lint, typecheck)
 #
 # Review finding 3 (2026-12-23): no workflow ran the test suite — the
-# 328-test suite (goldens, guard, validator, archive, release discipline)
+# full test suite (goldens, guard, validator, archive, release discipline —
+# 339 tests as of 2026-12-23; do not hardcode beyond comments: the suite grows)
 # only ran on a developer's machine, and the TypeScript port shipped to
 # main straight from a 20-minute session with no CI at all. This workflow
 # makes the suite a blocking check on every push to main and every PR.
