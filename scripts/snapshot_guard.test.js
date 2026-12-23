@@ -28,6 +28,7 @@ import {
   guardSnapshot,
   markSection,
   deriveAsOf,
+  factorWatchCarryDecision,
   SECTION_SOURCES,
 } from './snapshot_guard.js';
 const guardModule = { deriveAsOf, SECTION_SOURCES };
@@ -410,4 +411,37 @@ test('P5: ok sections still get NO as_of in the envelope (failing-only, plan §4
       assert.equal(env.sections[name], undefined, `ok section ${name} must not appear in envelope`);
     }
   }
+});
+
+// ── N-4 (2026-12-23 review): factor_watch carry ages by VINTAGE, not scrape time ──
+test('factorWatchCarryDecision: fresh as_of vintage carries even when the scrape timestamp is old', () => {
+  const NOW = Date.parse('2026-12-23T06:00:00Z');
+  // Late-evening scrape (timestamp 30h ago — e.g. a skipped run) of site
+  // data dated yesterday 20:00 (as_of 10h ago): the OLD timestamp-based
+  // carry would refuse this; the vintage says the data is current — carry.
+  const prevFw = { as_of: '2026-12-22T20:00:00Z', timestamp: '2026-12-21T00:00:00Z' };
+  const d = factorWatchCarryDecision(prevFw, NOW);
+  assert.ok(d.carry, `as_of 10h old must carry (got vintageAgeH=${d.vintageAgeH.toFixed(1)})`);
+});
+
+test('factorWatchCarryDecision: stale as_of vintage is refused even when the scrape timestamp is fresh', () => {
+  const NOW = Date.parse('2026-12-23T06:00:00Z');
+  // A scrape 2h ago of data whose site date is 3 days old: timestamp-based
+  // carry would accept it; vintage refuses. (Bare date = midnight UTC.)
+  const prevFw = { as_of: '2026-12-20T00:00:00Z', timestamp: '2026-12-23T04:00:00Z' };
+  const d = factorWatchCarryDecision(prevFw, NOW);
+  assert.ok(!d.carry, `as_of 3d old must NOT carry (got vintageAgeH=${d.vintageAgeH})`);
+});
+
+test('factorWatchCarryDecision: pre-as_of snapshots fall back to timestamp; garbage refuses', () => {
+  const NOW = Date.parse('2026-12-23T06:00:00Z');
+  // Legacy payload without as_of: timestamp is the only vintage signal
+  // (6h old — inside the cap).
+  const legacy = { timestamp: '2026-12-23T00:00:00Z' };
+  assert.ok(factorWatchCarryDecision(legacy, NOW).carry, 'legacy timestamp-only carry');
+  // Neither field parseable → NaN age → refuse (fail-closed).
+  const garbage = { as_of: 'not-a-date', timestamp: null };
+  const d = factorWatchCarryDecision(garbage, NOW);
+  assert.ok(!d.carry, 'undeterminable vintage must refuse');
+  assert.ok(!Number.isFinite(d.vintageAgeH));
 });

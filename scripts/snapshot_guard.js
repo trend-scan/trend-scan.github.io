@@ -129,6 +129,35 @@ export function carryForward({ label, fresh, prev, prevSnapshot, maxAgeHours = 2
  *          seriesStatus lists ONLY non-ok keys (absence = ok), matching the
  *          plan §5.2 envelope example.
  */
+/**
+ * FactorWatch carry decision (N-4, 2026-12-23 review): age the previous
+ * data by its DATA VINTAGE (.as_of — the FactorWatch site's own date),
+ * not by scrape time (.timestamp — when our scraper happened to run).
+ * Those diverge by up to a day; a timestamp-based carry can refuse a
+ * still-current vintage or accept a two-day-old one. Falls back to
+ * .timestamp for pre-as_of snapshots (both parse-fail → NaN → refuse: a
+ * vintage we cannot determine is not one we can vouch for).
+ * @returns {{carry: boolean, vintageAgeH: number, vintageMs: number}}
+ */
+export function factorWatchCarryDecision(prevFw, nowMs = Date.now()) {
+  // Try as_of first, then timestamp; each must PARSE (Number.isFinite) —
+  // `||` alone is wrong: NaN || 0 collapses to epoch-0 (a pin test caught
+  // this), and new Date(null).getTime() is 0, a falsy epoch. Explicit
+  // finite checks, NaN when neither parses (callers treat NaN as refuse).
+  let vintageMs = NaN;
+  const asOfMs = Date.parse(prevFw?.as_of);
+  if (Number.isFinite(asOfMs)) vintageMs = asOfMs;
+  else if (typeof prevFw?.timestamp === 'string' || prevFw?.timestamp instanceof Date) {
+    // typeof guard: new Date(null).getTime() is 0 (epoch), NOT NaN — a null
+    // timestamp would masquerade as a 1970 vintage and refuse-by-age for
+    // the wrong reason (pin test caught the shape).
+    const tsMs = new Date(prevFw.timestamp).getTime();
+    if (Number.isFinite(tsMs) && tsMs > 0) vintageMs = tsMs;
+  }
+  const vintageAgeH = (nowMs - vintageMs) / 3.6e6;
+  return { carry: Number.isFinite(vintageAgeH) && vintageAgeH < 24, vintageAgeH, vintageMs };
+}
+
 export function carryDictPerKey({ label, fresh, prev, prevSnapshot, maxAgeHours = 24, keyIsEmpty = defaultIsEmpty, keyCarryable = null, includePrevKeys = false }) {
   const value = { ...(fresh || {}) };
   const seriesStatus = {};
@@ -215,7 +244,10 @@ export const SECTION_SOURCES = {
  *   ken_french      rows: {year, month, ...}              → Date(year, month+1, 0)
  *                  (month is 1-based in the file; Date's is 0-based — the
  *                  last day of the observation month)
- *   factor_watch    self-reports {timestamp, as_of}       → as_of
+ *   factor_watch    self-reports {timestamp, as_of}       → timestamp
+ *                   (scrape time — as_of is the SITE's own date; the guard
+ *                   uses scrape time for envelope as_of, while the carry
+ *                   decision (factorWatchCarryDecision) uses as_of vintage)
  *   tradfi_ohlcv    {sym: [{t,o,h,l,c,v}]}                → max candle t
  *   dict sections without dates (coingecko_top, binance_oi, vix quotes,
  *   global_metrics, crypto_universe rows) → null: no date IN the data, so
@@ -398,8 +430,10 @@ export function guardSnapshot({ prevSnapshot, sections, preGuarded = {} }) {
   //   ken_french monthly factor table     — 30d (published monthly)
   //   coingecko_top/global_metrics        — 24h (price-derived)
   //   binance_oi                          — 24h (price-derived)
-  //   cmc_trending                        — 30d (already carried verbatim in
-  //                                          main(); guarded here for status)
+  //   cmc_trending                        — NOT in this list: the fetch is
+  //                                          dead (CMC free-tier 403); main()
+  //                                          marks it dormant (N-3) and ships
+  //                                          null — no carry, no cap needed
   const wholeSections = [
     ['crypto_universe', 24, v => Object.keys(v || {}).length < 400],
     ['coingecko_top', 24, null],
@@ -423,12 +457,17 @@ export function guardSnapshot({ prevSnapshot, sections, preGuarded = {} }) {
     // local P0-2 build leaked the carried crypto_universe (~600 KB) into
     // snapshot.sections.crypto_universe.value, nearly doubling the file.
     // P5: attach source + derived as_of alongside the P0 status fields.
+    // N-5 (2026-12-23): a section value that self-reports .source WINS over
+    // the static map — the shipped data knows its real provenance (e.g.
+    // vix_realtime derives from Yahoo's ^VIX daily bar when CBOE 403s, issue
+    // #18; the static 'cboe' label was a machine-readable lie).
     const asOfMs = r.status !== 'ok' ? deriveAsOf(name, r.value) : null;
+    const selfSource = r.value && typeof r.value === 'object' && typeof r.value.source === 'string' ? r.value.source : null;
     sectionStatus[name] = {
       status: r.status,
       label: r.label,
       ...(r.detail != null ? { detail: r.detail } : {}),
-      ...(SECTION_SOURCES[name] ? { source: SECTION_SOURCES[name] } : {}),
+      ...((selfSource || SECTION_SOURCES[name]) ? { source: selfSource || SECTION_SOURCES[name] } : {}),
       ...(r.as_of != null
         ? { as_of: r.as_of }
         : (asOfMs != null ? { as_of: new Date(asOfMs).toISOString() } : {})),
@@ -485,10 +524,12 @@ export function guardSnapshot({ prevSnapshot, sections, preGuarded = {} }) {
   // stale-carried tradfi was a lie-by-omission (the data's vintage is
   // derivable from its candles, and factor_watch self-reports).
   for (const [name, status] of Object.entries(preGuarded)) {
+    // N-5: same self-reported-source override as the wholeSections loop.
+    const selfSource = sections[name] && typeof sections[name] === 'object' && typeof sections[name].source === 'string' ? sections[name].source : null;
     sectionStatus[name] = {
       status,
       label: name,
-      ...(SECTION_SOURCES[name] ? { source: SECTION_SOURCES[name] } : {}),
+      ...((selfSource || SECTION_SOURCES[name]) ? { source: selfSource || SECTION_SOURCES[name] } : {}),
       ...(status !== 'ok' && deriveAsOf(name, sections[name]) != null ? { as_of: new Date(deriveAsOf(name, sections[name])).toISOString() } : {}),
     };
   }
