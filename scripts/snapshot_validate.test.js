@@ -460,3 +460,22 @@ test('E2 (P5): unknown envelope field — REFUSED (contract discipline)', () => 
   assert.equal(r.code, 1);
   assert.match(r.out, /unknown envelope field "vintage"/);
 });
+
+// ── N-3 (2026-12-23): 'dormant' is a valid envelope status ──────────────────
+// Deploy #2138: the validator refused the first build carrying
+// sections.cmc_trending = { status: 'dormant' } — unknown status. Dormant
+// means the fetch is dead by design (key ships null for the frozen
+// contract); this pin keeps it a first-class status.
+test('E2: dormant cmc_trending section passes the publish gate', () => {
+  // buildValidSnapshot returns { snap, status } (see the happy-path test).
+  const { snap, status } = buildValidSnapshot();
+  snap.cmc_trending = null;
+  // The real build emits BOTH surfaces from one sectionStatus: the
+  // envelope entry AND status.json's flagged list (E5 requires agreement).
+  snap.sections = { ...snap.sections, cmc_trending: { status: 'dormant', label: 'cmc_trending' } };
+  status.flagged_sections = [...new Set([...(status.flagged_sections || []), 'cmc_trending'])].sort();
+  status.sections = { ...(status.sections || {}), cmc_trending: { status: 'dormant', label: 'cmc_trending' } };
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 0, `dormant status must pass, got:\n${r.out}`);
+});

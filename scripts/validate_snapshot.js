@@ -73,7 +73,11 @@ import {
   SCHEMA_VERSION,
 } from './snapshot_guard.js';
 
-const VALID_SECTION_STATUSES = new Set(['ok', 'stale-carried', 'empty-upstream', 'degraded']);
+// N-3 (2026-12-23): 'dormant' = the fetch is dead by design (CMC free-tier
+// 403); the key ships null for the frozen contract and the envelope says
+// so. Distinct from empty-upstream (fetch attempted, upstream returned
+// nothing): dormant sections are not outages and must not page.
+const VALID_SECTION_STATUSES = new Set(['ok', 'stale-carried', 'empty-upstream', 'degraded', 'dormant']);
 
 // ── Result collection ───────────────────────────────────────────────────────
 
