@@ -1,5 +1,5 @@
 import { calcEMA, calcVWAP, calcRSI } from './calculations';
-import { fetchCandles, fetch24hChange, preloadExchange, fetchTop500, CANDLES_PER_DAY } from './exchanges';
+import { fetchCandles, fetch24hChange, preloadExchange, fetchTop500, CANDLES_PER_DAY, scanFetchDepth } from './exchanges';
 import { fetchCandlesCached, getCandleCacheStats } from './candleCache';
 import { fetchAllTickers as fetchHyperliquidTickers } from './sources/hyperliquid';
 import { fetchWithTimeout } from './fetchWithTimeout';
@@ -501,7 +501,7 @@ function computeRVol(candles, period = 20) {
   return vols[vols.length - 1] / sma;
 }
 
-async function analyzeAsset(asset, settings, cgMarketData, oiData) {
+export async function analyzeAsset(asset, settings, cgMarketData, oiData) {
   const {
     fastType, emaFast, vwapFastDays, midType, emaMid, vwapMidDays, slowType, emaSlow, vwapDays,
     exchange, timeframe, minVolume, minMarketCap,
@@ -582,17 +582,24 @@ async function analyzeAsset(asset, settings, cgMarketData, oiData) {
     sparklineCandles
   );
 
-  // Try the selected exchange first; if it fails, fall back to 'auto' resolver once.
-  // VWAP days cap raised 90→365 (2026-09-08): pass `required` as the fetch limit
-  // AND as the resolver's minCandles so sources that can't go that deep (OKX 300)
-  // yield to deeper ones (Bybit 1000 / Binance 1500 / Kraken 720 / Hyperliquid
-  // start-end) instead of winning with a shallow result that fails the check below.
-  // P7: both fetches go through the candle cache (90s TTL) — a settings-only
-  // change (EMA length, gate toggles) re-runs this on CACHED candles, no refetch.
-  let candles = await fetchCandlesCached(fetchCandles, asset.symbol, exchange, timeframe, required, required);
+  // Deep fixed-depth fetch (2026-12-23, review findings 1+2). The old code
+  // fetched exactly `required` bars, so an EMA whose length equaled the
+  // fetch length had zero recurrence steps after its SMA seed ("EMA 200"
+  // on a 200-bar fetch = a plain 200-bar average; median 3.1% off the
+  // converged value on the 2026-12-23 shard, fast>mid flipped on 50/462
+  // series). It also keyed the candle cache by `required`, so editing the
+  // longest line refetched everything. Fix: fetch a FIXED depth per tf
+  // (SCAN_FETCH_DEPTH, 600) — deep enough that the max window (500, the UI
+  // cap) keeps ≥100 warmup bars, and settings-independent so the cache key
+  // is stable. Sources clamp to their ceilings; OKX pages via `after`.
+  // `required` remains the gate: a source must return at least the longest
+  // window or the asset is skipped (indicators on fewer bars than their
+  // period are dishonest — calcEMA refuses them).
+  const depth = scanFetchDepth(timeframe);
+  let candles = await fetchCandlesCached(fetchCandles, asset.symbol, exchange, timeframe, depth, required);
   if ((!candles || candles.length < required) && exchange !== 'auto') {
     // Retry once via the auto resolver (tries all sources in priority order)
-    candles = await fetchCandlesCached(fetchCandles, asset.symbol, 'auto', timeframe, required, required);
+    candles = await fetchCandlesCached(fetchCandles, asset.symbol, 'auto', timeframe, depth, required);
   }
   if (!candles || candles.length < required) return null;
 
@@ -648,7 +655,15 @@ async function analyzeAsset(asset, settings, cgMarketData, oiData) {
     }
     if (passesRsi) {
       rsi = calcRSI(rsiCloses, rsiPeriod || 14);
-      passesRsi = rsi != null && rsi >= rsiMin && rsi <= rsiMax;
+      // Null bounds = unbounded (the UI's default: RSI filter on, min/max
+      // unset). The old form `rsi >= rsiMin && rsi <= rsiMax` evaluated
+      // `55 <= null` → false, rejecting EVERY asset whenever the filter
+      // was enabled with unset bounds (found by the cryptoScan golden
+      // 2026-12-23 — the engine returned null on known-good candles).
+      // Same null-safe shape as tradfiScanEngine's gate.
+      passesRsi = rsi != null
+        && (rsiMin == null || rsi >= rsiMin)
+        && (rsiMax == null || rsi <= rsiMax);
     }
   }
 

@@ -292,8 +292,8 @@ export function computeOBV(prices: number[], volumes: number[]): number[] {
 export function getNextExecutionDate(): Date {
   const now = new Date();
   const firstOfNext = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  let dayOfWeek = firstOfNext.getDay();
-  let daysToFriday = dayOfWeek <= 5 ? (5 - dayOfWeek) : (12 - dayOfWeek);
+  const dayOfWeek = firstOfNext.getDay();
+  const daysToFriday = dayOfWeek <= 5 ? (5 - dayOfWeek) : (12 - dayOfWeek);
   firstOfNext.setDate(firstOfNext.getDate() + daysToFriday);
   return firstOfNext;
 }

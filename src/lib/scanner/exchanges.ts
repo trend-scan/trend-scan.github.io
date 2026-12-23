@@ -28,6 +28,45 @@ export const CANDLES_PER_DAY = {
   '1W': 1 / 7,
 };
 
+// ─── Scan fetch depth (2026-12-23, review findings 1+2) ──────────────────────
+// The scan used to fetch exactly `required = max(EMA/VWAP windows)` candles.
+// Two live defects from that (measured on the 462 full-history daily series
+// of the 2026-12-23 shard): (a) an EMA whose fetch length equals its period
+// has ZERO recurrence steps after the SMA seed — "EMA 100" degenerated into
+// a plain 100-bar average (median 3.1% off the converged value, max 25.7%,
+// and fast>mid flipped on 50/462 series); (b) `required` derives from user
+// settings, so editing the longest line changed the cache key and refetched
+// every candle.
+//
+// Fix: fetch a FIXED depth per timeframe — deep enough that the longest
+// supported window (EMA ≤ 500, the UI cap; VWAP ≤ 365d) has a full SMA
+// seed plus ≥100 recurrence steps (the SMA seed's residual weight falls
+// under 5% after ~3×period bars; 600 ≥ 500 + 100). Because the depth no
+// longer depends on settings, the candle cache key is stable across
+// settings edits — findings 1 and 2 fixed by one constant. Sources clamp
+// to their own ceilings; OKX pages (verified 2026-12-23: /market/candles
+// + `after` serves 1440 daily bars in 5 pages of 300).
+//
+// The snapshot path (tradfi scanner, ~230 daily-only tickers) is capped by
+// its data (250 bars), not by this constant — deep fetch can't conjure bars
+// the builder never collected; that cap is the builder's fetchYahooOHLCV
+// limit (250) and is documented in tradfiScanEngine.ts.
+export const SCAN_FETCH_DEPTH = {
+  '15m': 600,
+  '30m': 600,
+  '1H': 600,
+  '4H': 600,
+  '12H': 600,
+  '1D': 600,
+  '1W': 600,
+};
+
+// Resolve the fetch depth for a scan: fixed per-tf constant, so the cache
+// key is stable across settings changes. Falls back to 600 on unknown tfs.
+export function scanFetchDepth(timeframe: string): number {
+  return SCAN_FETCH_DEPTH[timeframe] || 600;
+}
+
 // ── OKX SPOT ──────────────────────────────────
 const OKX_INTERVAL_MAP = {
   '15m': '15m',
@@ -50,27 +89,56 @@ async function loadOKXSpotInstruments() {
   return _okxSpotInstruments;
 }
 
+// ── OKX candle paging (2026-12-23, review findings 1+2) ──────────────────────
+// /market/candles serves max 300 bars per call, newest-first. `after=<ts>`
+// returns the 300 bars strictly older than ts, so paging walks back in time.
+// Verified live 2026-12-23: BTC-USDT-SWAP 1D serves 1440 bars in 5 pages.
+// Guarded by a page cap so a misbehaving endpoint can't loop forever.
+const OKX_PAGE_SIZE = 300;
+const OKX_MAX_PAGES = 6;
+
+// Paged OKX candle fetch. Returns chronological candles (oldest→newest) or
+// null on the first failure (caller's source-priority fallback takes over).
+// A partial page (< 300) is the natural end of history.
+async function fetchOKXCandlesPaged(instId: string, bar: string, limit: number, volCcyIdx = 5) {
+  const want = Math.min(Math.max(1, limit), OKX_PAGE_SIZE * OKX_MAX_PAGES);
+  const rows: any[][] = [];
+  let after: string | null = null;
+  for (let page = 0; page < OKX_MAX_PAGES && rows.length < want; page++) {
+    let url = `https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${OKX_PAGE_SIZE}`;
+    if (after) url += `&after=${after}`;
+    const res = await fetchWithTimeout(url);
+    if (!res.ok) return null;
+    const json = await res.json();
+    if (json.code !== '0' || !json.data?.length) return rows.length ? rows : null;
+    rows.push(...json.data);
+    if (json.data.length < OKX_PAGE_SIZE) break;           // end of history
+    after = String(Math.min(...json.data.map((c: any[]) => parseInt(c[0]))));
+  }
+  if (!rows.length) return null;
+  // Newest-first across pages → chronological, dedupe by ts, cap at `want`.
+  const byTs = new Map<number, any[]>();
+  for (const c of rows) byTs.set(parseInt(c[0]), c);
+  return [...byTs.values()].sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+    .slice(-want)
+    .map(c => ({
+      ts: parseInt(c[0]),
+      open: parseFloat(c[1]),
+      high: parseFloat(c[2]),
+      low: parseFloat(c[3]),
+      close: parseFloat(c[4]),
+      vol: parseFloat(c[5]),
+      ...(volCcyIdx === 7 ? { volCcy: parseFloat(c[7]) } : {}),
+    }));
+}
+
 async function fetchOKXSpotCandles(symbol, timeframe = '4H', limit = 300) {
   const instId = `${symbol}-USDT`;
   const instruments = await loadOKXSpotInstruments();
   if (!instruments.has(instId)) return null;
 
   const bar = OKX_INTERVAL_MAP[timeframe] || '4H';
-  // OKX /market/candles limit max is 300 — clamp for deep VWAP lookbacks
-  const url = `https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${Math.min(limit, 300)}`;
-  const res = await fetchWithTimeout(url);
-  if (!res.ok) return null;
-  const json = await res.json();
-  if (json.code !== '0' || !json.data?.length) return null;
-
-  return json.data.slice().reverse().map(c => ({
-    ts: parseInt(c[0]),
-    open: parseFloat(c[1]),
-    high: parseFloat(c[2]),
-    low: parseFloat(c[3]),
-    close: parseFloat(c[4]),
-    vol: parseFloat(c[5])
-  }));
+  return fetchOKXCandlesPaged(instId, bar, limit, 5);
 }
 
 // ── OKX PERPETUALS ──────────────────────────────────────
@@ -97,21 +165,7 @@ async function fetchOKXPerpsCandles(symbol, timeframe = '4H', limit = 300) {
   if (!instruments.has(instId)) return null;
 
   const bar = OKX_INTERVAL_MAP[timeframe] || '4H';
-  // OKX /market/candles limit max is 300 — clamp for deep VWAP lookbacks
-  const url = `https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${Math.min(limit, 300)}`;
-  const res = await fetchWithTimeout(url);
-  if (!res.ok) return null;
-  const json = await res.json();
-  if (json.code !== '0' || !json.data?.length) return null;
-
-  return json.data.slice().reverse().map(c => ({
-    ts: parseInt(c[0]),
-    open: parseFloat(c[1]),
-    high: parseFloat(c[2]),
-    low: parseFloat(c[3]),
-    close: parseFloat(c[4]),
-    vol: parseFloat(c[5])
-  }));
+  return fetchOKXCandlesPaged(instId, bar, limit, 5);
 }
 
 // Fetch 24h volume for OKX Perps

@@ -1,5 +1,5 @@
 {
- "capturedAt": "2026-12-22T05:36:32.588Z",
+ "capturedAt": "2026-12-23T05:14:07.011Z",
  "engine": "scanner/tradfiScanEngine.runTradFiScan (synthetic edges, snapshot mode, one fresh process per edge)",
  "inputs": {
   "edgeShapes": [

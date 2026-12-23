@@ -32,7 +32,14 @@ const { join } = await import('node:path');
 
 const FORCE = process.argv.includes('--force');
 const ROOT = new URL('..', import.meta.url).pathname;
-const SNAPSHOT_TRADFI = join(ROOT, 'public', 'snapshot.tradfi.json');
+// Hermetic input (2026-12-23): public/snapshot.tradfi.json is gitignored on
+// main (P4/P9 removed the gh-pages shuttle), so reading it broke every
+// fresh checkout — the parity goldens ran red on clone, not on drift.
+// The committed replay fixture (tests/fixtures/http/misc/dc0f44cd…, the
+// repo's own shard bytes captured 2026-12-22) is the single source for
+// synth inputs AND the edge/watchlist golden reads: same bytes the
+// engines themselves replay, so goldens are hermetic by construction.
+const REPLAY_SHARD_FIXTURE = join(ROOT, 'tests', 'fixtures', 'http', 'misc', 'dc0f44cd28c96c4de5fc39b07b0bd2246eca51a5.json');
 
 const okxFixtures = [];
 const synthFixtures = [];
@@ -65,13 +72,28 @@ function recordSynth(url, respBody, label, meta) {
 {
   const url = '/snapshot.tradfi.json';
   if (FORCE || !have(url)) {
-    const raw = readFileSync(SNAPSHOT_TRADFI, 'utf8');
+    const raw = JSON.parse(readFileSync(REPLAY_SHARD_FIXTURE, 'utf8')).body;
     saveFixture({ method: 'GET', url, body: null, status: 200, respBody: raw, provenance: 'repo-snapshot', meta: { label: 'site snapshot.tradfi.json (verbatim repo file)' } });
     console.log('✓ snapshot.tradfi.json fixture (repo bytes, verbatim)');
   } else {
     console.log('(cached) snapshot.tradfi.json fixture');
   }
 }
+
+// ── 1b. OKX SWAP instruments (synth, 2026-12-23) ─────────────────────────────
+// The crypto-scanner golden (analyzeAsset, exchange 'okx_perps') calls
+// loadOKXPerpsInstruments() → public/instruments?instType=SWAP before its
+// candle fetch. Synthesized from the same universe the live capture uses:
+// BTC + the 7 tradfi SWAP tickers, exact OKX wire shape (code/data/msg).
+// Never hand-edited: regenerable via this script from the fixture set.
+recordSynth(
+  'https://www.okx.com/api/v5/public/instruments?instType=SWAP',
+  { code: '0', msg: '', data: ['BTC', 'SPY', 'QQQ', 'NVDA', 'TSLA', 'AAPL', 'XAU', 'XAG'].map((s) => ({
+    instId: `${s}-USDT-SWAP`, settleCcy: 'USDT', ctType: 'linear', state: 'live',
+  })) },
+  'okx instruments SWAP (BTC + tradfi set, for analyzeAsset golden)',
+  { source: 'fixture-set ticker list (okxTradfi TRADFI_TICKERS + BTC)' },
+);
 
 // ── 2. OKX live capture ──────────────────────────────────────────────────────
 // The tradfi scanner's OKX route (okxTradfi.js) + fetch24hChange('okx_perps').
@@ -94,13 +116,26 @@ await recordLive(
   'okx candles BTC-USDT-SWAP 1D×300',
 );
 
+// 2b. OKX paging continuation (LIVE, 2026-12-23): the engines now fetch a
+// fixed 600-bar depth; the paged fetcher walks /market/candles with
+// `after=<oldest-ts>` 300 bars at a time. Record the actual page-2 request
+// (after = the live page-1 fixture's oldest ts) so the pager has real
+// continuation bytes to walk. Page 2 serves 300 older real bars — the walk
+// to 600 stops there (300 + 300 ≥ 600). Re-records with the quarterly
+// fixture refresh; the `after` value is pinned to page-1's oldest ts, so
+// page 1 and page 2 stay a consistent pair.
+await recordLive(
+  'https://www.okx.com/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=1D&limit=300&after=1772035200000',
+  'okx candles BTC-USDT-SWAP 1D paging page-2 (after=1772035200000)',
+);
+
 // ── 3. Binance fapi synthesized from snapshot.tradfi.json ────────────────────
 // Wire format per Binance docs: klines rows are ARRAYS of strings/numbers:
 // [openTime, open, high, low, close, volume, closeTime, quoteVol, trades,
 //  takerBuyBase, takerBuyQuote, ignore]. Prices as strings (Binance sends
 // strings; engines parseFloat every field — format-faithful).
 console.log('── Binance fapi synthesis (from snapshot.tradfi.json) ──');
-const snap = JSON.parse(readFileSync(SNAPSHOT_TRADFI, 'utf8'));
+const snap = JSON.parse(JSON.parse(readFileSync(REPLAY_SHARD_FIXTURE, 'utf8')).body);
 const tradfiOhlcv = snap.tradfi_ohlcv || {};
 
 // 3a. exchangeInfo: declare exactly the snapshot's symbols as
@@ -134,7 +169,13 @@ recordSynth(
 //     max, and the URL carries the clamped number, so we MUST record with
 //     the same clamp or the replay key misses (observed: recorded at 250,
 //     engine asked 200 → tradfiScan golden captured 0 results).
-const KLINES_LIMIT = 200;  // = golden settings' `required`; keep in sync
+// 2026-12-23 (findings 1+2): the engines now fetch a FIXED depth per tf
+// (SCAN_FETCH_DEPTH, 600) instead of `required` — the URL carries the
+// depth, so fixtures must be recorded at 600 or the replay key misses.
+// Binance fapi serves up to 1500; synth rows come from the shard (250
+// bars) so the fixture body is 250 rows with limit=600 in the URL — the
+// engine gets what exists, same as live.
+const KLINES_LIMIT = 600;  // = SCAN_FETCH_DEPTH; keep in sync
 for (const [sym, candles] of Object.entries(tradfiOhlcv)) {
   const klines = candles.map((c) => [
     c.t, String(c.o), String(c.h), String(c.l), String(c.c), String(c.v),

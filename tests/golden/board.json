@@ -1,5 +1,5 @@
 {
- "capturedAt": "2026-12-22T05:36:32.607Z",
+ "capturedAt": "2026-12-23T05:14:07.045Z",
  "engine": "board/boardEngine.computeMetrics + board/watchlistEngine.resolveWatchlistTradfi",
  "inputs": {
   "btcCandlesFrom": "tests/fixtures/http/okx BTC-USDT-SWAP 1D×300 (live)",

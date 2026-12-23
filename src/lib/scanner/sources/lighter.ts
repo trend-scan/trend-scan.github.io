@@ -123,7 +123,7 @@ export async function fetchCandles(symbol, timeframe = '1D', limit = 300) {
  * Note: Lighter's bulk orderBookDetails endpoint requires a market_id (no "all markets" call),
  * so this is per-symbol. Cache results for 60s to stay within the 60 req/min limit.
  */
-let _tickerCache = new Map();
+const _tickerCache = new Map();
 const TICKER_TTL_MS = 60 * 1000;
 
 export async function fetchTicker(symbol) {

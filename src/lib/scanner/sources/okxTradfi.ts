@@ -39,16 +39,44 @@ export function isTradfi(symbol) {
 export async function fetchCandles(symbol, timeframe = '1D', limit = 300) {
   const instId = `${symbol.toUpperCase()}-USDT-SWAP`;
   const bar = TIMEFRAME_BAR[timeframe] || '1D';
-  const url = `${BASE}/market/candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${Math.min(limit, 300)}`;
 
+  // Deep-history paging (2026-12-23, review findings 1+2): /market/candles
+  // caps at 300/call; `after=<oldest-ts>` pages strictly older. EMA warmup
+  // needs a fixed 600-bar depth (see SCAN_FETCH_DEPTH in exchanges.ts) —
+  // verified live: 1440 daily bars servable in 5 pages. Newest-first pages
+  // → dedupe by ts → chronological → cap at `limit`.
+  const PAGE = 300, MAX_PAGES = 6;
+  const want = Math.min(Math.max(1, limit), PAGE * MAX_PAGES);
   try {
-    const res = await fetchWithTimeout(url);
-    if (!res.ok) return null;
-    const d = await res.json();
-    if (d.code !== '0' || !Array.isArray(d.data) || d.data.length === 0) return null;
+    const rows: any[][] = [];
+    let after: string | null = null;
+    for (let page = 0; page < MAX_PAGES && rows.length < want; page++) {
+      let url = `${BASE}/market/candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${PAGE}`;
+      if (after) url += `&after=${after}`;
+      const res = await fetchWithTimeout(url);
+      if (!res.ok) return rows.length ? mapRows(rows, want) : null;
+      const d = await res.json();
+      if (d.code !== '0' || !Array.isArray(d.data) || d.data.length === 0) break;
+      rows.push(...d.data);
+      if (d.data.length < PAGE) break;                       // end of history
+      after = String(Math.min(...d.data.map(c => parseInt(c[0]))));
+    }
+    if (!rows.length) return null;
+    return mapRows(rows, want);
+  } catch (e) {
+    console.warn(`[okxTradfi] ${symbol} failed: ${e.message}`);
+    return null;
+  }
+}
 
-    // OKX returns newest-first; reverse for chronological order
-    return d.data.slice().reverse().map(c => ({
+// Newest-first OKX rows → chronological candles with volCcy, deduped by ts.
+function mapRows(rows: any[][], want: number) {
+  const byTs = new Map<number, any[]>();
+  for (const c of rows) byTs.set(parseInt(c[0]), c);
+  return [...byTs.values()]
+    .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
+    .slice(-want)
+    .map(c => ({
       ts: parseInt(c[0]),
       open: parseFloat(c[1]),
       high: parseFloat(c[2]),
@@ -57,10 +85,6 @@ export async function fetchCandles(symbol, timeframe = '1D', limit = 300) {
       vol: parseFloat(c[5]),
       volCcy: parseFloat(c[7]),  // quote currency volume
     }));
-  } catch (e) {
-    console.warn(`[okxTradfi] ${symbol} failed: ${e.message}`);
-    return null;
-  }
 }
 
 /**

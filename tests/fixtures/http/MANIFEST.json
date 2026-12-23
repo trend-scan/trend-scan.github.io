@@ -1,6 +1,6 @@
 {
-  "recordedAt": "2026-12-22T05:34:18.924Z",
+  "recordedAt": "2026-12-23T05:13:01.006Z",
   "livePolicy": "OKX live-captured from this sandbox; Binance fapi IP-banned here (HTTP 418, ban lifts ~2027) — synthesized from public/snapshot.tradfi.json in exact wire format; re-record live from an unbanned host quarterly (plan §8).",
-  "okx": 15,
-  "binanceSynth": 43
+  "okx": 16,
+  "binanceSynth": 44
 }

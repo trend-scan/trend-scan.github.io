@@ -60,7 +60,16 @@ function makeKey(symbol, exchange, timeframe, limit, minCandles) {
   // JSON key: unambiguous across all shapes (null vs undefined normalized
   // to '-' so a plain fetchCandles(sym, ex, tf) and one passing the same
   // effective defaults share an entry).
-  return JSON.stringify([symbol, exchange ?? 'auto', timeframe ?? '4H', limit ?? 300, minCandles ?? null]);
+  //
+  // minCandles is DELIBERATELY NOT part of the key (2026-12-23, review
+  // finding 2): it derives from user settings (longest EMA/VWAP window),
+  // so keying on it made an EMA-length edit miss the cache and refetch
+  // every candle. It is a source-selection gate, not a fetch parameter —
+  // a fixed-depth fetch (SCAN_FETCH_DEPTH) is deep enough to satisfy any
+  // window the UI allows, so a cached entry is valid across settings.
+  // The fetcher still receives minCandles (the resolver uses it to avoid
+  // shallow sources); the cache just doesn't fragment on it.
+  return JSON.stringify([symbol, exchange ?? 'auto', timeframe ?? '4H', limit ?? 300]);
 }
 
 /**

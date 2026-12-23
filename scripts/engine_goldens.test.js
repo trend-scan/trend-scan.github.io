@@ -50,7 +50,7 @@ test('goldens match a fresh replay capture (parity oracle holds)', () => {
 
 // ═══ 2. REGIME — pure functions, network DENIED ═════════════════════════════
 test('regime goldens exist and are well-formed', () => {
-  for (const name of ['regime', 'tradfiScan', 'tradfiScanGatesOff', 'tradfiScanEdges', 'board']) {
+  for (const name of ['regime', 'cryptoScan', 'tradfiScan', 'tradfiScanGatesOff', 'tradfiScanEdges', 'board']) {
     const p = join(GOLDEN_DIR, `${name}.json`);
     assert.ok(existsSync(p), `${name}.json missing`);
     const g = JSON.parse(readFileSync(p, 'utf8'));

@@ -20,7 +20,7 @@
  */
 
 import { TRAD_UNIVERSE } from '../board/traditionalMarkets';
-import { fetchCandles, fetch24hChange, CANDLES_PER_DAY } from './exchanges';
+import { fetchCandles, fetch24hChange, CANDLES_PER_DAY, scanFetchDepth } from './exchanges';
 import { calcEMA, calcVWAP, calcRSI } from './calculations';
 import { getTradfiPerpSymbols } from './sources/binancePerps';
 import { TRADFI_TICKERS as OKX_TRADFI_TICKERS } from './sources/okxTradfi';
@@ -112,7 +112,23 @@ async function analyzeTradFiAsset(asset, settings, candleSource) {
     sparklineCandles
   );
 
-  // Fetch candles from the chosen source
+  // Fetch candles from the chosen source.
+  //
+  // Deep fixed-depth fetch (2026-12-23, review findings 1+2): fetch a
+  // FIXED 600-bar depth (SCAN_FETCH_DEPTH) instead of exactly `required`,
+  // so every EMA keeps ≥100 warmup bars beyond its SMA seed (the old
+  // "EMA 200 on a 200-bar fetch" was a plain 200-bar average — median
+  // 3.1% off, fast>mid flipped on 50/462 daily series) and the cache key
+  // is settings-independent (editing a line no longer refetches candles).
+  // `required` remains the gate threshold.
+  //
+  // Snapshot path is DATA-CAPPED: the builder collects 250 daily bars
+  // (fetchYahooOHLCV limit, build_snapshot.js) — deep fetch cannot conjure
+  // more, so on snapshot tickers the EMA warmup runs on up-to-250 bars.
+  // EMA(200) at 250 bars retains ~22% seed weight vs ~5% at 600; honest,
+  // documented, and bounded by what the builder collects. (Warming the
+  // builder fetch would need owner sign-off — data-lineage change.)
+  const depth = scanFetchDepth(timeframe);
   let candles;
   if (candleSource === 'snapshot') {
     // Snapshot is always daily — force timeframe to 1D regardless of user's selection
@@ -120,11 +136,10 @@ async function analyzeTradFiAsset(asset, settings, candleSource) {
     const snapCandles = snap?.[asset.symbol];
     candles = candlesFromSnapshot(snapCandles);
   } else {
-    // Binance perps or OKX perps — use user's selected timeframe.
-    // Pass `required` as fetch limit + resolver minCandles so a deep VWAP
-    // (cap raised 90→365, 2026-09-08) isn't silently starved by the 300-candle
-    // source default — deeper sources get a chance to satisfy it.
-    candles = await fetchCandles(asset.symbol, candleSource, timeframe, required, required);
+    // Binance perps or OKX perps — use user's selected timeframe. OKX
+    // pages via `after` (300/call, verified 1440 daily bars live); Binance
+    // fapi serves 1500 directly.
+    candles = await fetchCandles(asset.symbol, candleSource, timeframe, depth, required);
   }
 
   if (!candles || candles.length < required) return null;

@@ -1,5 +1,5 @@
 {
- "capturedAt": "2026-12-22T05:36:31.783Z",
+ "capturedAt": "2026-12-23T05:14:05.792Z",
  "engine": "regime/regimeEngine + regime/regimeCalculations",
  "inputs": {
   "seriesShape": "100 + i*0.5 + 10*sin(i/9), i<400 (deterministic)",

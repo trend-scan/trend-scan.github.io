@@ -501,18 +501,18 @@ async function fetchTradfiCandles(symbol, limit = 300, snapCandles = null) {
   // edge cases like Yahoo Worker being down.
 
   // Kraken (no rate limit, 11 tickers — rarely useful but free)
-  let krakenCandles = await fetchKrakenTradCandles(symbol, limit);
+  const krakenCandles = await fetchKrakenTradCandles(symbol, limit);
   if (krakenCandles && krakenCandles.length >= MIN_CANDLES) return { candles: krakenCandles, source: 'kraken' };
 
   // Massive/Polygon (rate limited ~5 req/min on free tier — has cooldown)
   if (Date.now() >= _massiveRateLimitedUntil) {
-    let massiveCandles = await fetchMassiveTradCandles(symbol, limit);
+    const massiveCandles = await fetchMassiveTradCandles(symbol, limit);
     if (massiveCandles && massiveCandles.length >= MIN_CANDLES) return { candles: massiveCandles, source: 'massive' };
   }
 
   // Twelve Data (rate limited 8 req/min, 800/day — absolute last resort)
   if (_tdCreditsUsed < _tdCreditsLimit) {
-    let tdCandles = await fetchTwelveDataCandles(symbol, limit);
+    const tdCandles = await fetchTwelveDataCandles(symbol, limit);
     if (tdCandles && tdCandles.length >= MIN_CANDLES) return { candles: tdCandles, source: 'twelvedata' };
   }
 

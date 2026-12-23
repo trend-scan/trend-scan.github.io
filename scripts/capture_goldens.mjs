@@ -49,6 +49,16 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const GOLDEN_DIR = join(ROOT, 'tests', 'golden');
 mkdirSync(GOLDEN_DIR, { recursive: true });
 
+// Hermetic input (2026-12-23): the parity goldens read
+// public/snapshot.tradfi.json directly — gitignored on main since P4/P9,
+// so every fresh checkout failed the goldens test before CI could even
+// start (engine_goldens.test.js, fresh-clone reproduced 2026-12-23).
+// Single source of truth: the committed replay fixture that the engines
+// themselves replay for '/snapshot.tradfi.json' in replay mode — same
+// bytes, so goldens are hermetic by construction.
+const SHARD_FIXTURE_PATH = join(ROOT, 'tests', 'fixtures', 'http', 'misc', 'dc0f44cd28c96c4de5fc39b07b0bd2246eca51a5.json');
+const SHARD_BYTES = JSON.parse(readFileSync(SHARD_FIXTURE_PATH, 'utf8')).body;
+
 const CHECK_ONLY = process.argv.includes('--check');
 let mismatches = 0;
 
@@ -144,6 +154,49 @@ function sortKeys(o) {
   });
 }
 
+// ═══ 1z. CRYPTO SCANNER GOLDEN (analyzeAsset on replay candles) ══════════════
+// Review finding 3 (2026-12-23): the TS port's goldens covered the tradfi
+// scanner and the board engines but NOT the main crypto scanner's
+// analyzeAsset — the most-executed engine on the site ran untested
+// through the port. Pin it on the committed BTC replay candles: the full
+// technical chain (EMA warmup math at the 600 depth, VWAP, RSI, sparkline,
+// gates) on fixed inputs. Universe/OI plumbing stays out — those are data
+// plumbing with their own fixtures, not port-risk math.
+{
+  const { analyzeAsset } = await import('../src/lib/scanner/scanEngine.ts');
+  const okx = await import('../src/lib/scanner/sources/okxTradfi.ts');
+  const candles = await okx.fetchCandles('BTC', '1D', 300);
+  const asset = { symbol: 'BTC', name: 'Bitcoin', tags: [], rank: 1 };
+  // Gates OFF: the golden pins the MATH (EMA warmup at 600-bar depth, VWAP,
+  // RSI, sparkline, change24h, rVol), not the market's direction — the
+  // replay fixture is a real bearish tape (BTC 45.0k < EMA200 68.9k), so
+  // gates-on would pin null and test nothing. The gate semantics themselves
+  // are pinned by golden_scan_child.mjs's tradfi cases (gatesOn/gatesOff/
+  // rsiImpossible) and scan_depth.test.js.
+  // rsiMin/rsiMax stay null on purpose: this exact shape (RSI enabled,
+  // bounds unset — the UI default) used to reject every asset via
+  // `rsi <= null` (fixed 2026-12-23); the golden now pins the null-bounds
+  // semantics too.
+  const settings = {
+    fastType: 'ema', emaFast: 21,
+    midType: 'ema', emaMid: 100,
+    slowType: 'ema', emaSlow: 200,
+    exchange: 'okx_perps', timeframe: '1D',
+    priceAboveSlowEnabled: false, fastAboveMidEnabled: false,
+    minVolumeEnabled: false, minVolume: 0, minMarketCapEnabled: false, minMarketCap: 0,
+    rsiEnabled: true, rsiPeriod: 14, rsiTimeframe: null, rsiMin: null, rsiMax: null,
+    chainFilter: null, sectorFilter: null, maxSupplyFilter: 0,
+  };
+  const out = await analyzeAsset(asset, settings, null, null);
+  putGolden('cryptoScan', {
+    engine: 'scanner/scanEngine.analyzeAsset (BTC 1D replay candles, full technical chain)',
+    inputs: { asset, settings, candlesFrom: 'tests/fixtures/http/okx BTC-USDT-SWAP 1D×300 (live-captured)' },
+    output: out && typeof out === 'object'
+      ? { ...out, sparkline: `<${out.sparkline?.length ?? 0} values>` }  // sparkline is derivable; keep golden lean
+      : out,
+  });
+}
+
 // ═══ 2. TRADFI SCAN GOLDENS (replay fixtures) ════════════════════════════════
 {
   const { runTradFiScan } = await import('../src/lib/scanner/tradfiScanEngine.ts');
@@ -201,7 +254,7 @@ function sortKeys(o) {
 // Children run in snapshot exchange mode so no perp API is touched.
 if (!process.env.TRENDSCAN_EDGE_CHILD) {
   const { spawnSync } = await import('node:child_process');
-  const snapFxBody = JSON.parse(readFileSync(join(ROOT, 'public', 'snapshot.tradfi.json'), 'utf8'));
+  const snapFxBody = JSON.parse(SHARD_BYTES);
   const edgeSnapshots = {
     emptySection: { tradfi_ohlcv: {} },
     singleRow: { tradfi_ohlcv: { SPX: snapFxBody.tradfi_ohlcv.SPX.slice(-1) } },
@@ -240,7 +293,7 @@ if (!process.env.TRENDSCAN_EDGE_CHILD) {
   const metricsOut = computeMetrics(btcCandles);
 
   // 3b. resolveWatchlistTradfi on recorded snapshot entries.
-  const tradData = JSON.parse(readFileSync(join(ROOT, 'public', 'snapshot.tradfi.json'), 'utf8'));
+  const tradData = JSON.parse(SHARD_BYTES);
   const tradOut = resolveWatchlistTradfi(['SPX', 'NET', 'MISSING'], tradData.tradfi_ohlcv);
 
   putGolden('board', {
