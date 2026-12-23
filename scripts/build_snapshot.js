@@ -2793,7 +2793,17 @@ async function main() {
   console.log('✓ Done.');
 }
 
-main().catch(e => {
-  console.error('FATAL:', e);
-  process.exit(1);
-});
+// Import-safe entry (2026-12-23): run main() ONLY when executed as a CLI
+// script, never on import. build_snapshot.smoke.test.js imports this module
+// to parse it — before this guard, that import RAN the full builder (a real
+// build with live network + secrets-or-fallbacks), which overwrote
+// public/snapshot.json / status.json in the developer's tree and consumed
+// the backfill file — contaminating later commits (7c3255a shipped one such
+// local build's output and an unintended backfill deletion; caught in
+// review immediately after). Same argv[1] pattern the rest of scripts/ uses.
+if (process.argv[1] && (process.argv[1].endsWith('build_snapshot.js') || process.argv[1].endsWith('build_snapshot.mjs'))) {
+  main().catch(e => {
+    console.error('FATAL:', e);
+    process.exit(1);
+  });
+}

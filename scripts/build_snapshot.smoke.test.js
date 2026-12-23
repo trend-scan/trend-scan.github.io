@@ -15,13 +15,16 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
+// A bare top-of-tail call: main().catch( — the import-unsafe shape.
+const mainCatchRe = /(^|[^.\w])main\(\)\.catch\(/;
+
 test('smoke: build_snapshot.js parses and its shorthand object keys have bindings', async () => {
-  const src = readFileSync(`${ROOT}scripts/build_snapshot.js`, 'utf8');
+  const src = fs.readFileSync(`${ROOT}scripts/build_snapshot.js`, 'utf8');
   // Every shorthand property `foo,` inside an object literal must have a
   // variable `foo` in scope somewhere in the file (const/let/var/function
   // decl or param). Crude but effective for this file's single-scope style.
@@ -52,11 +55,27 @@ test('smoke: build_snapshot.js parses and its shorthand object keys have binding
       `Shorthand property '${name}' has no variable binding — ReferenceError inside main() at runtime (deploy #2137 class). Use an explicit key: value pair.`,
     );
   }
-  // And the module must import cleanly (top-level reference errors).
-  await import('../scripts/build_snapshot.js').then(() => {}, (e) => {
-    // importing build_snapshot.js runs main() if it detects CLI execution —
-    // it checks process.argv, so under the test runner it should NOT run.
-    // A failure here is a real top-level breakage.
-    throw e;
-  });
+  // Import-safety pin (7c3255a contamination): the test's first draft
+  // imported the builder, whose main() ran UNCONDITIONALLY — a real build
+  // executed inside the test runner, overwrote public/snapshot.json +
+  // status.json in the dev tree, and consumed the committed backfill file;
+  // that output later rode along in a docs push. The builder now guards
+  // main() behind an executed-as-CLI check. A behavioral pin (import and
+  // watch for writes) CANNOT catch this class: a stray build takes minutes
+  // before its first write, so every timing window passes. The static pin
+  // is the honest one — the guard must exist, textually, around main():
+  // Guard shape: `if (process.argv[1] ...endsWith('build_snapshot.js'...)...) {`
+  // followed (allowing the comment block) by main().catch — the condition
+  // spans multiple lines and contains ')' inside endsWith(...) calls, so
+  // match from the if to the opening brace without a single-line assumption.
+  const guardStart = src.search(/if\s*\(process\.argv\[1\]/);
+  const afterIf = guardStart >= 0 ? src.slice(guardStart) : '';
+  const guardOk = /^if\s*\(process\.argv\[1\][\s\S]{0,200}?\)\s*\{[\s\S]{0,600}?main\(\)\.catch/.test(afterIf);
+  assert.ok(guardOk,
+    'build_snapshot.js calls main() UNGUARDED — importing it (any test, any tooling) runs a real build and overwrites public/ (7c3255a class). Wrap the call: if (process.argv[1] && process.argv[1].endsWith(\'build_snapshot.js\')) { main().catch(...) }');
+  // And the guard must be the ONLY call site: with the guarded block removed,
+  // no bare `main().catch(` remains (a second unguarded call would still fire).
+  const withoutGuard = afterIf.replace(/^if[\s\S]{0,200}?\)\s*\{[\s\S]*?\n\}/, '');
+  assert.ok(!mainCatchRe.test(withoutGuard),
+    'a second unguarded main().catch() exists outside the CLI guard');
 });
