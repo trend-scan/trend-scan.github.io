@@ -33,6 +33,7 @@ import process from 'node:process';
 import {
   resolveTag,
   listArchiveReleases,
+  listArchiveReleasesPage,
   uploadAsset,
   assetUrl,
   rest,
@@ -67,9 +68,14 @@ function isoWeek(d) {
 // ── retention ladder (§5) ───────────────────────────────────────────────────
 
 const DAILY_KEEP_DAYS = 90;
-// How many recent releases the tradfi dedup search scans (~1.5 weeks:
-// covers weekends + short holidays when bars don't move).
-const DEDUP_SCAN_RELEASES = 10;
+// N-7 (2026-12-23): this is a count of PAGES, not releases — each page is
+// 100 releases (listArchiveReleases paginates at 100/page). 10 pages =
+// 1000 releases ≈ 2.7 years of dailies: overkill for the dedup scan,
+// whose only job is finding an unchanged tradfi hash in the last ~10
+// runs (a long weekend). 2 pages (200 releases ≈ 6.5 months) is ample
+// headroom. Kept at 10 PAGES only because the same listing feeds the
+// ladder — see LADDER watermark note in runLadder.
+const DEDUP_SCAN_PAGES = 10;
 
 // Decide, for each release older than DAILY_KEEP_DAYS, whether it is an
 // anchor (kept) or chaff (deleted). Input must be snapshot-* releases
@@ -143,7 +149,27 @@ async function collectCitedAssetNames(releases, keepIds) {
 }
 
 async function runLadder(now = new Date()) {
-  const releases = await listArchiveReleases(10); // ~2.5y of dailies worst-case
+  // N-7 (2026-12-23): the ladder used to list a FIXED 10 pages (~2.7y of
+  // dailies) every run — wasteful now, and a leak later: once the archive
+  // exceeds 10 pages, releases beyond page 10 are never seen and never
+  // pruned. Watermark instead: paginate until the first release OLDER
+  // than the 90d window (+ 35d margin so same-week stragglers aren't
+  // missed by tag-date rounding) — everything older than that boundary
+  // is by definition in `old`, and pages are newest-first, so the scan
+  // stops exactly when the retention question starts.
+  const MARGIN_DAYS = 35;
+  const cutoff = new Date(now.getTime() - (DAILY_KEEP_DAYS + MARGIN_DAYS) * 86400_000);
+  const releases = [];
+  for (let page = 1; page <= DEDUP_SCAN_PAGES; page++) {
+    const batch = await listArchiveReleasesPage(page);
+    if (!batch.length) break;
+    releases.push(...batch);
+    // newest-first: once we see a release older than the cutoff, every
+    // later page is older still — stop.
+    const oldest = batch[batch.length - 1];
+    const d = new Date(`${oldest.tag_name.slice('snapshot-'.length)}T00:00:00Z`);
+    if (!Number.isNaN(d.getTime()) && d < cutoff) break;
+  }
   const { keep, old } = planLadder(releases, now);
   let deleted = 0;
   let skippedHosts = 0;
@@ -160,6 +186,14 @@ async function runLadder(now = new Date()) {
       try {
         await rest('DELETE', `releases/${r.id}`, undefined);
         deleted += 1;
+        // N-7: deleting a release does NOT delete its git tag (GitHub
+        // keeps the ref); a year of dailies would leave 365 orphan tags.
+        // Best-effort cleanup — a 404 (already gone) is fine.
+        try {
+          await rest('DELETE', `git/refs/tags/${r.tag_name}`, undefined);
+        } catch {
+          // tag missing or already deleted — nothing to do
+        }
       } catch (e) {
         console.log(`  ⚠ ladder: could not delete ${r.tag_name}: ${e.message}`);
       }
@@ -205,7 +239,7 @@ async function main(nowIso = new Date().toISOString(), paths = null) {
   // One listing serves three purposes: finding today's release, the
   // cross-day tradfi dedup scan, and (via runLadder's own call) nothing
   // else — runLadder re-lists because publish may have created a release.
-  const recent = await listArchiveReleases(DEDUP_SCAN_RELEASES);
+  const recent = await listArchiveReleases(DEDUP_SCAN_PAGES);
   let release = recent.find((r) => r.tag_name === tag) ?? null;
   let created = false;
   if (!release) {
@@ -234,7 +268,16 @@ async function main(nowIso = new Date().toISOString(), paths = null) {
 
   // Same-named assets from a re-publish of this run get replaced
   // (delete + re-upload; latest wins, "current" semantics).
-  for (const a of [byName.get(snapName), byName.get(statusName), byName.get('pointer.json')]) {
+  // N-6 (2026-12-23): pointer.json is deliberately NOT deleted up front.
+  // The old order (delete pointer → upload data → upload pointer) left a
+  // window where a concurrent reader resolving the archive got a 404 on
+  // the pointer. New order: upload data assets first (timestamped names
+  // never collide with the live ones), then swap the pointer in one
+  // delete+upload pair at the END — the 404 window shrinks from
+  // "entire publish" to "one API round-trip", and a failed publish now
+  // leaves the OLD pointer intact (readers keep working) instead of no
+  // pointer at all.
+  for (const a of [byName.get(snapName), byName.get(statusName)]) {
     if (!a) continue;
     try {
       await rest('DELETE', `releases/assets/${a.id}`, undefined);
@@ -265,8 +308,18 @@ async function main(nowIso = new Date().toISOString(), paths = null) {
     status: { tag, name: statusName, sha256: sha256(statusGz), bytes: statusGz.length },
     tradfi: { tag: tradfiHostTag, name: tradfiName, sha256: tradfiSha, bytes: tradfiGz.length },
   };
+  // N-6: swap the pointer LAST — delete+upload back-to-back so concurrent
+  // readers see either the old or the new pointer, never a 404 for long.
+  const stalePointer = byName.get('pointer.json');
+  if (stalePointer) {
+    try {
+      await rest('DELETE', `releases/assets/${stalePointer.id}`, undefined);
+    } catch (e) {
+      console.log(`  ⚠ could not delete stale pointer.json: ${e.message}`);
+    }
+  }
   await uploadAsset(release.id, 'pointer.json', Buffer.from(JSON.stringify(pointer, null, 2)), 'current run pointer');
-  console.log('publish: ↑ pointer.json');
+  console.log('publish: ↑ pointer.json (swapped last — N-6)');
 
   const ladder = await runLadder(now);
   console.log(`publish: done — ${assetUrl(tag, 'pointer.json')}`);
@@ -285,4 +338,4 @@ if (process.argv[1] && process.argv[1].endsWith('publish.js')) {
     });
 }
 
-export { gzip6, sha256, isoWeek, planLadder, runLadder, collectCitedAssetNames, main, DAILY_KEEP_DAYS, DEDUP_SCAN_RELEASES };
+export { gzip6, sha256, isoWeek, planLadder, runLadder, collectCitedAssetNames, main, DAILY_KEEP_DAYS, DEDUP_SCAN_PAGES };

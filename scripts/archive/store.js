@@ -90,6 +90,15 @@ function resolveTag(utcDate) {
   return `snapshot-${utcDate.toISOString().slice(0, 10)}`;
 }
 
+// One page (100) of snapshot-* releases, newest first. The ladder's
+// watermark walk (N-7) fetches page by page and stops at the retention
+// cutoff instead of scanning a fixed page budget.
+async function listArchiveReleasesPage(page = 1) {
+  const batch = await rest('GET', `releases?per_page=${PER_PAGE}&page=${page}`);
+  if (!Array.isArray(batch) || batch.length === 0) return [];
+  return batch.filter((r) => /^snapshot-\d{4}-\d{2}-\d{2}$/.test(r.tag_name || ''));
+}
+
 // All releases in the snapshot-* namespace, newest first.
 // Paginates (100/page) up to `maxPages` to bound ladder work.
 async function listArchiveReleases(maxPages = 4) {
@@ -150,6 +159,7 @@ export {
   uploadAsset,
   resolveTag,
   listArchiveReleases,
+  listArchiveReleasesPage,
   ensureRelease,
   assetUrl,
   parsePointer,
