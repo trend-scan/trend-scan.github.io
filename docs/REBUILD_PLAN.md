@@ -236,8 +236,8 @@ base44 migration path exists because no base44 references exist.
 | P2-4 | pre-publish contract gate | ✅ b94a712 live; 🔶 d0ae110 tradfi fail-closed (push pending PAT) |
 | P2-5 | release approval (§3: `release/current` tag → data runs build from it) | ✅ 582c4d6, live |
 | P3 | record-replay fixtures + engine golden captures + unit tests (§7–8) | ✅ 1d5892e |
-| P4-1 | archive publish on GitHub Releases: gzip + content-addressed tradfi (cross-day dedup) + retention ladder + pointer.json (§5 v3) | ✅ shipped (backend re-decided: Releases, not R2) |
-| P4/P9 | gh-pages shuttle deletion after P4-1 cutover | 🔶 commit C of P4-1 |
+| P4-1 | archive publish on GitHub Releases: gzip + content-addressed tradfi (cross-day dedup) + retention ladder + pointer.json (§5 v3) | 🔶 a8d66c7 built, tests 316/0 — push pending PAT |
+| P4/P9 | gh-pages shuttle deletion after P4-1 cutover | 🔶 0f8cb7d built (B: 3176800) — push pending PAT |
 | P5 | envelope `sections_meta` (`as_of` + `source`, §4) | ✅ a0944b2 live |
 | P6 | TS port under parity harness (goldens as oracle, §6 checklist) | ✅ dc12b96, goldens byte-identical |
 | P7 | browser candle cache + scan-time instrumentation (§9) | ✅ 763765e live |
