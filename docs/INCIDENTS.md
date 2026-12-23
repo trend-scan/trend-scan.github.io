@@ -95,18 +95,21 @@ is 2h old. Test: "chain-carry refuses via envelope as_of compounding".
 
 ---
 
-## I-4 · CBOE 403 from CI runners (chronic, open)
+## I-4 · CBOE 403 from CI runners (chronic) — derived-from-^VIX fallback 2026-12-23, see I-8
 
 CBOE's `cdn.cboe.com/api/global/delayed_quotes/quotes/_VIX.json` returns
 `HTTP 403` to GitHub Actions runner IPs (observed in runs #1612 and #1687;
 works from residential IPs). This is upstream bot-blocking, not a bug on
 our side.
 
-**Current state:** `vix_realtime` now carries forward (24h cap) instead of
-shipping `null`; the health check (P0-3) pages when the carry cap is
-exceeded (`vix_realtime` lands in `critical_empty`). If a replacement
-real-time VIX source is adopted (changes data lineage), that requires
-owner sign-off per the rebuild plan's P0-2 rule.
+**Current state (2026-12-23):** resolved via the I-8 derivation —
+`vix_realtime` is now derived from the `^VIX` daily bar the tradfi fetch
+already collects (Yahoo), with provenance fields on the value. The CBOE
+endpoint remains dead from datacenter IPs (Akamai block, reproduced with
+and without a browser UA from the runners and this sandbox); it is not
+coming back. If a replacement real-time VIX source is adopted (changes
+data lineage), that still requires owner sign-off per the rebuild plan's
+P0-2 rule.
 
 **Workarounds considered, not adopted:** none reliable from CI IPs; a
 proxy adds a moving part for one field.
@@ -210,3 +213,39 @@ happy path, each lie class, tradfi variants (refusal when missing,
 auto-discovery, `--allow-missing-tradfi` escape), escape-free (the
 `VALIDATE_SNAPSHOT_STRICT_FRED` env hatch from the first draft was
 removed with the presence-check itself).
+
+
+---
+
+## I-8 · Archive fetch 403 — unauthenticated LIST from a rate-limited runner IP (issue #19, 2026-12-23)
+
+**One-off incident, fixed same day.** Scheduled deploy run #2129 (the
+delayed 23:00-UTC safety-net) went red at the P2-4 gate:
+`✗ snapshot.tradfi: cannot read public/snapshot.tradfi.json — ENOENT`.
+
+Root cause chain: `scripts/archive/fetch.js` listed releases
+**unauthenticated** — `store.js` attaches `GITHUB_TOKEN` only if present
+in the step env, and the deploy fetch step passed none. The call went out
+from a shared runner IP already over the unauth limit (60/h vs 1,000/h
+authed) and 403'd in 150 ms. The step's else-branch then claimed it was
+"keeping the locally-built snapshot.tradfi.json" — a file that never
+exists on schedule/dispatch runs (the build step is push-only). The gate
+then ENOENT'd on the missing file, exit 2, and the alert job opened
+issue #19. Run #2128 seven minutes earlier passed the identical gate only
+because its runner IP was clean — luck, not design.
+
+**Fix (052569f):** `GITHUB_TOKEN` wired into all three archive-touching
+steps (deploy fetch, deploy build, refresh build — the latter two cover
+the builder's Yahoo-outage archive fallback, same latent class); the
+fetch step is now honest and fail-closed — archive unusable + no local
+file on a non-push run is a refusal (exit 1), because silently deploying
+without the shard is precisely the silent-data-loss class this file
+exists to kill. Pinned by `scripts/workflow_env.test.js` (5 YAML pins).
+
+**Verification:** dispatched deploy #2132 — non-push, archive the only
+tradfi source, the exact #2129 class — fetched authenticated
+(`tradfi-68921481e7bf4ec9.json.gz`) and went green; #2133 followed. The
+adjacent design lesson for the archive module: the module's auth header
+was opt-in, so every new caller silently shipped with it off. The token
+must be wired at every call site, not assumed — the test pins exist
+precisely because "the runner always provides it" was wrong.
