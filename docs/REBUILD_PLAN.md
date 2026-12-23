@@ -96,21 +96,39 @@ Naive full-copy archival (v1's plan): 4 runs/day × 23.8 MB ≈ 95 MB/day
 The v1 "2.6 GB/yr" figure forgot that **each archive copy includes the
 22 MB tradfi file**.
 
-Design (P4-1 revised):
-- **Gzip everything** (Content-Encoding on serve; R2 stores .gz objects).
-- **Store unchanged TradFi bars once** — content-addressed storage: R2
-  object key = `tradfi/<content-hash>.json.gz`; each run uploads only if the
-  hash changed, else reuses. snapshot.json changes every run (prices move);
-  tradfi usually only gains bars daily — day-over-day dedup makes the
-  marginal cost per run ≈ 0.24 MB (snapshot) + ~0.05 MB (tradfi delta) ≈
-  **0.3 MB/run ≈ 450 MB/yr at 4 runs/day**.
-- **Retention ladder**: daily objects → keep 90 days, then prune to
-  weekly. Years: keep 4 quarterly + 1 annual. Enforce in the publish job
-  (list + delete after a threshold), not manually.
-- `latest/` pointer object updated per run (bytes: a JSON `{sha, ts}`).
-- Publishing uses the Pages artifact API (no git); P4/P9 deletes the
-  gh-pages data shuttle after cutover (already the plan; math above makes
-  it mandatory — gh-pages carries the same 22 MB blob per refresh commit).
+Design v3 (2026-12-23) — backend selected: **GitHub Releases**, not R2.
+Research the same day (B2 / Tigris / Storj / Supabase / KV / D1 / OCI /
+STRG / Filebase / Wasabi / Scaleway / AWS; full comparison in the session
+worklog): R2's signup card requirement and the 10 GB cap sat fine, but
+Releases wins on the axes that matter for THIS repo:
+- zero new credentials (GITHUB_TOKEN already in every run; public-repo
+  asset downloads need no auth) — one fewer PAT-class lifecycle to manage;
+- no total-size cap ("no limit on the total size of a release, nor
+  bandwidth"; 2 GiB/asset vs our 3.13 MB largest gz = 600× headroom);
+- retention via release deletes instead of list+delete loops;
+- kills the gh-pages race that caused 22% of July 2026 refresh failures
+  (no checkout/push interleaving at all).
+
+Store mapping (§5 design → release store):
+- **Gzip everything** — `.gz` assets; readers gunzip after sha-verify
+  (scripts/archive/fetch.js). No Content-Encoding negotiation needed.
+- **TradFi content-addressed** — asset `tradfi-<sha256[0:16]>.json.gz`;
+  the hash IS the name, so a name hit on ANY recent release means the
+  content is already stored: **cross-day dedup** (unchanged bars are
+  uploaded once per content change, ever — not per run, not per day).
+  snapshot/status stay per-run names (prices move every run).
+- Marginal cost per run ≈ 0.24 MB (snapshot) + ~0.05 MB (tradfi delta)
+  ≈ **0.3 MB/run ≈ 450 MB/yr at 4 runs/day** — same math as v2.
+- **Retention ladder**: releases older than 90 days keep only anchors —
+  the first release of each year, quarter, and ISO week. All other old
+  releases are deleted by the publish job (planLadder in
+  scripts/archive/publish.js). ~4+12+52/y kept ≈ 68/y at maturity.
+- **pointer.json** replaces the `latest/` object: a per-run asset naming
+  this run's 3 assets + sha256s; every entry carries its HOSTING tag
+  (tradfi may live on an older release than the pointer's).
+- Publishing remains artifact-API for the site; the gh-pages data
+  shuttle is deleted after cutover (P4/P9) — the math above makes it
+  mandatory (gh-pages carries the same 22 MB blob per refresh commit).
 
 ## 6. App parity checklist (corrected — v1 omitted live features)
 
@@ -216,19 +234,20 @@ base44 migration path exists because no base44 references exist.
 | P0 | stabilize: guard + envelope + status.json | ✅ 5d0ecbf, live |
 | P1-1 | data contract: frozen 33-key shape | ✅ (inside P0-2 + contract test) |
 | P2-4 | pre-publish contract gate | ✅ b94a712 live; 🔶 d0ae110 tradfi fail-closed (push pending PAT) |
-| P2-5 | release approval (§3: `release/current` tag → data runs build from it) | ⬜ next |
-| P3 | record-replay fixtures + engine golden captures + unit tests (§7–8) | ⬜ |
-| P4-1 | R2 artifact publish: gzip + content-addressed tradfi + retention ladder + latest/ pointer (§5) | ⬜ needs R2 creds |
-| P4/P9 | gh-pages shuttle deletion after P4-1 cutover | ⬜ |
-| P5 | envelope `sections_meta` (`as_of` + `source`, §4) | ⬜ |
-| P6 | TS port under parity harness (goldens as oracle, §6 checklist) | ⬜ |
-| P7 | browser candle cache + scan-time instrumentation (§9) | ⬜ |
+| P2-5 | release approval (§3: `release/current` tag → data runs build from it) | ✅ 582c4d6, live |
+| P3 | record-replay fixtures + engine golden captures + unit tests (§7–8) | ✅ 1d5892e |
+| P4-1 | archive publish on GitHub Releases: gzip + content-addressed tradfi (cross-day dedup) + retention ladder + pointer.json (§5 v3) | ✅ shipped (backend re-decided: Releases, not R2) |
+| P4/P9 | gh-pages shuttle deletion after P4-1 cutover | 🔶 commit C of P4-1 |
+| P5 | envelope `sections_meta` (`as_of` + `source`, §4) | ✅ a0944b2 live |
+| P6 | TS port under parity harness (goldens as oracle, §6 checklist) | ✅ dc12b96, goldens byte-identical |
+| P7 | browser candle cache + scan-time instrumentation (§9) | ✅ 763765e live |
 | Residuals | S7 WEAK-gate, S8 BTC-STRONG demotion, S10 regime gating, macroZ>2.5 suppression | parked, walk-forward validation |
 
 Order rationale: release approval (P2-5) is small and unblocks nothing but
 closes the unapproved-code-ships hole immediately; P3 fixtures+goldens must
 precede the TS port (P6) — the port's parity oracle doesn't exist yet;
-P4-1 needs R2 credentials from the user; P5/P7 are independent appends.
+P4-1 no longer needs R2 credentials (backend switched to GitHub
+Releases, 2026-12-23); P5/P7 shipped independently before it.
 
 ## 13. Verification checklist (every ship)
 

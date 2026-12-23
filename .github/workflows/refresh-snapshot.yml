@@ -321,6 +321,33 @@ jobs:
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "This is non-blocking — the next scheduled run will retry." >> $GITHUB_STEP_SUMMARY
 
+      # ── Publish run to the release-store archive (P4-1, 2026-12-23) ─────────
+      # The P4-1 archive (plan §5 v3): one release per UTC day, gz assets,
+      # content-addressed tradfi (unchanged bars uploaded once, ever), and a
+      # per-run pointer.json naming this run's 3 assets with sha256s. After
+      # the B/C cutover commits, this REPLACES the gh-pages shuttle: deploy
+      # fetches tradfi from here, and the shuttle branch is deleted.
+      # Runs AFTER the P2-4 gate (a contract-violating snapshot is never
+      # archived) and after the gh-pages push (both stores run in parallel
+      # during the transition; commit C removes the gh-pages path).
+      # Non-blocking — an archive hiccup never red-runs a data run (the
+      # next run re-publishes its own day; the ladder self-heals).
+      - name: Publish run to archive (P4-1)
+        id: archive_publish
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          node scripts/archive/publish.js \
+            --snapshot public/snapshot.json \
+            --status  public/status.json \
+            --tradfi  public/snapshot.tradfi.json \
+            | tee /tmp/archive_publish.log
+          # Surface the summary line in the run log + step summary.
+          grep '^SUMMARY:' /tmp/archive_publish.log | head -1 >> $GITHUB_STEP_SUMMARY || true
+
       # ── gh-pages history maintenance (audit A-03, 2026-11-07) ──────────────
       # Count the branch's commits via the API (no git fetch needed) and, above
       # a threshold, replace the branch with a single orphan commit carrying

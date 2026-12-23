@@ -95,3 +95,24 @@ test('deploy.yml keeps building the site from main (only the data path is tagged
       'deploy.yml builds the site from main by design (plan §3.4) — do not tag-gate it');
   }
 });
+
+// ── P4-1 invariants (2026-12-23) ─────────────────────────────────────────────
+// The archive publish path must be gated like every other publish path:
+// the P2-4 gate runs BEFORE anything leaves the runner.
+
+test('refresh has an archive publish step, after the P2-4 gate', () => {
+  const step = byName('Publish run to archive (P4-1)');
+  assert.equal(step.length, 1, 'archive publish step present');
+  const gateIdx = steps.findIndex((s) => s.name === 'Validate snapshot (P2-4 publish gate)');
+  const archIdx = steps.findIndex((s) => s.name === 'Publish run to archive (P4-1)');
+  assert.ok(gateIdx !== -1 && archIdx !== -1 && gateIdx < archIdx,
+    'archive publish happens only after the contract gate');
+  assert.match(step[0].run, /node scripts\/archive\/publish\.js/,
+    'publishes via the archive module');
+});
+
+test('archive publish step is non-blocking (ladder noise never red-runs a data run)', () => {
+  const step = byName('Publish run to archive (P4-1)')[0];
+  assert.equal(step['continue-on-error'], true,
+    'a failed archive publish must not fail the run — same posture as the gh-pages shuttle it replaces');
+});

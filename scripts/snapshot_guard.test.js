@@ -125,8 +125,12 @@ test('carryDictPerKey: per-key empty-upstream when prev also unusable', () => {
 
 test('carryDictPerKey: keyCarryable override (row-date carry, e.g. etf_flows <3d)', () => {
   const rowFresh = d => [{ date: d, total: 1 }];
-  const fresh = { BTC: rowFresh('2026-12-21'), ETH: [] };
-  const prev = { ETH: rowFresh('2026-12-20'), SOL: rowFresh('2026-12-01') }; // SOL row too old to carry
+  // now-relative dates: this test originally hardcoded 2026-12-2x and
+  // decayed on 2026-12-23 when the rows fell outside the 3d window —
+  // never again. ETH = yesterday (carriable), SOL = 30d ago (too old).
+  const iso = (daysAgo) => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
+  const fresh = { BTC: rowFresh(iso(0)), ETH: [] };
+  const prev = { ETH: rowFresh(iso(1)), SOL: rowFresh(iso(30)) }; // SOL row too old to carry
   const out = carryDictPerKey({
     label: 'etf_flows', fresh, prev, prevSnapshot: FRESH_SNAPSHOT, maxAgeHours: 24,
     keyCarryable: rows => Array.isArray(rows) && rows.length > 0 &&
