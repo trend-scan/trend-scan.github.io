@@ -126,29 +126,37 @@ jobs:
         # daily and dispatches this deploy; rebuilding here is redundant.
         if: github.event_name == 'push'
 
-      # Fetch snapshot.tradfi.json from the gh-pages branch.
-      # It's NOT committed to main (gitignored) to prevent repository bloat.
-      # The refresh-snapshot workflow pushes it directly to gh-pages.
-      # On first deploy (no gh-pages branch yet), build_snapshot.js creates
-      # it in public/ — the next step copies it to dist/ regardless.
+      # Fetch snapshot.tradfi.json from the P4-1 archive (release store),
+      # with gh-pages as a transitional fallback. It's NOT committed to
+      # main (gitignored) to prevent repository bloat; the refresh
+      # workflow publishes it to the archive (and, until commit C, the
+      # gh-pages shuttle too).
       #
-      # Audit F-14-a-9: write `git show` output to a temp file first, then move
-      # into place ONLY on success. The previous `git show ... > public/snapshot.tradfi.json`
-      # form truncated the freshly-built file to 0 bytes when `git show` failed
-      # (the `>` redirect opens+truncates BEFORE the command runs, and `|| true`
-      # swallowed the failure).
-      - name: Fetch snapshot.tradfi.json from gh-pages
+      # P4-1 (2026-12-23): archive first, sha-verified via pointer.json
+      # (scripts/archive/fetch.js — fails closed on hash mismatch). On
+      # first-ever deploy there may be no archive yet: fall back to
+      # gh-pages, then to the locally-built file.
+      #
+      # Audit F-14-a-9 (kept from the gh-pages version): write to a temp
+      # file first, move into place ONLY on success — the `>` redirect
+      # truncates BEFORE the command runs.
+      - name: Fetch snapshot.tradfi.json (archive first, P4-1)
         run: |
-          if git ls-remote --heads origin gh-pages | grep -q gh-pages; then
-            git fetch origin gh-pages --depth=1
-            if git show origin/gh-pages:snapshot.tradfi.json > /tmp/snapshot.tradfi.json 2>/dev/null; then
-              mv /tmp/snapshot.tradfi.json public/snapshot.tradfi.json
-              echo "✓ Fetched snapshot.tradfi.json from gh-pages branch"
-            else
-              echo "ℹ gh-pages has no snapshot.tradfi.json — using locally built file"
-            fi
+          if node scripts/archive/fetch.js --out public/snapshot.tradfi.json; then
+            echo "✓ Fetched snapshot.tradfi.json from the P4-1 archive (sha-verified)"
           else
-            echo "ℹ gh-pages branch doesn't exist yet — using locally built snapshot.tradfi.json"
+            echo "ℹ archive not usable — trying gh-pages (transitional fallback)"
+            if git ls-remote --heads origin gh-pages | grep -q gh-pages; then
+              git fetch origin gh-pages --depth=1
+              if git show origin/gh-pages:snapshot.tradfi.json > /tmp/snapshot.tradfi.json 2>/dev/null; then
+                mv /tmp/snapshot.tradfi.json public/snapshot.tradfi.json
+                echo "✓ Fetched snapshot.tradfi.json from gh-pages branch"
+              else
+                echo "ℹ gh-pages has no snapshot.tradfi.json — using locally built file"
+              fi
+            else
+              echo "ℹ gh-pages branch doesn't exist yet — using locally built snapshot.tradfi.json"
+            fi
           fi
 
       # ── P2-4 pre-publish contract gate (2026-12-21) ─────────────────────────
