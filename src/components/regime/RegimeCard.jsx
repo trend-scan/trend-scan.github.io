@@ -93,7 +93,7 @@ export default function RegimeCard({ regime }) {
   // upcoming run from now.
   function nextRefreshTime() {
     const now = new Date();
-    const UTC_HOURS = [0, 4, 8, 12, 16, 20]; // Cloudflare Worker cron, 7 days/week
+    const UTC_HOURS = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]; // trigger worker: every 2h on even UTC hours (I-11)
     for (let d = 0; d < 3; d++) {  // search up to 3 days ahead (overkill, but safe)
       for (const hr of UTC_HOURS) {
         const candidate = new Date(now);

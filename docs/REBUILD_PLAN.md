@@ -60,12 +60,16 @@ patch — do them as one designed step, not opportunistically):
    from the archive with a thin index.html.
 3. **Repo growth from data commits** stops when (1)+(2) land: snapshot.json
    + status.json leave main (~16 commits/day observed at the ~hourly
-   cadence × ~1.1MB minified ≈ 17MB/day pre-compression; the repo crossed
-   ~295MB in Dec 2026). Until then the archive carries history and main
-   keeps growing — this is the item that makes (1)+(2) urgent, not nice-to-
-   have. Cadence note (2026-12-23): the deployed trigger worker fires every
-   2h (raised from 4h), GHA adds 4 scheduled runs/day → 15-17 runs/day
-   observed.
+   cadence × ~1.1MB minified ≈ 17MB/day pre-compression). Size, both bases
+   (measured 2026-12-23): local full-clone pack 273 MiB (all refs incl.
+   pre-ladder history), GitHub API 144 MB (server-side pack of the default
+   branch — the number that matters for clone size; the local pack is
+   bigger because it retains unreachable pre-GC history). Either way the
+   slope is ~17MB/day of new packable data, so the absolute number is a
+   detail — the direction is the argument. Until (1)+(2) land the archive
+   carries history and main keeps growing. Cadence note (2026-12-23): the
+   deployed trigger worker fires every 2h (raised from 4h), GHA adds 4
+   scheduled runs/day → 15-17 runs/day observed.
 
 App-side performance (per-domain slices, columnar tradfi, worker compute,
 virtualized tables, IndexedDB SWR — the 22MB lazy load and full-file
@@ -108,7 +112,7 @@ adds tag-move latency to every site ship); (3) deploy builds from
 `release/current` for code-touching pushes only, from `main` for
 data-only commits (needs a paths filter — more moving parts). Decision (2026-12-23, reviewer + maintainer converge): **option 1 —
 status quo + CI gate** is the standing policy. The CI gate is a real
-mechanical floor (a push cannot deploy without a green 339-test run for
+mechanical floor (a push cannot deploy without a green 341-test run for
 the exact SHA); option 2 taxes every ship with a tag move; option 3
 (paths-filtered hybrid) adds moving parts for an exposure that has not
 materialized. Revisit option 3 ONLY if an unreviewed green-CI push

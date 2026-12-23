@@ -36,7 +36,7 @@ Multi-source crypto + tradfi market scanner with macro regime monitoring. Deploy
 
 [GitHub Actions]
   ├─ ci.yml (every push to main + every PR) — BLOCKING: eslint, tsc,
-  │     the full node:test suite (339 tests) incl. engine goldens on
+  │     the full node:test suite (341 tests) incl. engine goldens on
   │     committed record-replay fixtures
   ├─ refresh-snapshot.yml (~hourly in practice: the Cloudflare trigger
   │     worker dispatches every 2h on even UTC hours, GitHub's own cron
@@ -229,12 +229,12 @@ Series marked "snapshot (FRED only)" cannot be fetched from the browser (FRED is
 ### `.github/workflows/ci.yml`
 
 - Triggers on: every push to main, every PR, manual dispatch
-- Blocking gate: eslint (errors), tsc, the full 339-test node:test suite
+- Blocking gate: eslint (errors), tsc, the full 341-test node:test suite
 - The suite is hermetic — goldens replay committed fixtures; a fresh clone passes
 
 ### `.github/workflows/refresh-snapshot.yml`
 
-- Triggers: 04:00, 10:00, 16:00, 22:00 UTC (7 days/week), manual dispatch
+- Triggers (GHA cron — backstop slots): 04:00, 10:00, 16:00, 22:00 UTC, manual dispatch; in practice the Cloudflare trigger worker fires every 2h and dominates
 - Saturday 04:00 UTC captures Friday's final market-close data flows
 - Only refreshes `snapshot.json` + `snapshot.tradfi.json` (no full bundle rebuild)
 - If snapshot changed, commits to main → dispatches `deploy.yml` for rebuild
@@ -245,12 +245,15 @@ Series marked "snapshot (FRED only)" cannot be fetched from the browser (FRED is
 - Triggers: every 2 hours, 24/7 (`0 */2 * * *`)
 - Fetches live `snapshot.json`, checks `generated_at` age
 - Archive probe (N-6): fetches the release pointer.json, checks its age
-  (STALE >9h, CRITICAL >13h) and verifies the tradfi asset downloads —
+  (STALE >5h, CRITICAL >9h, calibrated to the ~hourly publish cadence)
+  and verifies the tradfi asset downloads —
   the archive is the tradfi source for outage fallbacks
-- Thresholds: FRESH <8h, STALE 8-24h, CRITICAL >24h
+- Snapshot-age thresholds: FRESH <6h, STALE 6-12h, CRITICAL >12h
+- Worker watchdog (I-11): verifies worker-signature dispatch runs appear
+  on even UTC hours (STALE >5h, CRITICAL >9h)
 - Auto-opens GitHub Issues with `stale-snapshot` / `stale-snapshot-critical` labels
 - Auto-closes issues when snapshot recovers (prevents issue rot)
-- Deliberate threshold gap with user-facing FreshnessBanner (6h/12h vs 8h/24h) — users see warnings before maintainers get paged
+- Deliberate threshold gap with user-facing FreshnessBanner (5h/9h vs 6h/12h) — users see warnings before maintainers get paged
 
 ### Cloudflare Workers
 

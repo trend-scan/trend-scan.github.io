@@ -41,7 +41,7 @@
  *        GH_TOKEN = <your GitHub PAT>
  *   5. Click "Deploy"
  *   6. Go to the Triggers tab → Cron Triggers → Add cron trigger:
- *        Cron expression: 0 0/4 * * *  (see note above re: form)
+ *        Cron expression: 0 0/2 * * *  (see note above re: form)
  *   7. (Optional) Set NOTIFY_WEBHOOK for failure alerts
  *
  * Why this is needed:

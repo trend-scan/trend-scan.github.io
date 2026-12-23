@@ -8,8 +8,9 @@
  *
  * Staleness thresholds:
  *   FRESH    → < 5h old   → no banner (silent)
- *   STALE    → 5–9h old   → amber banner ("last refresh may have missed")
- *   CRITICAL → > 9h old   → red banner ("multiple scheduled refreshes missed")
+ *   STALE    → 5–9h old   → amber banner ("multiple refreshes missed")
+ *   CRITICAL → > 9h old   → red banner ("every trigger layer quiet —
+ *                             see snapshot-health-check.yml thresholds")
  *
  * The 5h threshold gives one scheduled refresh worth of buffer (refreshes
  * are 4h apart). The 9h threshold means two consecutive refreshes have
@@ -20,7 +21,11 @@ import { useMemo } from 'react';
 
 // Cloudflare Worker cron triggers refresh-snapshot.yml every 4h, 7 days/week.
 // GitHub Actions cron is the backup on the same schedule.
-const REFRESH_HOURS_UTC = [0, 4, 8, 12, 16, 20];  // 00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC
+// Refresh schedule (I-11 cadence truth): the Cloudflare trigger worker fires
+// every 2h on even UTC hours; GHA adds 04/10/16/22 as backstop — observed
+// cadence is ~hourly. Kept as even hours (the worker's grid), which makes the
+// countdown an upper bound: "next refresh in ≤2h" is never an overpromise.
+const REFRESH_HOURS_UTC = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];  // every even UTC hour
 
 /**
  * Compute hours until the next scheduled refresh.
@@ -88,8 +93,9 @@ export function useSnapshotFreshness(generatedAt) {
 
     // Use a ternary so TypeScript infers the literal union type
     // 'fresh' | 'stale' | 'critical' (rather than widening to `string`).
-    // Thresholds: <5h=fresh (1 refresh buffer), 5-9h=stale (1 missed),
-    // >9h=critical (2+ missed). Refreshes are 4h apart (Cloudflare Worker cron).
+    // Thresholds: <5h=fresh (2+ refresh buffer), 5-9h=stale (2+ missed
+    // 2h worker fires), >9h=critical (worker AND GHA backstop quiet —
+    // worst GHA-alone gap is 6h, see snapshot-health-check.yml).
     const status = ageHours < 5 ? 'fresh' : ageHours < 9 ? 'stale' : 'critical';
 
     const hoursLeft = hoursUntilNextRefresh(now);
