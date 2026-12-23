@@ -297,3 +297,78 @@ ungated). Verified live: CI run #1 green, deploy #2134 passed the gate.
 Tests: scan_depth.test.js (5 pins), archive.test.js ladder-integrity
 case (finding 5: dedup host cited by a kept pointer survives the prune).
 Suite 334 / 332 pass / 0 fail; fresh-checkout simulation green.
+
+
+---
+
+## I-10 · Review N-series: dead tradfi dedup, silent-stale section, and two ships the local suite could not catch (2026-12-23)
+
+**Class: architecture-behavior divergence + test-coverage gap.** The second
+external review (N-1..N-8) found the archive's founding behavior —
+"unchanged tradfi bars stored once, ever" — was never operational: the
+tradfi file's generated_at was BUILD TIME, and the asset name is
+sha256(gzip(file)), so every run uploaded a new ~3MB asset regardless of
+content. Verified live: five same-sized (3,078,579B) different-hash assets
+on one closed-market morning. **Fix (N-1):** the file's generated_at is now
+the DATA VINTAGE (deriveAsOf — max candle t); nothing downstream read the
+old stamp. Pin tests both directions (same bars → same name; changed bars
+→ new name). **Verified live:** refresh #1720 logged
+`publish: tradfi unchanged (sha 3daff243…) — reusing asset` and uploaded
+nothing; archive growth drops from ~15MB/day to ~3MB per actual change.
+
+**N-3:** cmc_trending was carried from _prevSnapshot forever (fetch dead
+since CMC's free-tier 403) with no envelope entry and no consumer —
+violating invariant 1. Now dormant like cboe_pc: ships null, honest
+'dormant' envelope + status entry.
+
+**N-4:** the factor_watch carry aged by scrape time (.timestamp) while
+every comment claimed as_of (vintage) semantics. factorWatchCarryDecision
+now decides on as_of. The pin tests caught TWO real edge bugs in the
+first draft: `Date.parse(NaN) || 0` collapses to epoch-0, and
+`new Date(null).getTime()` is 0 (epoch), not NaN.
+
+**N-5:** status.json said source 'cboe' for a Yahoo-derived VIX; a
+self-reported .source on a section value now overrides the static map.
+
+**N-6:** pointer.json swapped delete-then-upload → data-first, pointer
+last (404 window: whole publish → one API round-trip; failed publishes
+leave the old pointer). Archive-freshness probe added to the health check
+(pointer age + tradfi asset fetchable; STALE >9h/CRITICAL >13h).
+
+**N-7:** DEDUP_SCAN_RELEASES was PAGES not releases (renamed
+DEDUP_SCAN_PAGES); the fixed-10-page ladder would never prune past page
+10 — replaced with a watermark walk to the retention cutoff; pruned
+releases now also delete their git tags (365 orphan tags/year otherwise).
+
+**N-2a/b:** snapshot.json + status.json minified (1.59MB → 1.07MB, 33% off
+every page load; E5 floor unaffected); deploy checkout fetch-depth 0 → 1
+(the gh-pages-push reason died with the shuttle). Single-publish +
+cached-dist deferred as one designed step (REBUILD_PLAN §2a). §3
+tag-gating policy DECIDED: option 1 (CI gate is the floor; option 3 only
+after a real incident).
+
+**The two red deploys — and what they taught (the real lesson of I-10):**
+
+- **#2137** `ReferenceError: cmc_trending is not defined` — the N-3 edit
+  left object shorthand `cmc_trending,` referencing a variable that
+  doesn't exist (binding is cmcTrending). The ENTIRE 339-test suite was
+  green: no test executes the builder's main() (needs live keys/network).
+  Fix + scripts/build_snapshot.smoke.test.js: every bare object-literal
+  shorthand in build_snapshot.js must have a variable binding — STRICT,
+  no skip-lists, no escape hatches (the first draft's "name appears as a
+  key somewhere" escape hatch is EXACTLY what let this bug slip through
+  the test's own first draft).
+- **#2138** `E2: unknown status "dormant"` — the P2-4 publish gate
+  refused the new status. The gate was RIGHT; the status needed
+  registering in VALID_SECTION_STATUSES. Pin test mirrors the real build's
+  two surfaces (envelope + status.json flagged list — E5 demands their
+  agreement; learned via three iterations of the pin).
+
+Both were caught by the deploy pipeline's own gates (validate before
+publish), not by local tests — the pipeline worked, the local floor was
+too low. The smoke test + the dormant pin raise it.
+
+Suite: 341 tests / 339 pass / 0 fail / 2 known skips; fresh-checkout
+simulation green; CI #3/#4/#5 green; deploy #2139 + refresh #1719/#1720 +
+deploys #2140/#2141 green; live site verified (minified snapshot,
+dormant entry, honest vix source, critical_empty []).
