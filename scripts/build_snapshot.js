@@ -40,6 +40,8 @@ import {
   buildEnvelope,
   buildStatusFile,
   prevAgeHours,
+  deriveAsOf,
+  factorWatchCarryDecision,
   CRITICAL_SECTIONS,
   FRED_CRITICAL,
   SCHEMA_VERSION,
@@ -2245,9 +2247,15 @@ async function main() {
     fetchBinanceOI(),
   ]);
 
-  // CMC trending endpoints return 403 on free tier — skip to save API credits.
-  // The cmc_trending key is preserved from previous snapshots (stale but harmless).
-  let cmcTrending = _prevSnapshot?.cmc_trending || { trending: [], gainers: [], losers: [], mostVisited: [], community: [] };
+  // CMC trending endpoints return 403 on free tier — fetch removed long ago.
+  // N-3 (2026-12-23 review): the old fallback carried _prevSnapshot.cmc_trending
+  // forward FOREVER with no cap, no envelope entry, and no status — an
+  // unguarded silent-stale section that contradicted INCIDENTS invariant 1.
+  // Nothing in src/ reads this key (verified 2026-12-23) and the live value
+  // was all-empty. Dormant treatment, same as cboe_pc (audit F-14-a-1):
+  // the key ships as null — present for the frozen contract (LEGACY_KEYS),
+  // absent data, front-end auto-hides, and the envelope says so honestly.
+  const cmcTrending = null;
 
   // Tradfi OHLCV stale-data fallback (2026-12-16, issue #17). The Yahoo
   // circuit breaker in fetchTradfiSnapshot() aborts the fetch loop early
@@ -2341,13 +2349,24 @@ async function main() {
   // (if it's from today). If stale, leave as null — UI degrades gracefully.
   // P0-2: moved ABOVE the guard call so factorWatchStatus reflects the
   // carried value, not the pre-carry null.
+  // N-4 (2026-12-23 review): the carry used to age the previous data by its
+  // SCRAPE time (.timestamp — when the scraper ran). But the data's real
+  // vintage is .as_of (the FactorWatch site's own date, what the scraper
+  // records and what the staleness comment block above describes). Those
+  // can diverge by a day: a Friday-evening scrape carries Thursday's as_of,
+  // and a Saturday carry of the same data would look "fresh" by timestamp
+  // while its vintage was already 2 days old — or the reverse, refusing a
+  // carry whose as_of is still current. Age by as_of (falling back to
+  // .timestamp only when as_of is missing — pre-as_of snapshots), cap 24h
+  // of VINTAGE, not of scrape time.
   if (!factorWatch && _prevSnapshot?.factor_watch) {
-    const prevAge = Date.now() - new Date(_prevSnapshot.factor_watch.timestamp).getTime();
-    if (prevAge < 24 * 60 * 60 * 1000) {
-      console.log('  ⚠ FactorWatch scrape failed — using previous snapshot (stale but <24h)');
-      factorWatch = _prevSnapshot.factor_watch;
+    const prevFw = _prevSnapshot.factor_watch;
+    const { carry, vintageAgeH } = factorWatchCarryDecision(prevFw);
+    if (carry) {
+      console.log(`  ⚠ FactorWatch scrape failed — using previous snapshot (as_of ${prevFw.as_of}, vintage ${Math.round(vintageAgeH)}h old)`);
+      factorWatch = prevFw;
     } else {
-      console.log('  ⚠ FactorWatch scrape failed and previous data is >24h old — setting to null');
+      console.log(`  ⚠ FactorWatch scrape failed and previous data vintage is ${Number.isFinite(vintageAgeH) ? Math.round(vintageAgeH) + 'h' : 'unknown'} (>24h cap) — setting to null`);
     }
   }
 
@@ -2376,6 +2395,13 @@ async function main() {
     preGuarded: {
       tradfi_ohlcv: tradfiPreGuarded,
       factor_watch: factorWatchStatus,
+      // N-3: honest envelope entry for the dormant section — surfaced in
+      // snapshot.sections + status.json instead of silently carrying.
+      // Status protocol is a string here (the preGuarded loop wraps it with
+      // label/source/as_of); 'dormant' is a new but strictly-informative
+      // status — status.json surfaces it, the health check only pages on
+      // critical_empty (dormant is not empty-upstream).
+      cmc_trending: 'dormant',
     },
     sections: {
       // P5: preGuarded values are passed too so deriveAsOf() can read the
@@ -2384,6 +2410,8 @@ async function main() {
       // reads them for the as_of envelope field.
       tradfi_ohlcv: tradfiOHLCV,
       factor_watch: factorWatch,
+      // N-3: null value — deriveAsOf returns null, envelope carries no as_of
+      cmc_trending,
       fred,
       crypto_universe: cryptoUniverse,
       coingecko_top: coingecko,
@@ -2428,11 +2456,6 @@ async function main() {
       }
       console.log(`  ✓ Enriched ${enrichedCount} coins with tags + platform from CMC /info`);
     }
-  }
-
-  // Stale-data fallback for trending + global metrics
-  if ((!cmcTrending || (cmcTrending.trending.length === 0)) && _prevSnapshot?.cmc_trending) {
-    cmcTrending = _prevSnapshot.cmc_trending;
   }
 
   // If FRED data is empty (API failure), use previous snapshot's FRED data
@@ -2682,8 +2705,25 @@ async function main() {
 
   // Large snapshot — only loaded when Board or Macro needs tradfi OHLCV.
   // ~22 MB for ~470 tickers × ~250 days. Sharding keeps it off the critical path.
+  //
+  // N-1 (2026-12-23 review): generated_at is the DATA VINTAGE (newest bar's
+  // t, via deriveAsOf), NOT the build time. The archive names the tradfi
+  // asset sha256(gzip(file)) — with a build-time stamp the file was
+  // byte-different on every run even when every bar was unchanged, so the
+  // content-addressed dedup NEVER hit (verified live: 5 same-sized,
+  // different-hash tradfi assets on 2026-12-23, a closed-market morning).
+  // A vintage stamp makes the file deterministic: unchanged bars → same
+  // bytes → same asset name → one upload per actual data change. Nothing
+  // downstream reads this stamp for freshness — E4 checks snapshot.json's
+  // generated_at, and the guard envelope's as_of for tradfi_ohlcv is
+  // derived from candle .t directly (same computation as here). The value
+  // stays an ISO string so the field's type is unchanged.
+  const tradfiVintageMs = deriveAsOf('tradfi_ohlcv', tradfiOHLCV);
   const tradfiSnapshot = {
-    generated_at: generatedAt,
+    generated_at: tradfiVintageMs != null
+      ? new Date(tradfiVintageMs).toISOString()
+      : generatedAt, // empty shard: fall back to build time (rare; guard
+                     // flags tradfi empty as critical anyway)
     tradfi_ohlcv: tradfiOHLCV,
   };
 
@@ -2696,7 +2736,7 @@ async function main() {
   console.log(`  FRED series populated:  ${fredCount}/${Object.keys(FRED_SERIES).length}`);
   console.log(`  CoinGecko coins:        ${Object.keys(coingecko).length}`);
   console.log(`  Crypto universe:        ${Object.keys(cryptoUniverse).length} coins (for Scanner top-500)`);
-  console.log(`  CMC trending:           ${cmcTrending ? `${(cmcTrending.trending || []).length} trending + ${(cmcTrending.gainers || []).length} gainers + ${(cmcTrending.losers || []).length} losers + ${(cmcTrending.mostVisited || []).length} most-visited + ${(cmcTrending.community || []).length} community` : 'null'}`);
+  console.log(`  CMC trending:           ${cmcTrending ? `${(cmcTrending.trending || []).length} trending` : 'dormant (null — CMC free-tier 403, N-3)'}`);
   console.log(`  CMC global metrics:     ${globalMetrics ? `BTC dom ${globalMetrics.btcDominance?.toFixed(1)}%` : 'null'}`);
   console.log(`  Binance OI:             ${binanceOI ? `${Object.keys(binanceOI).length} assets` : 'null'}`);
   console.log(`  Fear & Greed days:      ${fearGreed.length}`);
@@ -2727,9 +2767,18 @@ async function main() {
   });
   const outDir = path.join(ROOT, 'public');
   if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, 'snapshot.json'), JSON.stringify(snapshot, null, 2));
+  // N-2a (2026-12-23 review): minified writes. snapshot.json was shipped
+  // pretty-printed (1.59 MB → 1.07 MB minified, 33% off the EVERY-PAGE
+  // payload). Byte-identical data, only whitespace removed — additive-safe:
+  // consumers all JSON.parse (nobody regexes the file). The tradfi file
+  // stays pretty: it is gzip'd by the archive either way (~3 MB either
+  // form) and human-diffable raw bytes help incident forensics.
+  // NOTE (N-1): the tradfi file's bytes are now DEDUP-CRITICAL — do not
+  // pretty-print it "for readability" without re-running the N-1 pin
+  // tests (archive.test.js) — the dedup hash is over these exact bytes.
+  fs.writeFileSync(path.join(outDir, 'snapshot.json'), JSON.stringify(snapshot));
   fs.writeFileSync(path.join(outDir, 'snapshot.tradfi.json'), JSON.stringify(tradfiSnapshot, null, 2));
-  fs.writeFileSync(path.join(outDir, 'status.json'), JSON.stringify(statusFile, null, 2));
+  fs.writeFileSync(path.join(outDir, 'status.json'), JSON.stringify(statusFile));
   console.log(`  Written to:             public/snapshot.json, public/snapshot.tradfi.json, public/status.json`);
   if (statusFile.critical_empty.length > 0) {
     console.log(`  🚨 CRITICAL EMPTY SECTIONS (health check will page): ${statusFile.critical_empty.join(', ')}`);

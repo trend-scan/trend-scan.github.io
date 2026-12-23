@@ -418,3 +418,59 @@ test('ladder: keeps releases hosting tradfi assets cited by kept anchors', async
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ── 7. N-1 pin: content-addressed tradfi dedup actually hits (2026-12-23) ────
+// The tradfi asset name is sha256(gzip(file)). If the file's generated_at
+// is BUILD TIME, identical bars produce different bytes → different name →
+// a new ~3MB upload every run (verified live: 5 same-sized different-hash
+// assets on one closed-market morning). The pin: build the tradfi snapshot
+// envelope with DATA VINTAGE (deriveAsOf of the bars — what the builder
+// does since the N-1 fix) and prove same-bars → same-gzip → same-asset-
+// name regardless of when the two runs happened.
+test('N-1: identical bars + different build times → same tradfi asset name (dedup hits)', async () => {
+  const { gzip6, sha256 } = await import('./publish.js');
+  const { deriveAsOf } = await import('../snapshot_guard.js');
+
+  // Same bars on "two runs" — the vintage (max candle t) is identical.
+  const bars = { SPX: [{ t: 1797955200000, o: 1, h: 2, l: 0.5, c: 1.5, v: 100 }] };
+  const buildName = (runIso) => {
+    // Exactly the builder's construction post-N-1: vintage stamp from bars.
+    const vintageMs = deriveAsOf('tradfi_ohlcv', bars);
+    const tradfiSnapshot = {
+      generated_at: vintageMs != null ? new Date(vintageMs).toISOString() : runIso,
+      tradfi_ohlcv: bars,
+    };
+    const gz = gzip6(Buffer.from(JSON.stringify(tradfiSnapshot, null, 2)));
+    return `tradfi-${sha256(gz).slice(0, 16)}.json.gz`;
+  };
+  const nameA = buildName('2026-12-23T02:55:00.000Z'); // run 1, 02:55 UTC
+  const nameB = buildName('2026-12-23T06:01:00.000Z'); // run 2, 06:01 UTC
+  assert.equal(nameA, nameB, 'same bars must produce the SAME asset name across build times');
+
+  // And the counterfactual the fix kills: build-time stamping would split.
+  const buildTimeName = (runIso) => {
+    const tradfiSnapshot = { generated_at: runIso, tradfi_ohlcv: bars };
+    const gz = gzip6(Buffer.from(JSON.stringify(tradfiSnapshot, null, 2)));
+    return `tradfi-${sha256(gz).slice(0, 16)}.json.gz`;
+  };
+  assert.notEqual(
+    buildTimeName('2026-12-23T02:55:00.000Z'),
+    buildTimeName('2026-12-23T06:01:00.000Z'),
+    'build-time stamping must produce different names (the N-1 bug shape)',
+  );
+});
+
+// Bars actually changed (a new daily bar) → new name. Dedup must not
+// over-collapse: content changes still produce new assets.
+test('N-1: changed bars → different tradfi asset name', async () => {
+  const { gzip6, sha256 } = await import('./publish.js');
+  const { deriveAsOf } = await import('../snapshot_guard.js');
+  const mk = (bars) => {
+    const vintageMs = deriveAsOf('tradfi_ohlcv', bars);
+    const snap = { generated_at: new Date(vintageMs).toISOString(), tradfi_ohlcv: bars };
+    return `tradfi-${sha256(gzip6(Buffer.from(JSON.stringify(snap, null, 2)))).slice(0, 16)}.json.gz`;
+  };
+  const day1 = { SPX: [{ t: 1797955200000, o: 1, h: 2, l: 0.5, c: 1.5, v: 100 }] };
+  const day2 = { SPX: [...day1.SPX, { t: 1798041600000, o: 1.5, h: 2.5, l: 1, c: 2, v: 90 }] };
+  assert.notEqual(mk(day1), mk(day2), 'new bar → new vintage → new asset name');
+});
