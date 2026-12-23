@@ -65,6 +65,20 @@ Why tag-not-file: a config file has no history on its own commit and can
 drift between the check and the run; a tag is a single ref update GitHub
 atomically serializes.
 
+**Open policy question for the owner (2026-12-23, review finding 4):**
+the site deploy still builds from `main` — a push is live in minutes, and
+the `release/current` tag only gates the *data* path. Two mitigations now
+in place: (a) deploy.yml refuses push-run builds whose CI (ci.yml: lint,
+typecheck, 333-test suite) is not green for the exact SHA; (b) CI runs on
+every push and PR. The remaining exposure is *policy*, not mechanics: a
+green-CI push can still ship unreviewed code to the site. Options, in
+escalating strictness: (1) status quo + CI gate (current); (2) deploy
+builds from `release/current` too (site and data share one approval —
+adds tag-move latency to every site ship); (3) deploy builds from
+`release/current` for code-touching pushes only, from `main` for
+data-only commits (needs a paths filter — more moving parts). Decision
+needed from the owner; until then (1) is the documented default.
+
 ## 4. Envelope extension: per-section `sections_meta` (new design work)
 
 The review asks for per-section date + source in the envelope. Design:
