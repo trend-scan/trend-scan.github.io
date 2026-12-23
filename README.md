@@ -1,6 +1,6 @@
 # TrendScan
 
-Multi-source crypto + tradfi market scanner with macro regime monitoring. Deployed as a static site on GitHub Pages; data refreshes 4× daily (04:00/10:00/16:00/22:00 UTC) via a Cloudflare Worker trigger + GitHub Actions, snapshot history archived on GitHub Releases (content-addressed).
+Multi-source crypto + tradfi market scanner with macro regime monitoring. Deployed as a static site on GitHub Pages; data refreshes ~hourly (a Cloudflare Worker fires every 2h on even UTC hours + GitHub Actions adds 4 scheduled runs/day — observed 15–17 runs/day), snapshot history archived on GitHub Releases (content-addressed).
 
 ## Pages
 
@@ -28,7 +28,7 @@ Multi-source crypto + tradfi market scanner with macro regime monitoring. Deploy
   │     OKX Perps → Bybit → Kraken → Hyperliquid → Yahoo Crypto →
   │     Binance Spot → Binance Perps → CoinGecko → (opt-in: Massive/Polygon)
   ├─ Live fetches tradfi OHLC — SNAPSHOT-FIRST for public tickers (Yahoo
-  │     server-side data refreshed 4× daily), live sources only for private/
+  │     server-side data refreshed ~hourly), live sources only for private/
   │     pre-IPO tickers not in snapshot. Live fallback chain when snapshot
   │     has no data: Lighter → OKX SWAP perps → Yahoo proxy → Binance xStocks
   │     → Kraken → Massive/Polygon → Twelve Data
@@ -38,7 +38,9 @@ Multi-source crypto + tradfi market scanner with macro regime monitoring. Deploy
   ├─ ci.yml (every push to main + every PR) — BLOCKING: eslint, tsc,
   │     the full node:test suite (339 tests) incl. engine goldens on
   │     committed record-replay fixtures
-  ├─ refresh-snapshot.yml (4× daily at 04:00/10:00/16:00/22:00 UTC, worker-fired)
+  ├─ refresh-snapshot.yml (~hourly in practice: the Cloudflare trigger
+  │     worker dispatches every 2h on even UTC hours, GitHub's own cron
+  │     adds 04:00/10:00/16:00/22:00 as a backstop — 15–17 runs/day)
   │     ├─ Checks out the release/current TAG (approved code, not main)
   │     ├─ Runs scripts/build_snapshot.js with FRED_API_KEY + CMC_API_KEY secrets
   │     ├─ Fetches FRED + CoinGecko + CMC (top-500 + tags + global metrics) +
@@ -176,7 +178,7 @@ errors, or doesn't list the symbol, it falls through to the next tier.
 
 **Snapshot-first policy (since 2026-07-22):** For all public tickers in
 TRAD_UNIVERSE (~470 tickers), the Board/Macro pages read directly from
-`/snapshot.tradfi.json` (Yahoo Finance data fetched server-side 4× daily).
+`/snapshot.tradfi.json` (Yahoo Finance data fetched server-side ~hourly).
 Live sources are only invoked for tickers NOT in the snapshot — pre-IPO names
 (OPENAI, ANTHROPIC, SPACEX, etc.) and any new ticker added before the next
 snapshot refresh.
@@ -253,7 +255,7 @@ Series marked "snapshot (FRED only)" cannot be fetched from the browser (FRED is
 ### Cloudflare Workers
 
 - **`yahoo-proxy-worker.js`** — on-demand Yahoo Finance proxy with CORS allowlist + shared-secret token + IP rate limiting (60 req/min). Setup guide: `cloudflare/WORKER_TOKEN_SETUP.md`
-- **`refresh-trigger-worker.js`** — cron every 4h (`0 */4 * * *`), calls GitHub `workflow_dispatch` API to trigger `refresh-snapshot.yml`. Breaks dependency on unreliable GitHub Actions cron. Setup guide: `cloudflare/REFRESH_TRIGGER_SETUP.md`
+- **`refresh-trigger-worker.js`** — cron every 2h (`0 */2 * * *`, even UTC hours), calls GitHub `workflow_dispatch` API to trigger `refresh-snapshot.yml`. Breaks dependency on unreliable GitHub Actions cron (whose own 4×/day schedule remains as a backstop). Setup guide: `cloudflare/REFRESH_TRIGGER_SETUP.md`
 
 ## Development commands
 
@@ -263,45 +265,25 @@ npm run build            # Production build → dist/
 npm run build:snapshot   # Manually build snapshot.json (requires FRED_API_KEY + CMC_API_KEY env)
 npm run lint             # ESLint
 npm run typecheck        # TypeScript check (jsconfig.json)
-npm test                 # 149-test suite (signal compute + orthogonal + factor engine)
+npm test                 # 341-test suite (guard + validator + archive + goldens + engine)
 ```
 
 ## Snapshot keys
 
-`snapshot.json` (~1.1 MB minified) contains 33 legacy top-level keys (frozen contract, additive-only) + the `schema_version`/`sections` envelope, built by `scripts/build_snapshot.js`. A `sections` entry appears for any non-ok section (`empty-upstream`, `stale-carried`, `degraded`, `dormant` — e.g. `cmc_trending` is dormant since CMC's free-tier 403):
+`snapshot.json` (~1.1 MB minified) contains 33 legacy top-level keys (frozen contract, additive-only) + the `schema_version`/`sections` envelope, built by `scripts/build_snapshot.js`. A `sections` entry appears for any non-ok section (`empty-upstream`, `stale-carried`, `degraded`, `dormant` — e.g. `cmc_trending` is dormant since CMC's free-tier 403).
 
-| Key | Description | Source |
-|-----|-------------|--------|
-| `generated_at` | ISO timestamp | build_snapshot.js |
-| `fred` | 11 FRED macro series (CPI, M2, ICSA, WTREGEN, RRPONTSYD, BAMLH0A0HYM2, T10YIE, T5YIFR, NFCI, WALCL, WRESBAL) | FRED API (server-side) |
-| `coingecko_top` | Top coins by market cap (volume + price) | CoinGecko API |
-| `crypto_universe` | Top-500 coins with tags + supply + multi-tf changes + platform | CMC API (fallback: CoinGecko) |
-| `cmc_trending` | Trending/gainers/losers/most-visited/community | CMC API (paid tier required; null on free tier) |
-| `global_metrics` | BTC dominance, total mcap, active coins | CMC API |
-| `binance_oi` | Open interest per asset | Binance API |
-| `fear_greed` | Daily Fear & Greed index history | alternative.me API |
-| `ken_french` | Ken French monthly factor returns | Dartmouth website |
-| `vix_realtime` | Real-time VIX price + change | CBOE JSON API |
-| `etf_flows` | BTC/ETH/SOL/HYPE ETF flow data | Farside.co.uk |
-| `factor_watch` | TradFi equity factor data (7 factors × 5 timeframes) | factorwatch.ai (gated by `VITE_ENABLE_FACTORWATCH`) |
-| `factor_watch_history` | 90-day rolling FactorWatch accumulation | factorwatch.ai |
-| `factor_watch_leader_history` | FactorWatch leadership shifts | factorwatch.ai |
-| `crypto_factors` | Crypto factor quintile portfolios + spreads | `scripts/compute_crypto_factors.js` |
-| `crypto_factor_history` | Daily crypto factor history | `scripts/compute_crypto_factors.js` |
-| `crypto_factor_spread_history` | Factor spread time series | `scripts/compute_crypto_factors.js` |
-| `regime_history` | Daily regime quadrant history | `scripts/build_snapshot.js` |
-| `tradfi_breadth_history` | 90-day TradFi advancers/decliners (Zweig thrust) | `scripts/build_snapshot.js` |
-| `signal_metrics` | STRONG/WEAK/NEUTRAL verdicts for BTC/Majors/Cash | `scripts/compute_signal_metrics.js` |
-| `signal_history` | Signal verdict history | `scripts/compute_signal_metrics.js` |
-| `signal_verification` | Walk-forward hit rates for the signal engine | `scripts/compute_signal_metrics.js` |
-| `crypto_grid` | Crypto grid-heatmap data (Screener) | `scripts/build_snapshot.js` |
-| `dominance_history` | BTC dominance history series | `scripts/build_snapshot.js` |
-| `environment` | Market environment panel (temperature + posture) | `scripts/build_snapshot.js` |
-| `factor_universe` | Factor baskets for thematic mapping (4 categories, 21 baskets) | `scripts/build_snapshot.js` |
-| `levered_appetite` | Levered ETF risk-appetite read | `scripts/build_snapshot.js` |
-| `cboe_pc` | CBOE equity put/call ratio — dormant (`null`; scraper retained for documentation, see audit F-14-a-1) | — |
+**The authoritative key list is `LEGACY_KEYS` in `scripts/snapshot_contract.test.js`** — the frozen contract is enforced by tests, and re-listing keys in prose has drifted twice (28 rows listed under a 33-key heading). Grouped summary only:
 
-`snapshot.tradfi.json` (~22 MB) contains `generated_at` + `tradfi_ohlcv` (compact OHLCV for ~470 tradfi tickers, ~250 days each).
+| Group | Keys | Provenance |
+|-------|------|-----------|
+| Envelope | `generated_at`, `schema_version`, `sections` | builder + `snapshot_guard.js` |
+| Macro | `fred` (11 FRED series), `ken_french`, `factor_watch*` (3), `environment` | FRED API / Ken French library / FactorWatch scrape |
+| Crypto | `coingecko_top`, `crypto_universe`, `cmc_trending` (dormant, null), `global_metrics`, `binance_oi`, `fear_greed`, `crypto_factors`, `crypto_factor*_history` (2), `crypto_grid`, `dominance_history` | CoinGecko / CMC / Binance fapi / alternative.me, computed server-side |
+| Tradfi | `tradfi_breadth_history`, `factor_universe`, `levered_appetite`, `vix_realtime`, `etf_flows`, `cboe_pc` (dormant, null) | Yahoo OHLCV / Farside, computed server-side |
+| Signals & history | `signal_metrics`, `signal_history`, `signal_verification`, `regime_history` | signal engine v3.1 (server-side, walk-forward verified) |
+| BTC enrichment | `btc_market`, `btc_onchain`, `btc_vol`, `btc_derivatives`, `mvrv_backfill` | exchange + on-chain APIs, gated daily with per-field as-of stamps |
+
+The large `tradfi_ohlcv` section lives in the separate `snapshot.tradfi.json` shard (gitignored; published content-addressed to GitHub Releases).
 
 ## Server-side config
 
@@ -315,109 +297,71 @@ npm test                 # 149-test suite (signal compute + orthogonal + factor 
 │   ├── workflows/
 │   │   ├── ci.yml                    # Every push/PR: lint + tsc + tests (blocking)
 │   │   ├── deploy.yml                # Build + Pages artifact deploy (CI-gated on push)
-│   │   ├── refresh-snapshot.yml      # Refresh snapshot data 4× daily + archive publish
-│   │   └── snapshot-health-check.yml # Every 2h: staleness + archive-freshness probes
+│   │   ├── refresh-snapshot.yml      # Refresh snapshot data (~hourly) + archive publish
+│   │   └── snapshot-health-check.yml # Every 2h: staleness + archive probes + worker watchdog
 │   ├── ISSUE_TEMPLATE/               # Bug / feature / data issue templates
 │   └── PULL_REQUEST_TEMPLATE.md      # PR checklist
 ├── config/
 │   └── settings.json                 # Server-side config (MA periods, thresholds, weights)
 ├── public/
-│   ├── snapshot.json                 # ~1.1 MB FRED + CoinGecko + CMC + factors + signals
-│   ├── snapshot.tradfi.json          # ~22 MB tradfi OHLCV (lazy-loaded)
-│   ├── robots.txt                    # SEO
-│   ├── sitemap.xml                   # SEO
-│   ├── safari-pinned-tab.svg         # Safari tab icon
-│   ├── browserconfig.xml             # Windows tiles
-│   └── mstile-*.png                  # Windows tile icons
-├── scripts/
-│   ├── build_snapshot.js             # Server-side data fetcher (runs in CI)
+│   ├── snapshot.json                 # ~1.1 MB minified (every page load)
+│   ├── status.json                   # Machine-readable pipeline health
+│   └── snapshot.tradfi.json          # ~22 MB tradfi OHLCV (gitignored; archive-published)
+├── scripts/                          # server-side data pipeline (TypeScript-checked JS)
+│   ├── build_snapshot.js             # The builder: fetch → guard → envelope → files
+│   ├── snapshot_guard.js             # Carry caps, envelope, status.json (the honesty layer)
+│   ├── validate_snapshot.js          # P2-4 publish gate (E1–E5 checks, fail-closed)
+│   ├── build_snapshot.smoke.test.js  # Shorthand-binding smoke (deploy #2137 class)
+│   ├── snapshot_guard.test.js        # Guard unit + N-4 vintage-carry pins
+│   ├── snapshot_contract.test.js     # LEGACY_KEYS frozen-contract pin (I-1)
+│   ├── snapshot_validate.test.js     # Gate behavior pins (incl. dormant status)
 │   ├── compute_crypto_factors.js     # Crypto factor quintile + spread computation
 │   ├── compute_signal_metrics.js     # Signal verdict computation (runs in CI)
+│   ├── derive_vix_realtime.js        # VIX from Yahoo ^VIX daily bar (CBOE 403 fallback)
+│   ├── candleCache.test.js / scan_depth.test.js / engine_goldens.test.js
+│   ├── release_discipline.test.js / workflow_env.test.js / derive_vix_realtime.test.js
+│   ├── capture_goldens.mjs           # Record/replay fixture capture (goldens parity)
 │   ├── verify-csp.py                 # CSP allowlist verification
-│   └── signal/                       # Signal backtest + test suite
-│       ├── compute.test.js           # Signal engine tests
-│       ├── orthogonal.test.js        # OrthoSys v6.1 tests
-│       └── backtest.js               # Historical replay
+│   ├── archive/                      # P4-1 release store: publish/fetch/store + tests
+│   │   ├── publish.js                # Content-addressed publish + ladder + pointer swap
+│   │   ├── fetch.js                  # Archive reader (sha-verified, outage fallback)
+│   │   ├── store.js                  # REST helpers, release listing, pagination
+│   │   └── archive.test.js           # Ladder/dedup/pointer pins (incl. N-1)
+│   ├── board/                        # Board unit tests + live-verify helpers
+│   ├── signal/                       # Signal backtest + tests (compute, orthogonal, factors)
+│   └── scrapers/
+│       └── factorWatch.js            # FactorWatch site scraper (as_of + timestamp)
+├── tests/                            # hermetic fixtures (no network in CI)
+│   ├── fixtures/                     # http/ (recorded exchanges), board/cryptoScan/regime/tradfiScan JSON
+│   └── golden/                       # engine golden outputs (fresh-checkout green)
 ├── cloudflare/
 │   ├── yahoo-proxy-worker.js         # Yahoo Finance proxy (CORS + token + rate limit)
-│   ├── refresh-trigger-worker.js     # Cron every 4h → dispatches refresh-snapshot.yml
+│   ├── refresh-trigger-worker.js     # Cron every 2h → dispatches refresh-snapshot.yml
 │   ├── WORKER_TOKEN_SETUP.md         # Yahoo proxy token setup guide
 │   └── REFRESH_TRIGGER_SETUP.md      # Refresh trigger Worker deployment guide
 ├── docs/
+│   ├── REBUILD_PLAN.md               # The living plan (§2a deferred work, §3 policy)
+│   ├── INCIDENTS.md                  # Post-incident record (I-1…I-10)
 │   ├── SIGNAL_CATALOG.md             # Inventory of every signal/metric/indicator
-│   ├── ORTHOSYS_BACKTEST_REPORT.md   # OrthoSys v6.1 backtest (point-in-time, 2026-07-21)
+│   ├── ORTHOSYS_BACKTEST_REPORT.md   # OrthoSys v6.1 backtest (point-in-time)
 │   └── ORTHOSYS_DAILY_BACKTEST_REVISED.md  # OrthoSys daily-tuned backtest (revised)
 ├── LICENSE                           # MIT
 ├── SECURITY.md                       # Vulnerability disclosures + key rotation
-└── src/
+└── src/                              # client (TypeScript; pages are .jsx)
     ├── pages/
     │   ├── Scanner.jsx               # / — crypto screener (Top 500)
     │   ├── Board.jsx                 # /board — two-row tab layout (crypto + tradfi)
     │   ├── MacroRegime.jsx           # /macro — FRED + regime + FactorWatch
     │   └── Signal.jsx                # /signal — STRONG/WEAK/NEUTRAL verdicts
-    ├── components/
-    │   ├── board/                    # 22 Board tab components (DailyBoard, MacroTab, etc.)
-    │   ├── scanner/                  # Scanner UI components
-    │   ├── regime/                   # MacroRegime components
-    │   └── FreshnessBanner.jsx       # Staleness warning banner
-    ├── hooks/
-    │   ├── useSnapshot.js            # Snapshot fetch + cache (TanStack Query)
-    │   ├── useSnapshotFreshness.js   # Centralized staleness logic (FRESH/STALE/CRITICAL)
-    │   └── useFactorSignals.js       # Factor signal hook
-    └── lib/
-        ├── scanner/
-        │   ├── factorEngine.js       # Crypto factor quintile portfolios + spread monitor + quilt
-        │   ├── sourceResolver.js     # Multi-source auto-fallback dispatcher
-        │   ├── sourceHealth.js       # Global geo-block tracking (HTTP 451)
-        │   ├── exchanges.js          # Top-500 universe fetcher + filterUniverse
-        │   ├── constants.js          # STABLECOINS, WRAPPED, TOKENIZED_TAGS sets
-        │   └── sources/
-        │       ├── okxCrypto.js      # OKX SWAP+SPOT with universe cache
-        │       ├── bybit.js          # Bybit linear perps + spot
-        │       ├── kraken.js         # Kraken spot with dynamic AssetPairs
-        │       ├── hyperliquid.js    # Hyperliquid perps + funding/OI tickers
-        │       ├── yahooCrypto.js    # Yahoo Finance via Cloudflare Worker proxy
-        │       ├── binanceSpot.js    # Binance spot (broader coin coverage; geo-blocked US/UK)
-        │       ├── binancePerps.js   # Binance USD-M futures
-        │       ├── coingecko.js      # Free daily OHLC
-        │       ├── okxTradfi.js      # SPY/QQQ/NVDA/TSLA/AAPL/XAU/XAG perps (7 tickers)
-        │       ├── lighter.js        # Lighter ~94 tradfi markets (incl. pre-IPO)
-        │       ├── massive.js        # Polygon.io (opt-in, localStorage key)
-        │       └── binanceXStocks.js # Binance xStocks (NVDA, TSLA)
-        │       # (Twelve Data is fetched inline in traditionalMarkets.js — no separate source module)
-        ├── board/
-        │   ├── boardEngine.js        # Crypto board analysis (metrics + themes + breadth)
-        │   ├── traditionalMarkets.js # TradFi universe (~470 tickers) + snapshot-first loader
-        │   ├── tradfiScoring.js      # TradFi theme scoring + extension lists
-        │   ├── cryptoUniverse.js     # Crypto board universe (382 curated assets)
-        │   ├── leveredETFs.js        # Levered ETF metadata (93 ETFs)
-        │   ├── tableUtils.js         # Sort + heat-color utilities
-        │   └── useSortableTable.js   # Reusable sortable table hook
-        ├── signal/
-        │   ├── compute.js            # Signal engine v3.1 (9-signal STRONG/WEAK/NEUTRAL)
-        │   └── orthogonal.js         # OrthoSys v6.1 (9-signal Gram-Schmidt decorrelated)
-        ├── factors/                   # Factor signal engine (composite, rotation, crowding)
-        │   ├── compositeEngine.js    # Unified stance computation (CONSTRUCTIVE/SELECTIVE/DEFENSIVE/WAIT)
-        │   ├── rotationDetector.js   # 3-session confirm rotation detection (run-based semantics)
-        │   ├── crowdingMatrix.js     # Cross-asset crowding heatmap
-        │   ├── narrativeGenerator.js # Auto-generated factor narrative text
-        │   └── universeFilter.js     # Pegged-asset filter (stablecoins/gold/wrapped/exchange tokens)
-        ├── regime/
-        │   ├── macroResolver.js      # Multi-source macro fallback chain
-        │   ├── regimeEngine.js       # Ultra6 + OB1 + Core9 regime computation
-        │   ├── regimeSignals.js      # Allocation verdict (ALLOCATE / STABLECOINS)
-        │   ├── regimeRotation.js     # Quadrant flip detection
-        │   ├── regimePercentile.js   # Non-parametric rank statistics
-        │   ├── seasonality.js        # Ken French baselines
-        │   ├── changeLog.js          # Regime diff persistence
-        │   ├── factorSignals.js      # FactorWatch signal integration
-        │   ├── macroSources/
-        │   │   ├── alphaVantage.js   # CPI/M2/ICSA live fallback
-        │   │   ├── treasuryGov.js    # TGA/RRP live fallback
-        │   │   └── fredProxy.js      # Reads pre-baked snapshot.json
-        │   └── regimeSources.js      # Top-level regime data fetcher
+    ├── components/                   # board/ regime/ scanner/ ui/ + shared .jsx
+    ├── hooks/                        # useSnapshot, useSnapshotFreshness, useFactorSignals (.ts)
+    └── lib/                          # all .ts
+        ├── scanner/                  # scanEngine, sourceResolver, factorEngine, candleCache, sources/ (12 exchanges)
+        ├── board/                    # boardEngine, traditionalMarkets, tradfiScoring, watchlistEngine, …
+        ├── signal/                   # compute.ts (v3.1), orthogonal.ts (v6.1)
+        ├── factors/                  # composite, rotation, crowding, narrative, universeFilter
+        ├── regime/                   # regimeEngine, macroSources/ (fredProxy, alphaVantage, treasuryGov)
         └── config/
-            └── settingsLoader.js     # Server-side config loader (config/settings.json)
 ```
 
 ## Troubleshooting
@@ -425,7 +369,7 @@ npm test                 # 149-test suite (signal compute + orthogonal + factor 
 ### "FRED data unavailable" warning on Macro Regime page
 
 The `snapshot.json` hasn't been built yet. Either:
-- Wait for the 4× daily workflow to run (check the Actions tab)
+- Wait for the next ~hourly workflow run (check the Actions tab)
 - Manually trigger the refresh-snapshot workflow from the Actions tab
 - Run `npm run build:snapshot` locally with `FRED_API_KEY=your_key` and commit `public/snapshot.json` + `public/snapshot.tradfi.json`
 
@@ -497,7 +441,7 @@ Set the worker token via `wrangler secret put WORKER_TOKEN` and the client token
 
 ### Git Repository Size
 
-`public/snapshot.tradfi.json` (~22 MB) is gitignored and never committed. Each refresh publishes it (gzip'd, content-addressed by bar content — unchanged bars are stored once, ever) to GitHub Releases via `scripts/archive/publish.js`; `pointer.json` on the day's release resolves which asset to fetch, and a retention ladder keeps >90d dailies only as year/quarter/week anchors. `snapshot.json` (~1.1 MB minified) + `status.json` still commit to main ~4× daily — the remaining known repo-growth item (see REBUILD_PLAN §2, single-publish step).
+`public/snapshot.tradfi.json` (~22 MB) is gitignored and never committed. Each refresh publishes it (gzip'd, content-addressed by bar content — unchanged bars are stored once, ever) to GitHub Releases via `scripts/archive/publish.js`; `pointer.json` on the day's release resolves which asset to fetch, and a retention ladder keeps >90d dailies only as year/quarter/week anchors. `snapshot.json` (~1.1 MB minified) + `status.json` still commit to main on every refresh (~16/day observed) — the remaining known repo-growth item (see REBUILD_PLAN §2a, single-publish step).
 
 ## License
 

@@ -9,15 +9,22 @@
  *   API to trigger the refresh-snapshot.yml workflow.
  *
  * Schedule:
- *   Every 4 hours, 24/7 (6 fires per day). Cron expression:
- *     0 0/4 * * *    (00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC)
- *     (Audit F-14-b-15: written as `0 0/4` rather than the equivalent
- *     `0 * /4` form (the space is intentional) to avoid the JSDoc star-slash
+ *   Every 2 hours, 24/7 (12 fires per day). Cron expression:
+ *     0 0/2 * * *    (00:00, 02:00, 04:00, ... 22:00 UTC)
+ *     (Audit F-14-b-15: written as `0 0/2` rather than the equivalent
+ *     `0 * /2` form (the space is intentional) to avoid the JSDoc star-slash
  *     comment-terminator sequence. Both cron forms are accepted by Cloudflare;
  *     see REFRESH_TRIGGER_SETUP.md.)
  *   Cloudflare cron uses standard 5-field Unix cron syntax.
  *   More frequent than the GitHub Actions cron (0 4,10,16,22 * * *) it backs
- *   up — keeps the snapshot from ever going more than 4h stale.
+ *   up — keeps the snapshot from ever going more than 2h stale.
+ *
+ *   CADENCE NOTE (2026-12-23): the DEPLOYED worker was raised from 4h to 2h
+ *   in the Cloudflare dashboard (Triggers tab). This file's docs now match;
+ *   observed cadence with GHA's 4×/day backstop is 15-17 runs/day. If you
+ *   change the trigger again, update this header, REFRESH_TRIGGER_SETUP.md,
+ *   the worker-watchdog + archive-probe thresholds in
+ *   snapshot-health-check.yml, and README's cadence claims.
  *
  * Required secrets (set via Cloudflare dashboard or wrangler):
  *   GH_TOKEN         — GitHub PAT with `repo` + `workflow` scopes, OR a
@@ -46,8 +53,8 @@
  *   GitHub Actions cron — so when GitHub's scheduler is degraded, the
  *   alerting fails too. This Worker breaks that dependency.
  *
- * Free tier: 100,000 requests/day. We fire 6× daily (every 4h) = ~180/month. Well
- * within free tier.
+ * Free tier: 100,000 requests/day. We fire 12× daily (every 2h) = ~365/month.
+ * Well within free tier.
  *
  * Verification:
  *   - Check Cloudflare Worker logs (Workers → your-worker → Real-time Logs)

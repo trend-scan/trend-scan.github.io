@@ -59,9 +59,13 @@ patch — do them as one designed step, not opportunistically):
    either a Pages artifact cache keyed by SHA or serving snapshot data
    from the archive with a thin index.html.
 3. **Repo growth from data commits** stops when (1)+(2) land: snapshot.json
-   + status.json leave main (~4 commits/day × ~1.1MB). Until then the
-   archive carries history and main grows slowly (~4.4MB/day pre-commit
-   compression).
+   + status.json leave main (~16 commits/day observed at the ~hourly
+   cadence × ~1.1MB minified ≈ 17MB/day pre-compression; the repo crossed
+   ~295MB in Dec 2026). Until then the archive carries history and main
+   keeps growing — this is the item that makes (1)+(2) urgent, not nice-to-
+   have. Cadence note (2026-12-23): the deployed trigger worker fires every
+   2h (raised from 4h), GHA adds 4 scheduled runs/day → 15-17 runs/day
+   observed.
 
 App-side performance (per-domain slices, columnar tradfi, worker compute,
 virtualized tables, IndexedDB SWR — the 22MB lazy load and full-file

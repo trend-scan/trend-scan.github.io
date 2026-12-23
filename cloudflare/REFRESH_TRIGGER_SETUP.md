@@ -15,7 +15,7 @@ Cloudflare Workers cron triggers are far more reliable (1-2min precision, no dro
 
 ## Cost
 
-**Free tier:** 100,000 requests/day. We fire 6× daily (every 4h) = ~180/month. Well within free tier.
+**Free tier:** 100,000 requests/day. We fire 12× daily (every 2h) = ~365/month. Well within free tier.
 
 ## Setup steps
 
@@ -100,10 +100,11 @@ If you want a Slack/Discord notification when the cron fires but the GitHub disp
 
 1. In your Worker's dashboard, go to **Settings** → **Triggers** → **Cron Triggers**
 2. Click **Add Cron Trigger**
-3. **Cron expression:** `0 */4 * * *`
-   (Every 4 hours, 24/7 — 6 fires per day at 00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC.
+3. **Cron expression:** `0 */2 * * *`
+   (Every 2 hours, 24/7 — 12 fires per day on even UTC hours 00:00–22:00.
    More frequent than the GitHub Actions cron `0 4,10,16,22 * * *` it backs up — keeps the
-   snapshot from ever going more than 4h stale.)
+   snapshot from ever going more than 2h stale. Raised from 4h in Dec 2026: with GHA's
+   4×/day backstop the observed cadence is 15–17 runs/day, mostly hourly.)
 4. Click **Save**
 
 ### Step 7: Verify the deployment
@@ -212,13 +213,14 @@ with HTTP 401 (no run created → no CI failure → no issue), while GitHub's ow
 scheduled runs kept the snapshot semi-fresh so the stale-snapshot health check only
 reported "8.7h stale" (issue #11, auto-closed on recovery). The user noticed stale
 data, rotated the token on 2026-10-22 ~06:00 UTC, and the worker recovered at the
-next 4h boundary.
+next 2h boundary.
 
 Two mitigations now in place:
 
 - **Detection:** `snapshot-health-check.yml` ships a `worker-watchdog` job
-  (added 2026-10-22) that opens a `trigger-worker`-labeled GitHub Issue within
-  ~9-13h of dispatch runs stopping — expiry can no longer go silent.
+  (added 2026-10-22; thresholds recalibrated 2026-12-23 for the 2h cron) that
+  opens a `trigger-worker`-labeled GitHub Issue within ~5-9h of dispatch runs
+  stopping — expiry can no longer go silent.
 - **Prevention:** prefer creating the PAT with the longest expiry you're
   comfortable with (fine-grained PATs allow up to 1 year), and still keep the
   calendar reminder. The next rotation checkpoint for the token created
@@ -233,22 +235,23 @@ Two mitigations now in place:
 - **This is the most likely failure mode and it is SILENT** — the dispatch API
   rejects the call without creating a run, so the GitHub Actions tab shows no
   failure and no issue is filed by the refresh workflow's own alerting. The only
-  symptoms are: `workflow_dispatch` runs stop appearing at 4h boundaries while
-  `schedule` runs continue, and the snapshot gradually goes staler (8-12h
-  instead of ≤4h). Exactly this happened 2026-10-20 → 2026-10-22 (see the
+  symptoms are: `workflow_dispatch` runs stop appearing at 2h boundaries while
+  `schedule` runs continue, and the snapshot gradually goes staler (6-12h
+  instead of ≤2h). Exactly this happened 2026-10-20 → 2026-10-22 at the then-4h
+  cadence (see the
   incident record under Token rotation above). The `worker-watchdog` job in
   `snapshot-health-check.yml` now detects it and files a `trigger-worker` issue.
 
 ### Cron fires stop creating dispatch runs entirely
 
 - Verify the cron trigger still exists (Settings → Triggers → Cron Triggers,
-  expression `0 */4 * * *`)
+  expression `0 */2 * * *`)
 - If the trigger exists but no runs appear: it's the HTTP 401 case above —
   GH_TOKEN expired. Cloudflare Real-time Logs will show
-  `✗ Failed to dispatch refresh-snapshot: GitHub API HTTP 401` at each 4h
+  `✗ Failed to dispatch refresh-snapshot: GitHub API HTTP 401` at each 2h
   boundary.
 - Confirm recovery: after updating the secret, a `workflow_dispatch` run must
-  appear within ~2 minutes of the next 4h UTC boundary (00/04/08/12/16/20).
+  appear within ~2 minutes of the next even UTC hour (00/02/04/…/22).
 
 ### Worker fires but GitHub dispatch fails (HTTP 404)
 

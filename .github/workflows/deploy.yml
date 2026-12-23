@@ -2,9 +2,9 @@
 #
 # Triggers:
 #   1. Push to main (any change to src/, scripts/, public/, index.html, etc.)
-#   2. Daily at 23:00 UTC (safety-net deploy — refresh-snapshot.yml also triggers
-#      a deploy via workflow_dispatch after each of its 4× daily runs at
-#      04:00/10:00/16:00/22:00 UTC, so this daily cron is purely a backup)
+#   2. Daily at 23:00 UTC (safety-net deploy — refresh-snapshot.yml also
+#      triggers a deploy via workflow_dispatch after each of its ~hourly
+#      runs, so this daily cron is purely a backup)
 #   3. Manual dispatch from the Actions tab
 #
 # What it does:
@@ -150,7 +150,8 @@ jobs:
         # snapshot.tradfi.json, then immediately overwriting snapshot.tradfi.json
         # with the store version in the next step) has been removed. The
         # refresh-snapshot.yml workflow (the authoritative snapshot builder,
-        # runs 4× daily via Cloudflare cron) already builds both files. This
+        # runs ~hourly via the Cloudflare trigger worker) already builds both
+        # files. This
         # deploy.yml step now only runs build_snapshot.js when triggered by
         # a push to main (so the deployed site matches the latest code),
         # not on the daily cron (which would be redundant with refresh-snapshot).
@@ -178,8 +179,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         timeout-minutes: 10
         run: node scripts/build_snapshot.js
-        # Push only — refresh-snapshot.yml builds + commits the snapshot 4×
-        # daily and dispatches this deploy; rebuilding here is redundant.
+        # Push only — refresh-snapshot.yml builds + commits the snapshot
+        # ~hourly and dispatches this deploy; rebuilding here is redundant.
         if: github.event_name == 'push'
 
       # Fetch snapshot.tradfi.json from the P4-1 archive (release store).

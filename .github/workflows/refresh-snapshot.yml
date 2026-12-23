@@ -1,4 +1,4 @@
-# TrendScan — Snapshot Refresh (4× daily, 7 days/week)
+# TrendScan — Snapshot Refresh (worker-fired every 2h; ~hourly in practice)
 #
 # This is a lightweight workflow that ONLY refreshes the snapshot data.
 # It commits snapshot.json + status.json (minified, ~1.1MB + ~1KB) to
@@ -10,7 +10,9 @@
 # 2026-12-23 it rode a gh-pages data-shuttle branch; the archive replaced
 # it, and build_snapshot's outage fallback reads it via archive/fetch.js.)
 #
-# Schedule: 04:00, 10:00, 16:00, 22:00 UTC (7 days a week, every 6 hours)
+# Schedule (GHA cron — the BACKSTOP; the Cloudflare trigger worker at
+# `0 */2 * * *` is the primary and fires 12×/day, so observed cadence is
+# ~hourly): 04:00, 10:00, 16:00, 22:00 UTC
 #   - 04:00 UTC = 12am ET (catches overnight ETF flow data from Farside)
 #   - 10:00 UTC = 6am ET (pre-market; catches FRED 10am ET daily publish)
 #   - 16:00 UTC = 12pm ET (midday — captures US market session)
@@ -385,7 +387,7 @@ jobs:
   # ── Failure alerting ─────────────────────────────────────────────────────
   # Same pattern as deploy.yml: open (or comment on) a GitHub Issue with the
   # "ci-failure" label so silent data staleness can't slip through. Critical
-  # for the 4× daily refresh — without this, a multi-day FRED outage would
+  # for the ~hourly refresh — without this, a multi-day FRED outage would
   # leave the macro page serving stale data with no notification.
   alert-on-failure:
     name: Open GitHub Issue on failure

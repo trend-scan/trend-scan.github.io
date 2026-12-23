@@ -7,10 +7,10 @@
 # Why this exists:
 #   GitHub Actions cron is unreliable — scheduled runs can be delayed 30min
 #   to 6h+, or dropped entirely during peak load. The refresh-snapshot.yml
-#   workflow runs 4× daily (every 6h) via GHA cron at 04:00/10:00/16:00/22:00
-#   GitHub Actions cron as backup. Without this health check, a missed
-#   refresh could leave the site serving stale data for hours before
-#   anyone notices.
+#   workflow is fired ~hourly in practice (the Cloudflare trigger worker
+#   dispatches every 2h; GHA's own cron at 04:00/10:00/16:00/22:00 is the
+#   backstop). Without this health check, a missed refresh could leave the
+#   site serving stale data for hours before anyone notices.
 #
 # What this does:
 #   1. Fetches public/snapshot.json from the live site
@@ -18,15 +18,16 @@
 #   3. If age > 6h, opens (or comments on) a GitHub Issue with 'stale-snapshot' label
 #   4. If age > 12h, escalates by adding 'critical' label
 #   5. worker-watchdog job: verifies the Cloudflare refresh-trigger worker is
-#      still dispatching refresh-snapshot.yml every 4h (detects worker-signature
+#      still dispatching refresh-snapshot.yml every 2h (detects worker-signature
 #      workflow_dispatch runs); opens a 'trigger-worker' issue when dispatches
 #      stop appearing. Added 2026-10-22 after the GH_TOKEN expiry incident
 #      (worker dead 2 days before anyone noticed) — see the worker-watchdog
 #      job header comment below for the incident record.
 #
-# The 6h threshold gives one full refresh cycle of buffer (refreshes are
-# every 4h). The 12h threshold means 3+ consecutive refreshes have been
-# missed — strong signal of CI failure or upstream API outage.
+# The 6h threshold means 3+ worker fires (2h apart) were missed with no GHA
+# backstop catch — a genuinely stale site. The 12h threshold means every
+# trigger layer (worker + 4 GHA slots) has been quiet for half a day —
+# strong signal of CI failure or upstream API outage.
 #
 # THRESHOLD DELIBERATE MISMATCH WITH IN-PRODUCT FRESHNESS BANNER:
 #   The in-product FreshnessBanner (src/hooks/useSnapshotFreshness.js) uses
@@ -120,8 +121,13 @@ jobs:
           echo "generated_at=$GENERATED_AT" >> $GITHUB_OUTPUT
           echo "age_hours=$AGE_HOURS" >> $GITHUB_OUTPUT
 
-          # Determine status: fresh (<6h), stale (6-12h), critical (>12h)
-          # Thresholds match the Cloudflare Worker cron (every 4h, 6× daily).
+          # Determine status: fresh (<6h), stale (6-12h), critical (>12h).
+          # Cadence reality: ~hourly (worker 2h + GHA 4×/day) — so >6h means
+          # 3+ worker fires missed AND no GHA backstop caught; >12h means
+          # every trigger layer has been quiet for half a day. The snapshot
+          # job keeps the wider 6h/12h bars deliberately (user-facing
+          # FreshnessBanner shows 6h/12h too): a single missed worker fire
+          # (2h gap) must NOT page — only a genuinely stale site should.
           STATUS="fresh"
           if (( $(echo "$AGE_HOURS > 12" | bc -l) )); then
             STATUS="critical"
@@ -371,8 +377,8 @@ jobs:
                 `3. Manually trigger refresh-snapshot.yml via workflow_dispatch`,
                 `4. Verify the live snapshot.json updates after the manual run completes`,
                 ``,
-                `**Reference:** Expected refresh cadence is every 6h (04:00, 10:00, 16:00, 22:00 UTC).`,
-                `GitHub Actions cron is known to delay scheduled runs by 30min-6h+.`,
+                `**Reference:** Expected refresh cadence is ~hourly (trigger worker every 2h + GHA cron 4×/day as backstop);`,
+                `>6h stale means multiple triggers missed. GitHub Actions cron can also delay scheduled runs by 30min-6h+.`,
               ].join('\n');
               labels = [label];
             }
@@ -527,16 +533,17 @@ jobs:
   #
   # This job watches the actual symptom of a dead worker: the ABSENCE of
   # worker-signature dispatch runs. A worker fire is identifiable as
-  # event=workflow_dispatch + created_at within 15min after a 4h UTC boundary
-  # (Cloudflare cron `0 */4 * * *` = 00/04/08/12/16/20 UTC, 1-2min precision;
-  # dispatch runs are created immediately on API call, unlike GHA scheduled
-  # runs which get queued/delayed — so a wide 15min signature window is safe
-  # and human manual dispatches at random times don't match).
+  # event=workflow_dispatch + created_at within 15min after an even UTC hour
+  # (Cloudflare cron `0 */2 * * *` = every 2h — raised from 4h in Dec 2026;
+  # 1-2min precision; dispatch runs are created immediately on API call,
+  # unlike GHA scheduled runs which get queued/delayed — so a wide 15min
+  # signature window is safe and human manual dispatches at random times
+  # don't match).
   #
-  # Thresholds (worker cadence = 4h): STALE > 9h (2 consecutive missed fires),
-  # CRITICAL > 13h (3+ missed). In 3 months of operation (Jul 22 - Oct 20)
-  # the worker never missed two fires in a row, so false positives are
-  # effectively nil while detection latency stays under half a day.
+  # Thresholds (worker cadence = 2h; GHA's own 4×/day cron is only a backstop
+  # with gaps up to 6h): STALE > 5h (2 consecutive missed worker fires),
+  # CRITICAL > 9h (3+ missed — even one GHA backstop slot would have fired
+  # by then, so CRITICAL means BOTH triggers are quiet).
   #
   # Label note: single 'trigger-worker' label by design — the check job's
   # two-label stale-snapshot queries hit REST AND-semantics bugs twice
@@ -550,8 +557,9 @@ jobs:
   # commit), which means a silently failing publish would go unnoticed
   # until a deploy fails closed on a missing tradfi asset. This probe
   # watches the symptom: pointer.json age + the tradfi asset actually
-  # downloading. Refresh cadence is 4h; STALE > 9h (2 missed publishes),
-  # CRITICAL > 13h (3+). Uses the check job's two-label issue machinery
+  # downloading. Refresh cadence is ~hourly (worker 2h + GHA 4×/day);
+  # STALE > 5h (2+ missed publishes), CRITICAL > 9h (worker AND the GHA
+  # backstop both quiet). Uses the check job's two-label issue machinery
   # via the same 'snapshot-stale' label family so recovery auto-closes.
   archive-probe:
     name: Probe archive freshness (pointer + tradfi asset)
@@ -593,9 +601,9 @@ jobs:
           echo "asset_bytes=$ASSET_BYTES" >> "$GITHUB_OUTPUT"
           if [ "$ASSET_OK" != "200" ] || [ "$ASSET_BYTES" -lt 1000000 ]; then
             echo "status=asset_broken" >> "$GITHUB_OUTPUT"
-          elif python3 -c "exit(0 if $AGE_H > 13 else 1)"; then
-            echo "status=critical" >> "$GITHUB_OUTPUT"
           elif python3 -c "exit(0 if $AGE_H > 9 else 1)"; then
+            echo "status=critical" >> "$GITHUB_OUTPUT"
+          elif python3 -c "exit(0 if $AGE_H > 5 else 1)"; then
             echo "status=stale" >> "$GITHUB_OUTPUT"
           else
             echo "status=fresh" >> "$GITHUB_OUTPUT"
@@ -616,8 +624,12 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
-            const STALE_H = 9;    // 2 consecutive missed 4h fires
-            const CRIT_H = 13;    // 3+ missed fires
+            // Cadence reality (measured 2026-12-23, 73/100 runs at :00-:03):
+            // worker fires every 2h; GHA schedule adds 4/day. If the worker
+            // dies alone, worst GHA gap is 6h (10:00→16:00) — so >5h means
+            // 2 missed worker fires; >9h means even a GHA slot was missed.
+            const STALE_H = 5;    // 2 consecutive missed 2h worker fires
+            const CRIT_H = 9;     // 3+ missed (worker AND backstop quiet)
             const WF = 'refresh-snapshot.yml';
 
             // Newest-first list of recent refresh-snapshot runs (100 runs
@@ -631,12 +643,13 @@ jobs:
             const runs = res.data.workflow_runs || [];
             const now = Date.now();
 
-            // Worker signature: dispatch run created within 15min after a
-            // 4h UTC boundary (00/04/08/12/16/20). See job header comment.
+            // Worker signature: dispatch run created within 15min after an
+            // even UTC hour (worker cron is `0 */2 * * *` since Dec 2026).
+            // See job header comment.
             const isWorkerFire = (r) => {
               if (r.event !== 'workflow_dispatch') return false;
               const d = new Date(r.created_at);
-              return d.getUTCHours() % 4 === 0 && d.getUTCMinutes() < 15;
+              return d.getUTCHours() % 2 === 0 && d.getUTCMinutes() < 15;
             };
             const workerFires = runs.filter(isWorkerFire);
             const lastFire = workerFires.length ? workerFires[0] : null;
