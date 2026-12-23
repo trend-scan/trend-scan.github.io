@@ -372,3 +372,50 @@ Suite: 341 tests / 339 pass / 0 fail / 2 known skips; fresh-checkout
 simulation green; CI #3/#4/#5 green; deploy #2139 + refresh #1719/#1720 +
 deploys #2140/#2141 green; live site verified (minified snapshot,
 dormant entry, honest vix source, critical_empty []).
+
+
+---
+
+## I-11 · Cadence drift re-introduced in regenerated docs + the 7c3255a contamination (2026-12-23, same day as I-10)
+
+**Finding 1 — cadence truth (review N-9).** The freshly regenerated docs
+claimed a 4×/day pipeline while the deployed trigger worker had been
+raised to every 2h: measured 73/100 runs firing at :00-:03, 15-17
+runs/day for 5 straight days (~hourly observed cadence; GHA cron adds
+4/day as backstop). Every doc/threshold calibrated to 4h was lying by 2×.
+Fixed: watchdog STALE 9h→5h / CRITICAL 13h→9h + even-hour signature
+window (validated live: new signature matches 73 fires vs 37 under the
+old one; no false page — last fire 1.6h old); archive-probe 5h/9h; the
+snapshot-age check KEEPS 6h/12h deliberately (user banner parity — a
+single missed worker fire must not page; comment now records why).
+README/workflow headers/worker source/setup guide/§2a all now describe
+the real cadence, and the worker header lists every file to touch when
+the cadence changes again. Health-check run #806 verified green on the
+new thresholds. README companions: 149→341 tests, keys table →
+LEGACY_KEYS pointer (REBUILD_PLAN's never-re-list rule — prose lists
+drifted twice), file tree regenerated (lib/ is .ts, scripts/archive|
+board|signal|scrapers, tests/, 5 docs), vix row → Yahoo ^VIX.
+
+**Finding 2 — the 7c3255a contamination (self-caught in post-push
+audit).** That docs commit carried three unintended passengers: a
+locally-built snapshot.json+status.json and the deletion of
+public/regime_history_backfill.json. Root cause: the I-10 smoke test's
+first draft did `await import(build_snapshot.js)`, whose main() ran
+UNCONDITIONALLY — importing the builder executed a REAL build inside the
+test runner, which rewrote public/ files and consumed the backfill file;
+`git add -A` shipped the debris. The same mechanism explains the dirty
+data files stashed before the a8745a4 push (I-10's mystery, now solved).
+Fixes: import-safe entry guard (main() only when argv[1] ends with
+build_snapshot.js/.mjs); the smoke's dynamic import REMOVED — a
+behavioral import-safety pin is impossible (a stray build writes only
+after minutes of fetching; the 300ms mtime canary passed on the broken
+variant — verified), replaced with a STATIC pin on the guard's textual
+shape, proven both directions; backfill restored verbatim (functionally
+inert — the merge's .slice(-90) window trims past its 2026-07-20 newest
+entry — but unintended deletions in a docs commit are how drift creeps
+in; deliberate removal gets its own commit).
+
+**Lesson (extends I-10's):** when a test must import a module with side
+effects, verify the module HAS an import-safe entry first — and never
+trust `git add -A` on a tree that a test suite can dirty. The suite now
+provably leaves public/ byte-identical (md5-verified full-suite run).
