@@ -347,3 +347,74 @@ test('fetchTradfi fails closed on sha mismatch', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ── 6. ladder pointer-integrity (review finding 5, 2026-12-23) ──────────────
+// A kept anchor's pointer.json may cite a tradfi asset HOSTED on a
+// different, older release (cross-day dedup). Deleting that host strands
+// the kept pointer — fetch.js would 404 the asset. runLadder must skip
+// releases hosting cited names, not just anchors.
+test('ladder: keeps releases hosting tradfi assets cited by kept anchors', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'archive-ladder-'));
+  const prev = globalThis.fetch;
+  const prevTok = process.env.GITHUB_TOKEN;
+  process.env.GITHUB_TOKEN = 'test-token';
+  try {
+    const gh = mockGitHub();
+    globalThis.fetch = gh;
+    // Build the realistic dedup shape: the KEPT anchor (Q2 first-release,
+    // 2026-04-01) cites a tradfi asset hosted on an OLDER chaff release
+    // (2026-01-05 — claims no year/quarter/week bucket: 2026-01-01 exists
+    // earlier and claims year+Q1+its week). Without the guard the ladder
+    // deletes the host and strands the anchor's pointer.
+    const yearAnchorTag = 'snapshot-2026-01-01';  // claims year+Q1+week
+    const hostTag = 'snapshot-2026-01-05';        // chaff: cites nothing, HOSTS asset
+    const keptTag = 'snapshot-2026-04-01';        // claims Q2 → kept anchor
+    const tradfiName = 'tradfi-deadbeefdeadbeef.json.gz';
+
+    // create releases via the mock's REST route (uploadAsset needs a
+    // release; use store.js's rest via fetch mock directly)
+    const mk = async (tag) => {
+      const res = await gh(`https://api.github.com/repos/trend-scan/trend-scan.github.io/releases`, { method: 'POST', body: JSON.stringify({ tag_name: tag }) });
+      assert.equal(res.status, 201, `release ${tag} created`);
+      return await res.json();
+    };
+    const yearRel = await mk(yearAnchorTag);
+    const hostRel = await mk(hostTag);
+    const keptRel = await mk(keptTag);
+    assert.ok(yearRel.id && hostRel.id && keptRel.id, 'releases created');
+
+    // chaff HOST release carries the deduped tradfi asset
+    const up = await gh(`https://uploads.github.com/repos/trend-scan/trend-scan.github.io/releases/${hostRel.id}/assets?name=${encodeURIComponent(tradfiName)}`, { method: 'POST', body: 'x' });
+    assert.equal(up.status, 201, 'tradfi asset uploaded to host release');
+
+    // kept anchor's pointer cites the HOST release's tradfi asset (older tag)
+    const pointer = {
+      schema: 1, ts: '2026-04-01T00:00:00Z',
+      snapshot: { tag: keptTag, name: 'snapshot-202604010000Z.json.gz', sha256: 'a'.repeat(64) },
+      status: { tag: keptTag, name: 'status-202604010000Z.json.gz', sha256: 'b'.repeat(64) },
+      tradfi: { tag: hostTag, name: tradfiName, sha256: 'c'.repeat(64) },
+    };
+    await gh(`https://uploads.github.com/repos/trend-scan/trend-scan.github.io/releases/${keptRel.id}/assets?name=pointer.json`, { method: 'POST', body: JSON.stringify(pointer) });
+    // the mock serves asset downloads; collectCitedAssetNames reads via assetUrl
+    // — serve pointer.json bytes through the mock's download route.
+
+    const { runLadder } = await import('./publish.js');
+    const before = await (await gh('https://api.github.com/repos/trend-scan/trend-scan.github.io/releases')).json();
+    assert.equal(before.length, 3);
+    const res = await runLadder(new Date('2026-12-23T00:00:00Z'));
+    const after = await (await gh('https://api.github.com/repos/trend-scan/trend-scan.github.io/releases')).json();
+    const tags = after.map((r) => r.tag_name).sort();
+    // The HOST is chaff by bucket math but carries an asset the KEPT
+    // anchor cites → the guard must keep it. Year anchor and Q2 anchor
+    // survive by plan. Nothing is deleted in this scenario.
+    assert.ok(tags.includes(hostTag), `cited host release must survive (got ${tags})`);
+    assert.ok(tags.includes(keptTag), 'kept anchor survives');
+    assert.ok(tags.includes(yearAnchorTag), 'year anchor survives');
+    assert.equal(res.deleted, 0, 'nothing deleted while a kept pointer cites a chaff host');
+    assert.ok(res.kept >= 3, 'ladder reports the pointer-host keep');
+  } finally {
+    globalThis.fetch = prev;
+    if (prevTok === undefined) delete process.env.GITHUB_TOKEN; else process.env.GITHUB_TOKEN = prevTok;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

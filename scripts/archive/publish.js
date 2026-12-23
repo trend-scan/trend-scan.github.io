@@ -104,21 +104,69 @@ function planLadder(releases, today) {
 
 // One ladder pass: plan, then delete the non-anchors. Per-release delete
 // failures log and continue (the next run plans again with fresh state).
+//
+// Pointer-integrity guard (review finding 5, 2026-12-23): tradfi assets
+// are content-addressed and DEDUPED across releases — a kept anchor's
+// pointer.json may cite a tradfi asset hosted on a DIFFERENT (older)
+// release. Deleting that host would strand the kept pointer: fetch.js
+// resolves the asset URL from the pointer's own `tag` field, so the asset
+// 404s and every archive read of that anchor breaks. Before deleting a
+// non-anchor, collect the asset names every KEPT release's pointer.json
+// cites (all three entries — tradfi is the deduped one, but snapshot and
+// status names are timestamped per-run and never collide, so scanning
+// all of them costs nothing and guards future dedup too) and skip any
+// release hosting a cited name. The skipped release logs loudly — an
+// entry the ladder can't prune is a retention-policy signal, not an
+// error.
+async function collectCitedAssetNames(releases, keepIds) {
+  const cited = new Set();
+  for (const r of releases) {
+    if (!keepIds.has(r.id)) continue;
+    const pointerAsset = (r.assets ?? []).find((a) => a.name === 'pointer.json');
+    if (!pointerAsset) continue;
+    try {
+      const res = await fetch(assetUrl(r.tag_name, 'pointer.json'), {
+        headers: { 'User-Agent': 'TrendScan-Archive/1.0' },
+        signal: AbortSignal.timeout(30_000),
+      });
+      if (!res.ok) continue;                    // unreadable pointer — skip, don't block pruning
+      const pointer = JSON.parse(await res.text());
+      for (const key of ['snapshot', 'status', 'tradfi']) {
+        const name = pointer?.[key]?.name;
+        if (typeof name === 'string' && name) cited.add(name);
+      }
+    } catch (e) {
+      console.log(`  ⚠ ladder: could not read pointer of ${r.tag_name}: ${e.message}`);
+    }
+  }
+  return cited;
+}
+
 async function runLadder(now = new Date()) {
   const releases = await listArchiveReleases(10); // ~2.5y of dailies worst-case
   const { keep, old } = planLadder(releases, now);
   let deleted = 0;
-  for (const r of old) {
-    if (keep.has(r.id)) continue;
-    try {
-      await rest('DELETE', `releases/${r.id}`, undefined);
-      deleted += 1;
-    } catch (e) {
-      console.log(`  ⚠ ladder: could not delete ${r.tag_name}: ${e.message}`);
+  let skippedHosts = 0;
+  if (old.some((r) => !keep.has(r.id))) {
+    const cited = await collectCitedAssetNames(releases, keep);
+    for (const r of old) {
+      if (keep.has(r.id)) continue;
+      const hosts = (r.assets ?? []).some((a) => cited.has(a.name));
+      if (hosts) {
+        skippedHosts += 1;
+        console.log(`  ⚠ ladder: keeping ${r.tag_name} — it hosts an asset still cited by a kept anchor's pointer`);
+        continue;
+      }
+      try {
+        await rest('DELETE', `releases/${r.id}`, undefined);
+        deleted += 1;
+      } catch (e) {
+        console.log(`  ⚠ ladder: could not delete ${r.tag_name}: ${e.message}`);
+      }
     }
   }
   const kept = old.length - deleted;
-  console.log(`  ladder: ${old.length} releases past ${DAILY_KEEP_DAYS}d — kept ${kept} anchors, deleted ${deleted}`);
+  console.log(`  ladder: ${old.length} releases past ${DAILY_KEEP_DAYS}d — kept ${kept} anchors${skippedHosts ? ` (+${skippedHosts} pointer-host)` : ''}, deleted ${deleted}`);
   return { past: old.length, kept, deleted };
 }
 
@@ -237,4 +285,4 @@ if (process.argv[1] && process.argv[1].endsWith('publish.js')) {
     });
 }
 
-export { gzip6, sha256, isoWeek, planLadder, runLadder, main, DAILY_KEEP_DAYS, DEDUP_SCAN_RELEASES };
+export { gzip6, sha256, isoWeek, planLadder, runLadder, collectCitedAssetNames, main, DAILY_KEEP_DAYS, DEDUP_SCAN_RELEASES };
