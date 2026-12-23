@@ -9,8 +9,16 @@
 // This module is REST-only and dependency-free (Node 22 global fetch).
 // It never logs tokens or full URLs containing them.
 //
-// Auth: GITHUB_TOKEN env (required for write paths; list/read on a public
-// repo works unauthenticated, but the runner always provides it).
+// Auth: GITHUB_TOKEN env. REQUIRED for the releases LIST call in practice:
+// unauthenticated list calls are fine on a residential IP, but shared
+// GitHub runner IPs are chronically 403-rate-limited (60/h unauth vs
+// 1k/h authed) — run #2129 (issue #19, 2026-12-23) died exactly there:
+// listArchiveReleases() 403'd in 150ms on a rate-limited runner. The
+// token is only attached if present in the env, so every workflow step
+// that imports this module (deploy fetch, builder fallback) must pass
+// GITHUB_TOKEN explicitly — the runner does NOT inject it into step env
+// by default. Read/write asset downloads use the public download URL
+// (no auth on a public repo).
 // Repo: GITHUB_REPOSITORY env, default trend-scan/trend-scan.github.io.
 // API base: GITHUB_API_URL env, default https://api.github.com.
 

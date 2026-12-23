@@ -123,6 +123,11 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+          # Issue #19 (same class as the fetch step): the builder's
+          # Yahoo-outage fallback imports archive/fetch.js; without a token
+          # it lists releases unauthenticated and 403s on rate-limited
+          # runner IPs (that path is then silently unusable).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         timeout-minutes: 10
         run: node scripts/build_snapshot.js
         # Push only — refresh-snapshot.yml builds + commits the snapshot 4×
@@ -136,15 +141,40 @@ jobs:
       # P4/P9 (this commit, 2026-12-23): the gh-pages data shuttle is GONE
       # (branch deleted). This step resolves the shard from the archive —
       # newest snapshot-* release -> pointer.json -> sha-verified asset
-      # (scripts/archive/fetch.js, fails closed on hash mismatch). On the
-      # rare no-archive case (fresh deploy before any refresh ran), fall
-      # through to the locally-built file from the build step above.
+      # (scripts/archive/fetch.js, fails closed on hash mismatch).
+      #
+      # ISSUE #19 (2026-12-23, run #2129): fetch.js hit the releases LIST
+      # API unauthenticated — store.js only attaches GITHUB_TOKEN if it is
+      # in the env, and this step passed none. Shared runner IPs are
+      # chronically rate-limited (60/h unauth vs 1k/h authed); #2129 got a
+      # dirty IP, 403'd in 150ms, and — this being a SCHEDULED run, no
+      # locally-built file exists (the build step is push-only) — the P2-4
+      # gate then failed on the missing file (ENOENT, exit 2). Fix: pass
+      # the run's GITHUB_TOKEN. The runner always provisions it; the
+      # archive API is now authenticated.
+      #
+      # Fallback policy (honest, fail-closed — the old else-branch claimed
+      # "keeping the locally-built file" which does not exist on
+      # schedule/dispatch runs):
+      #   fetched from archive  -> done (the normal path on every run);
+      #   archive unusable AND a push run (build step just wrote the file)
+      #     -> keep the locally-built shard, deploy proceeds;
+      #   archive unusable AND no local file (schedule/dispatch) -> FAIL
+      #     THIS STEP. Refusing is correct post-P4/P9: the archive is the
+      #     only tradfi source on non-push runs, and silently deploying a
+      #     site without the shard is the silent-data-loss class P0 was
+      #     built to kill. The alert job opens the CI-failure issue.
       - name: Fetch snapshot.tradfi.json (from archive, P4-1)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if node scripts/archive/fetch.js --out public/snapshot.tradfi.json; then
             echo "✓ Fetched snapshot.tradfi.json from the P4-1 archive (sha-verified)"
+          elif [ -s public/snapshot.tradfi.json ] && [ "${{ github.event_name }}" = "push" ]; then
+            echo "ℹ archive not usable — keeping the locally-built snapshot.tradfi.json (push run)"
           else
-            echo "ℹ archive not usable — keeping the locally-built snapshot.tradfi.json"
+            echo "✗ archive unusable and no locally-built shard exists on a ${{ github.event_name }} run — refusing to deploy without tradfi data (issue #19)"
+            exit 1
           fi
 
       # ── P2-4 pre-publish contract gate (2026-12-21) ─────────────────────────
@@ -157,8 +187,12 @@ jobs:
       # fix; paging is the health check's job) — what fails the deploy is a
       # snapshot that LIES (empty-but-declared-ok, missing legacy keys,
       # malformed envelope, stale stamp, runaway size).
-      # snapshot.tradfi.json may be absent here (archive fetch warns+omits
-      # on first deploy) — the gate degrades to a warning for tradfi_ohlcv.
+      # snapshot.tradfi.json is REQUIRED here: post-P4/P9 the fetch step
+      # fails closed (issue #19) and validate_snapshot refuses a missing
+      # tradfi companion (exit 2, ENOENT — run #2129 proved this live);
+      # the only escape is --allow-missing-tradfi, which never appears in
+      # CI. A thin shard (<200) is a REFUSAL of checkCritical, not a
+      # warning — the site never ships a broken tradfi dataset.
       - name: Validate snapshot (P2-4 publish gate)
         run: node scripts/validate_snapshot.js public/snapshot.json public/status.json public/snapshot.tradfi.json
 

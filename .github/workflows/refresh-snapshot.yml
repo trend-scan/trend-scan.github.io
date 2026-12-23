@@ -124,6 +124,11 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           CMC_API_KEY: ${{ secrets.CMC_API_KEY }}
+          # Issue #19 (same class as deploy's fetch step): the builder's
+          # Yahoo-outage fallback imports archive/fetch.js; without a token
+          # it lists releases unauthenticated and 403s on rate-limited
+          # runner IPs (that path is then silently unusable).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         timeout-minutes: 10
         run: node scripts/build_snapshot.js
 
