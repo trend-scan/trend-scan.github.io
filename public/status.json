@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-23T04:01:11.964Z",
+  "generated_at": "2026-12-23T04:05:05.998Z",
   "pipeline": "legacy/build_snapshot.js",
-  "prev_snapshot_age_hours": 1.1,
+  "prev_snapshot_age_hours": 0.1,
   "sections": {
     "crypto_universe": {
       "status": "ok",
@@ -25,9 +25,8 @@
       "source": "binance-fapi"
     },
     "vix_realtime": {
-      "status": "empty-upstream",
+      "status": "ok",
       "label": "vix_realtime",
-      "detail": "no fresh data and no previous data to carry",
       "source": "cboe"
     },
     "fear_greed": {
@@ -65,10 +64,6 @@
       "source": "factor-watch-scrape"
     }
   },
-  "flagged_sections": [
-    "vix_realtime"
-  ],
-  "critical_empty": [
-    "vix_realtime"
-  ]
+  "flagged_sections": [],
+  "critical_empty": []
 }
