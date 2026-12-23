@@ -34,6 +34,7 @@ import { fileURLToPath } from 'url';
 import { fetchFactorWatch } from './scrapers/factorWatch.js';
 import { computeCryptoFactors } from './compute_crypto_factors.js';
 import { fetchBtcEnrichment, accumulateBtcOiHistory } from './btcEnrichment.js';
+import { resolveVixRealtime } from './derive_vix_realtime.js';
 import {
   guardSnapshot,
   buildEnvelope,
@@ -2353,6 +2354,22 @@ async function main() {
   let factorWatchStatus = 'ok';
   if (!factorWatch) factorWatchStatus = 'empty-upstream';
   else if (_prevSnapshot?.factor_watch && factorWatch === _prevSnapshot.factor_watch) factorWatchStatus = 'stale-carried';
+
+  // ── vix_realtime fallback (issue #18, 2026-12-23) ──────────────────────────
+  // CBOE's delayed-quotes endpoint 403s every datacenter IP (Akamai; dead
+  // since 2026-12-21 — health-check issue #18). Derive the section from the
+  // ^VIX bar the tradfi fetch already collected (Yahoo). Runs AFTER the
+  // tradfi stale-fallback above so an archive-restored VIX bar also feeds
+  // it. Provenance fields (source/derived/as_of) ride on the value; the
+  // regime engine is untouched (it reads the Yahoo bar directly via
+  // getLatest('VIX') — vix_realtime feeds status.json + health check).
+  if (!vixRealtime && tradfiOHLCV) {
+    const r = resolveVixRealtime(null, tradfiOHLCV);
+    if (r.value) {
+      vixRealtime = r.value;
+      console.log(`  ✓ vix_realtime derived from ^VIX daily bar (CBOE 403, issue #18): price=${r.value.price} as_of=${r.value.as_of}`);
+    }
+  }
 
   const { values: guarded, sectionStatus } = guardSnapshot({
     prevSnapshot: _prevSnapshot,
