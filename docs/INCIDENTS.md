@@ -419,3 +419,46 @@ in; deliberate removal gets its own commit).
 effects, verify the module HAS an import-safe entry first — and never
 trust `git add -A` on a tree that a test suite can dirty. The suite now
 provably leaves public/ byte-identical (md5-verified full-suite run).
+
+
+---
+
+## I-11 addendum · Residual drift tokens + the banner was running the dead schedule (2026-12-23, third review round)
+
+The I-11 recalibration fixed the load-bearing logic but left pre-fix
+numbers in secondary prose — the exact class I-11 documents. One pass
+fixed all of it (grep tokens: `0 0/4`, `4× daily`, `8h/24h`, `9h/13h`,
+`339`):
+
+- **Worker deploy step 6 (operational)**: still said `0 0/4 * * *` while
+  the header said 2h — anyone re-deploying from the instructions would
+  have recreated the 4h worker. Fixed to `0 0/2`.
+- Health-check Summary step printed 8h/24h while comparing 6/12; issue
+  bodies said "4+ scheduled refresh runs" (4×/day framing). Both now
+  match the code and the hourly cadence.
+- README health bullet: probe "9h/13h" → 5h/9h, snapshot "8h/24h" →
+  6h/12h, banner reference corrected.
+- Test counts 339 → 341 in four places.
+- §2a size figure now states both bases (API 144 MB packed default
+  branch vs 273 MiB local pack with unreachable pre-ladder history) so
+  the urgency number is reproducible.
+
+**New catch while checking banner truth:** the user-facing code was
+still ON the dead schedule. `useSnapshotFreshness.ts` and
+`RegimeCard.jsx` hardcoded `REFRESH_HOURS_UTC = [0,4,8,12,16,20]` for
+the "next refresh in Xh" countdown — at the real ~hourly cadence the
+banner overstated the wait by up to 2×. Both now use the worker's
+even-hour grid (upper bound, never overpromises). The banner thresholds
+themselves (5h/9h) were already right — the workflow header matched;
+README's "6h/12h" attribution was the stale copy.
+
+Verified live: health-check #807 green on all three jobs from the fix
+SHA; CI #11 + deploy #2150 green (deploy also shipped the fixed banner
+to the site). The worker header's cross-reference list is now genuinely
+exhaustive — this round exercised it to the leaves, including the
+client-side countdown grids nobody remembered were schedules too.
+
+**Lesson:** a "docs" drift sweep must grep the TOKENS, not re-read the
+files — the eye corrects stale numbers it expects to be right. And when
+a cadence changes, every hardcoded schedule list in client code is part
+of the contract, not just the monitoring thresholds.
