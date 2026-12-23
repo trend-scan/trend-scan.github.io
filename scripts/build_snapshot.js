@@ -2257,9 +2257,9 @@ async function main() {
   // previous shard's OHLCV — the same stale-data pattern crypto_universe
   // uses below.
   //
-  // Source order (P4-1, 2026-12-23): the release-store archive FIRST
-  // (scripts/archive/ — sha-verified via pointer.json), then the legacy
-  // gh-pages raw URLs until the P4/P9 cutover deletes that branch.
+  // Source order (P4-1 2026-12-23, post-P4/P9): the release-store archive
+  // FIRST (scripts/archive/ — sha-verified via pointer.json), then the
+  // live-site URL (the gh-pages shuttle URLs died with the branch).
   const TRADFI_MIN_OK = 200;  // healthy runs fetch 474/480; below 200 = outage-level
   if (Object.keys(tradfiOHLCV || {}).length < TRADFI_MIN_OK) {
     console.log(`  ⚠ tradfi OHLCV nearly empty (${Object.keys(tradfiOHLCV || {}).length} tickers) — Yahoo outage, falling back to previous shard...`);
@@ -2279,9 +2279,10 @@ async function main() {
     } catch (e) {
       console.log(`    ✗ archive -> ${e.message}`);
     }
-    const repoSlug = process.env.GITHUB_REPOSITORY || 'trend-scan/trend-scan.github.io';
+    // P4/P9 (2026-12-23): the gh-pages shuttle URLs are gone with the
+    // branch; the live-site URL remains as last resort (serves whatever
+    // the last deploy shipped).
     for (const url of [
-      `https://raw.githubusercontent.com/${repoSlug}/gh-pages/snapshot.tradfi.json`,
       `https://trend-scan.github.io/snapshot.tradfi.json`,
     ]) {
       try {

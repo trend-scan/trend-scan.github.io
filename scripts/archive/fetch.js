@@ -2,10 +2,10 @@
 // fetch.js — P4-1 archive reader (2026-12-23).
 //
 // Resolves the current tradfi shard from the release store. Used by:
-//   - deploy.yml (Commit B) to materialize public/snapshot.tradfi.json
-//     from the archive instead of the gh-pages branch
-//   - build_snapshot.js's Yahoo-outage stale-fallback (the archive URL
-//     joins the fallback list ahead of the legacy raw gh-pages URL)
+//   - deploy.yml, to materialize public/snapshot.tradfi.json from the
+//     archive (replaced the gh-pages shuttle fetch; P4/P9, 2026-12-23)
+//   - build_snapshot.js's Yahoo-outage stale-fallback (archive first,
+//     live-site URL last resort)
 //   - walk-forward validation reads (public repo — no auth needed)
 //
 // Resolution: newest snapshot-* release → its pointer.json → the tradfi

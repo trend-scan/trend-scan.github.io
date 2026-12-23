@@ -1,16 +1,14 @@
 # TrendScan — Snapshot Refresh (4× daily, 7 days/week)
 #
 # This is a lightweight workflow that ONLY refreshes the snapshot data.
-# It commits snapshot.json (small, ~1.4MB) to main, then pushes
-# snapshot.tradfi.json (large, ~22MB) DIRECTLY to the gh-pages branch,
-# bypassing main entirely. This prevents Git repository bloat — committing
-# a 22MB file ~9× daily to main would add ~200MB/day to .git history.
-#
-# Why split the commit targets?
-#   - snapshot.json is small and useful for first-paint — commit to main
-#     so it's version-controlled with the code.
-#   - snapshot.tradfi.json is large and purely data — push to gh-pages
-#     (deployed branch) without polluting main's history.
+# It commits snapshot.json (small, ~1.4MB) to main, then publishes the
+# full run (snapshot + status + tradfi) to the P4-1 archive on GitHub
+# Releases (scripts/archive/publish.js) — one release per UTC day, gz
+# assets, content-addressed tradfi. This prevents Git repository bloat:
+# committing a 22MB file ~9× daily to main would add ~200MB/day to .git
+# history. (Until 2026-12-23 the large file rode a gh-pages data-shuttle
+# branch instead; that shuttle was deleted by P4/P9 — the archive
+# replaced it, and deploy.yml fetches tradfi from it.)
 #
 # Schedule: 04:00, 10:00, 16:00, 22:00 UTC (7 days a week, every 6 hours)
 #   - 04:00 UTC = 12am ET (catches overnight ETF flow data from Farside)
@@ -39,8 +37,9 @@ on:
     # observed days with only 1 of 4 expected runs actually firing.
     #
     # Mitigation:
-    #   1. The concurrency group below prevents overlapping runs (which caused
-    #      gh-pages push failures in July 2026 — 10/45 runs failed before fix).
+    #   1. The concurrency group below prevents overlapping runs (the old
+    #      gh-pages shuttle's non-atomic push is what made overlaps fatal in
+    #      July 2026; serialization also keeps data-commit pushes clean).
     #   2. The alert-on-failure job opens a GitHub Issue when runs fail, so
     #      missing data is surfaced quickly rather than silently going stale.
     #   3. The FreshnessBanner component (src/components/FreshnessBanner.jsx)
@@ -54,11 +53,11 @@ on:
     - cron: '0 4,10,16,22 * * *'
   workflow_dispatch:
 
-# Prevent concurrent refresh runs — the gh-pages push step is not atomic
-# and two runs checking out gh-pages simultaneously caused 22% of runs to
-# fail in July 2026. cancel-in-progress=false means the queued run will
-# wait for the current one to finish (rather than cancelling it, which
-# would leave the snapshot in a half-committed state).
+# Prevent concurrent refresh runs — serialized data commits land on
+# main's tip in a predictable order, and the archive publish step assumes
+# it is the only run mutating today's release. cancel-in-progress=false
+# means the queued run waits for the current one to finish (rather than
+# cancelling it, which would leave the snapshot half-committed).
 concurrency:
   group: 'snapshot-refresh'
   cancel-in-progress: false
@@ -131,7 +130,7 @@ jobs:
       # ── P2-4 pre-publish contract gate (2026-12-21) ─────────────────────────
       # The P0-2 guard FLAGS a bad snapshot; this gate REFUSES to publish one
       # whose CONTRACT is violated. Runs between build and EVERY publish step
-      # below (main commit, gh-pages push) so a violation fails the run
+      # below (main commit, archive publish) so a violation fails the run
       # before anything ships.
       # Checks: frozen 33-legacy-key shape (I-1), envelope validity + the
       # metadata-only/no-.value rule, envelope HONESTY (an empty section may
@@ -194,144 +193,19 @@ jobs:
           echo "✗ Could not land snapshot.json on main after 3 attempts"
           exit 1
 
-      # ── Push snapshot.tradfi.json directly to gh-pages ─────────────────────
-      # This avoids committing the ~22MB file to main's history. gh-pages here
-      # is a DATA SHUTTLE, not the deployed site — the live site is deployed
-      # by deploy.yml through the Pages artifact API (actions/deploy-pages),
-      # which never reads or writes this branch; deploy.yml only fetches it
-      # (--depth=1) to pick up snapshot.tradfi.json for the build.
-      #
-      # Audit A-03 (2026-11-07): the old comment claimed "gh-pages is
-      # force-pushed on every deploy anyway, so its history is ephemeral" —
-      # false. Nobody rewrote the branch: this workflow APPENDS a commit per
-      # refresh (~9/day, each carrying a fresh ~22MB blob), growing gh-pages
-      # to 1,052 commits, and every run's checkout (fetch-depth: 0) downloaded
-      # that entire history. The "Measure gh-pages history size" +
-      # "Orphan-reset gh-pages history" steps below bound it: above 100
-      # commits the branch is replaced with a single orphan commit carrying
-      # the same files.
-      #
-      # RETRY LOGIC: The gh-pages push was the #1 failure point in July 2026
-      # (10/45 runs failed here). Root causes were:
-      #   1. Concurrent runs racing on `git checkout gh-pages` (fixed by the
-      #      concurrency group at the top of this workflow)
-      #   2. Transient git push failures (network blips, GitHub API rate limits)
-      # We now retry the push up to 3 times with exponential backoff.
-      - name: Push snapshot.tradfi.json to gh-pages
-        id: push_tradfi
-        continue-on-error: true
-        timeout-minutes: 5
-        run: |
-          set -e
-          # Check if snapshot.tradfi.json actually changed by comparing the
-          # freshly-built file's sha256 against the version currently on gh-pages.
-          #
-          # NOTE: Do NOT use `git diff --quiet public/snapshot.tradfi.json` here.
-          # The file is gitignored on main (see .gitignore line 45), so git diff
-          # silently treats it as "no changes" and returns 0 — the push would
-          # never fire. This bug left the live site serving stale tradfi data
-          # for ~36h before being caught on 2026-07-21.
-          #
-          # The hash comparison works whether or not the file exists on gh-pages
-          # yet (first deploy), and correctly skips no-op pushes when Yahoo
-          # Finance data hasn't moved (e.g. weekend with no market activity).
-          NEW_HASH=$(sha256sum public/snapshot.tradfi.json | cut -d' ' -f1)
-          OLD_HASH=$(git show origin/gh-pages:snapshot.tradfi.json 2>/dev/null | sha256sum | cut -d' ' -f1 || echo "none")
-          echo "New snapshot.tradfi.json sha256: $NEW_HASH"
-          echo "Old snapshot.tradfi.json sha256: $OLD_HASH"
-          if [ "$NEW_HASH" = "$OLD_HASH" ]; then
-            echo "No changes in snapshot.tradfi.json (hash match). Skipping push."
-            echo "pushed=false" >> $GITHUB_OUTPUT
-            echo "skipped=true" >> $GITHUB_OUTPUT
-            exit 0
-          fi
-
-          # Configure git
-          git config user.name 'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
-
-          # Copy files to temp BEFORE switching branches (public/ won't exist on gh-pages)
-          cp public/snapshot.tradfi.json /tmp/snapshot.tradfi.json
-          cp public/snapshot.json /tmp/snapshot.json
-
-          # Fetch existing gh-pages branch (if it exists)
-          if [ "$OLD_HASH" != "none" ]; then
-            git stash --include-untracked || true
-            git fetch origin gh-pages:gh-pages
-            git checkout gh-pages
-          else
-            # gh-pages doesn't exist yet — create it as an orphan branch
-            git stash --include-untracked || true
-            git checkout --orphan gh-pages
-            git rm -rf . 2>/dev/null || true
-            touch .nojekyll
-          fi
-
-          # Copy from temp (files are safe here, not dependent on main's directory structure)
-          cp /tmp/snapshot.tradfi.json snapshot.tradfi.json
-          cp /tmp/snapshot.json snapshot.json 2>/dev/null || true
-          touch .nojekyll
-
-          git add snapshot.tradfi.json snapshot.json .nojekyll
-          git commit -m "chore(data): refresh tradfi snapshot $(date -u +'%Y-%m-%d %H:%M UTC')"
-
-          # Retry push up to 3 times with exponential backoff
-          # (handles transient network failures + GitHub API hiccups)
-          for attempt in 1 2 3; do
-            if git push origin gh-pages; then
-              echo "✓ Pushed snapshot.tradfi.json to gh-pages on attempt $attempt"
-              echo "pushed=true" >> $GITHUB_OUTPUT
-              # Return to the release-tag checkout and restore stashed changes
-              # (P2-5: checkout is release/current, NOT main — there is no
-              # local main branch to go back to; the tag commit is the base)
-              git checkout -f release/current 2>/dev/null || git checkout -f HEAD 2>/dev/null || true
-              git stash pop || true
-              exit 0
-            else
-              echo "⚠ Push attempt $attempt failed, retrying in $((attempt * 10))s..."
-              sleep $((attempt * 10))
-              # Re-fetch in case gh-pages moved during the failed push
-              git fetch origin gh-pages:gh-pages --force 2>/dev/null || true
-              # Rebase our commit on top of the latest gh-pages
-              git rebase origin/gh-pages 2>/dev/null || true
-            fi
-          done
-
-          echo "✗ All 3 push attempts failed"
-          echo "pushed=false" >> $GITHUB_OUTPUT
-          # Return to the release-tag checkout even on failure (P2-5: not
-          # main — see above). Non-blocking: the snapshot.json commit to
-          # main already happened; deploy rebuilds tradfi from source.
-          git checkout -f release/current 2>/dev/null || git checkout -f HEAD 2>/dev/null || true
-          git stash pop 2>/dev/null || true
-          # Don't exit 1 — the push failure is non-blocking. The snapshot.json
-          # was already committed to main, and the deploy workflow will build
-          # snapshot.tradfi.json locally from build_snapshot.js. The tradfi
-          # data on gh-pages will be slightly stale until the next successful
-          # push, but the site will still function.
-          exit 0
-
-      - name: Warn if gh-pages push failed (non-blocking)
-        if: steps.push_tradfi.outcome == 'failure'
-        run: |
-          echo "⚠️ snapshot.tradfi.json push failed after 3 retries." >> $GITHUB_STEP_SUMMARY
-          echo "The snapshot.json was committed to main, but the tradfi snapshot" >> $GITHUB_STEP_SUMMARY
-          echo "(~22MB) was NOT pushed to gh-pages. The live site will continue" >> $GITHUB_STEP_SUMMARY
-          echo "serving the previous tradfi snapshot until the next successful run." >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "This is non-blocking — the next scheduled run will retry." >> $GITHUB_STEP_SUMMARY
-
       # ── Publish run to the release-store archive (P4-1, 2026-12-23) ─────────
       # The P4-1 archive (plan §5 v3): one release per UTC day, gz assets,
       # content-addressed tradfi (unchanged bars uploaded once, ever), and a
-      # per-run pointer.json naming this run's 3 assets with sha256s. After
-      # the B/C cutover commits, this REPLACES the gh-pages shuttle: deploy
-      # fetches tradfi from here, and the shuttle branch is deleted.
+      # per-run pointer.json naming this run's 3 assets with sha256s.
+      #
+      # P4/P9 (this commit, 2026-12-23): this step REPLACED the gh-pages
+      # data shuttle — its 22 MB-per-commit blob traffic and non-atomic
+      # push race (22% of July 2026 refresh failures) die with it. deploy.yml
+      # fetches tradfi from this archive; the gh-pages branch was deleted.
+      #
       # Runs AFTER the P2-4 gate (a contract-violating snapshot is never
-      # archived) and after the gh-pages push (both stores run in parallel
-      # during the transition; commit C removes the gh-pages path).
-      # Non-blocking — an archive hiccup never red-runs a data run (the
-      # next run re-publishes its own day; the ladder self-heals).
+      # archived). Non-blocking — an archive hiccup never red-runs a data
+      # run (the next run re-publishes its own day; the ladder self-heals).
       - name: Publish run to archive (P4-1)
         id: archive_publish
         continue-on-error: true
@@ -347,79 +221,6 @@ jobs:
             | tee /tmp/archive_publish.log
           # Surface the summary line in the run log + step summary.
           grep '^SUMMARY:' /tmp/archive_publish.log | head -1 >> $GITHUB_STEP_SUMMARY || true
-
-      # ── gh-pages history maintenance (audit A-03, 2026-11-07) ──────────────
-      # Count the branch's commits via the API (no git fetch needed) and, above
-      # a threshold, replace the branch with a single orphan commit carrying
-      # the same three files. Content is identical to what this run just built
-      # (or just pushed), so nothing is lost — only the accumulated history of
-      # superseded 22MB blobs. A failed reset is non-blocking: the next run
-      # counts again and retries with a (slightly) bigger number.
-      - name: Measure gh-pages history size
-        id: ghpages_size
-        uses: actions/github-script@v9
-        with:
-          script: |
-            let count = 0;
-            try {
-              const res = await github.rest.repos.listCommits({
-                owner: context.repo.owner, repo: context.repo.repo,
-                sha: 'gh-pages', per_page: 1,
-              });
-              count = res.data.length;
-              // Link header rel="last" page number = total commit count
-              const link = res.headers.link || '';
-              const m = link.match(/[?&]page=(\d+)>;\s*rel="last"/);
-              if (m) count = parseInt(m[1], 10);
-            } catch (e) {
-              console.log(`gh-pages not readable (${e.status ?? e.message}) — treating as 0 commits`);
-            }
-            console.log(`gh-pages commit count: ${count}`);
-            core.setOutput('count', String(count));
-            core.setOutput('reset', count > 100 ? 'true' : 'false');
-            if (count > 100) {
-              core.notice(`gh-pages has ${count} commits — orphan-resetting to 1 this run`);
-            }
-
-      - name: Orphan-reset gh-pages history (>100 commits)
-        if: steps.ghpages_size.outputs.reset == 'true'
-        timeout-minutes: 5
-        run: |
-          set -e
-          # The files must exist locally — build_snapshot.js wrote them this run.
-          [ -f public/snapshot.tradfi.json ] || { echo "no tradfi file present — skipping reset"; exit 0; }
-          COUNT="${{ steps.ghpages_size.outputs.count }}"
-          git config user.name 'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
-          # Copy to /tmp BEFORE any branch switching (public/ only exists on main)
-          cp public/snapshot.tradfi.json /tmp/snapshot.tradfi.json
-          cp public/snapshot.json /tmp/snapshot.json
-          git stash --include-untracked || true
-          git checkout --orphan gh-pages-reset
-          git rm -rf . 2>/dev/null || true
-          cp /tmp/snapshot.tradfi.json snapshot.tradfi.json
-          cp /tmp/snapshot.json snapshot.json
-          touch .nojekyll
-          git add snapshot.tradfi.json snapshot.json .nojekyll
-          git commit -m "chore(gh-pages): orphan-reset history (${COUNT} commits -> 1) — data-shuttle branch; site deploys via Actions artifact API (A-03)"
-          # Retry the force-push — non-blocking on failure: the next run
-          # counts again and retries (history just grows a little meanwhile).
-          for attempt in 1 2 3; do
-            if git push --force origin HEAD:gh-pages; then
-              echo "✓ gh-pages history orphan-reset: ${COUNT} commits -> 1"
-              echo "gh-pages history orphan-reset: ${COUNT} commits -> 1 (A-03)" >> $GITHUB_STEP_SUMMARY
-              # P2-5: no local main under the tag checkout — return to the tag
-              git checkout -f release/current 2>/dev/null || git checkout -f HEAD 2>/dev/null || true
-              git stash pop || true
-              exit 0
-            fi
-            echo "⚠ Reset push attempt ${attempt} failed — retrying in $((attempt * 10))s..."
-            sleep $((attempt * 10))
-          done
-          echo "⚠️ gh-pages orphan-reset failed after 3 attempts (non-blocking; next run retries)" >> $GITHUB_STEP_SUMMARY
-          git checkout -f release/current 2>/dev/null || git checkout -f HEAD 2>/dev/null || true
-          git stash pop 2>/dev/null || true
-          exit 0
 
       - name: Trigger deploy
         if: steps.diff.outputs.changed == 'true'
@@ -441,8 +242,8 @@ jobs:
             // run #668 (2026-09-18 23:45Z) failed the whole run with
             // HttpError "Failed to run workflow dispatch" even though the
             // snapshot itself had committed fine, filing a bogus ci-failure
-            // issue (#8). Retry up to 3 times with backoff (same pattern
-            // as the gh-pages push step) before surfacing the failure.
+            // issue (#8). Retry up to 3 times with backoff (the same posture
+            // the archive publish step takes) before surfacing the failure.
             //
             // VERIFICATION FALLBACK: a dispatch error does NOT prove the
             // dispatch failed. Transient connection errors like "other side
@@ -564,7 +365,7 @@ jobs:
           if [ "${{ steps.diff.outputs.changed }}" == "true" ]; then
             echo "### Snapshot Refreshed ✅" >> $GITHUB_STEP_SUMMARY
             echo "- snapshot.json committed to main" >> $GITHUB_STEP_SUMMARY
-            echo "- snapshot.tradfi.json pushed to gh-pages (bypassing main to avoid history bloat)" >> $GITHUB_STEP_SUMMARY
+            echo "- run published to the P4-1 archive (snapshot + status + tradfi, gz)" >> $GITHUB_STEP_SUMMARY
             echo "- deploy workflow triggered" >> $GITHUB_STEP_SUMMARY
           else
             echo "### No Changes ⏸" >> $GITHUB_STEP_SUMMARY

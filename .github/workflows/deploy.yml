@@ -13,7 +13,10 @@
 #      using the FRED_API_KEY secret, writes public/snapshot.json
 #   3. Runs npm run build — Vite builds the production bundle to dist/
 #   4. Copies snapshot.json into dist/ (so it's served at /snapshot.json)
-#   5. Pushes dist/ contents to the gh-pages branch (deploying the live site)
+#   5. Fetches snapshot.tradfi.json from the P4-1 archive (release store)
+#   6. Deploys dist/ through the Pages artifact API (actions/deploy-pages)
+#      — the gh-pages data-shuttle branch is gone (P4/P9, 2026-12-23);
+#      nothing writes to any git branch in this workflow anymore.
 #
 # Required secrets (Settings → Secrets and variables → Actions):
 #   FRED_API_KEY  — free key from https://fred.stlouisfed.org/docs/api/api_key.html
@@ -45,7 +48,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write   # needed to push to gh-pages branch
+  contents: read    # P4/P9 (2026-12-23): no more gh-pages push — read-only checkout
   pages: write
   id-token: write
   issues: write     # needed to open issues on CI failure (alerting)
@@ -97,7 +100,7 @@ jobs:
         # F-14-a-14 (2026-08-26): the redundant build_snapshot.js call that
         # previously ran here (writing both snapshot.json AND
         # snapshot.tradfi.json, then immediately overwriting snapshot.tradfi.json
-        # with the gh-pages version in the next step) has been removed. The
+        # with the store version in the next step) has been removed. The
         # refresh-snapshot.yml workflow (the authoritative snapshot builder,
         # runs 4× daily via Cloudflare cron) already builds both files. This
         # deploy.yml step now only runs build_snapshot.js when triggered by
@@ -126,37 +129,22 @@ jobs:
         # daily and dispatches this deploy; rebuilding here is redundant.
         if: github.event_name == 'push'
 
-      # Fetch snapshot.tradfi.json from the P4-1 archive (release store),
-      # with gh-pages as a transitional fallback. It's NOT committed to
-      # main (gitignored) to prevent repository bloat; the refresh
-      # workflow publishes it to the archive (and, until commit C, the
-      # gh-pages shuttle too).
+      # Fetch snapshot.tradfi.json from the P4-1 archive (release store).
+      # It's NOT committed to main (gitignored) to prevent repository
+      # bloat; the refresh workflow publishes every run to the archive.
       #
-      # P4-1 (2026-12-23): archive first, sha-verified via pointer.json
-      # (scripts/archive/fetch.js — fails closed on hash mismatch). On
-      # first-ever deploy there may be no archive yet: fall back to
-      # gh-pages, then to the locally-built file.
-      #
-      # Audit F-14-a-9 (kept from the gh-pages version): write to a temp
-      # file first, move into place ONLY on success — the `>` redirect
-      # truncates BEFORE the command runs.
-      - name: Fetch snapshot.tradfi.json (archive first, P4-1)
+      # P4/P9 (this commit, 2026-12-23): the gh-pages data shuttle is GONE
+      # (branch deleted). This step resolves the shard from the archive —
+      # newest snapshot-* release -> pointer.json -> sha-verified asset
+      # (scripts/archive/fetch.js, fails closed on hash mismatch). On the
+      # rare no-archive case (fresh deploy before any refresh ran), fall
+      # through to the locally-built file from the build step above.
+      - name: Fetch snapshot.tradfi.json (from archive, P4-1)
         run: |
           if node scripts/archive/fetch.js --out public/snapshot.tradfi.json; then
             echo "✓ Fetched snapshot.tradfi.json from the P4-1 archive (sha-verified)"
           else
-            echo "ℹ archive not usable — trying gh-pages (transitional fallback)"
-            if git ls-remote --heads origin gh-pages | grep -q gh-pages; then
-              git fetch origin gh-pages --depth=1
-              if git show origin/gh-pages:snapshot.tradfi.json > /tmp/snapshot.tradfi.json 2>/dev/null; then
-                mv /tmp/snapshot.tradfi.json public/snapshot.tradfi.json
-                echo "✓ Fetched snapshot.tradfi.json from gh-pages branch"
-              else
-                echo "ℹ gh-pages has no snapshot.tradfi.json — using locally built file"
-              fi
-            else
-              echo "ℹ gh-pages branch doesn't exist yet — using locally built snapshot.tradfi.json"
-            fi
+            echo "ℹ archive not usable — keeping the locally-built snapshot.tradfi.json"
           fi
 
       # ── P2-4 pre-publish contract gate (2026-12-21) ─────────────────────────
@@ -169,7 +157,7 @@ jobs:
       # fix; paging is the health check's job) — what fails the deploy is a
       # snapshot that LIES (empty-but-declared-ok, missing legacy keys,
       # malformed envelope, stale stamp, runaway size).
-      # snapshot.tradfi.json may be absent here (gh-pages fetch warns+omits
+      # snapshot.tradfi.json may be absent here (archive fetch warns+omits
       # on first deploy) — the gate degrades to a warning for tradfi_ohlcv.
       - name: Validate snapshot (P2-4 publish gate)
         run: node scripts/validate_snapshot.js public/snapshot.json public/status.json public/snapshot.tradfi.json
@@ -218,7 +206,7 @@ jobs:
           fi
           # Issue #14 follow-up: on dispatch/schedule deploys the snapshot
           # build step is skipped (push-only), so snapshot.tradfi.json comes
-          # solely from the gh-pages fetch step above. If that fetch also
+          # solely from the archive fetch step above. If that fetch also
           # came up empty, warn + omit instead of failing the whole deploy —
           # the client's EnvironmentPanel degrades gracefully; a hard red
           # deploy here would re-open the issue-#14-style noise.

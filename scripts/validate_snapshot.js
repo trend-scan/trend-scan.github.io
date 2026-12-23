@@ -5,7 +5,7 @@
  * The P0-2 guard FLAGS a bad snapshot (envelope + status.json); this gate
  * REFUSES to publish one. It runs in CI between `build_snapshot.js` and
  * the commit/push/deploy steps (refresh-snapshot.yml + deploy.yml) so a
- * contract violation fails the run BEFORE anything reaches main, gh-pages,
+ * contract violation fails the run BEFORE anything reaches main, the archive,
  * or the live site — the rebuild plan's §5.2 "validate before publish" rule.
  *
  * What it checks (rebuild plan §5.2 / P1-1 data contract, enforced at the
@@ -45,7 +45,7 @@
  * publish is not publishable. When the third arg is absent the gate
  * auto-discovers snapshot.tradfi.json next to the snapshot; if none is
  * found it REFUSES (E3). CI always passes it explicitly: refresh runs build
- * it, deploy runs get it from the gh-pages fetch or the push-time build.
+ * it, deploy runs get it from the archive fetch or the push-time build.
  * The one escape is --allow-missing-tradfi, which downgrades the refusal
  * to a warning for inspection-only local runs — it must never appear in a
  * CI workflow.

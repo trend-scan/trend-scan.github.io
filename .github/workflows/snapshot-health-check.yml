@@ -107,7 +107,7 @@ jobs:
 
           # Audit F-14-a-4: pass GENERATED_AT via env var instead of string-interpolating
           # into Python source. Prevents code injection if an attacker can influence
-          # snapshot.json's generated_at field (e.g. via a compromised gh-pages push).
+          # snapshot.json's generated_at field (e.g. via a compromised data path).
           export TRENDSCAN_GEN_AT="$GENERATED_AT"
           AGE_HOURS=$(python3 -c "
           from datetime import datetime, timezone
@@ -325,7 +325,7 @@ jobs:
                 `The health check could not fetch https://trend-scan.github.io/snapshot.json.`,
                 `This could indicate:`,
                 `- GitHub Pages is down or deploying`,
-                `- The snapshot.json file is missing from the gh-pages branch`,
+                `- The snapshot.json file is missing from the deployed Pages artifact`,
                 `- Network issue from the runner`,
                 ``,
                 `**To resolve:**`,
