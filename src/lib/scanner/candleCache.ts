@@ -8,7 +8,7 @@
  * calls for data that is seconds old.
  *
  * Fix: an in-memory cache at the scanEngine call layer, keyed
- * `(symbol, exchange, timeframe, limit, minCandles)` with a TTL inside the
+ * `(symbol, exchange, timeframe, limit)` with a TTL inside the
  * plan's 60–120s window (90s chosen: long enough to survive a settings
  * tweak-and-rescan, short enough not to serve stale prices mid-session)
  * and an entry cap (LRU eviction) so a 500-asset × multi-timeframe scan
@@ -19,23 +19,44 @@
  * retry pass all benefit identically, and the module is testable with a
  * fake clock and a counting fetcher.
  *
- * Only SUCCESSFUL fetches are cached (null/short results are not — a failed
+ * Only SUCCESSFUL fetches are cached (null/empty results are not — a failed
  * fetch must retry on the next scan, not get pinned for the TTL).
  * `limit` is part of the key: a deep VWAP fetch (limit 2190) must never be
  * served from a shallow 300-candle entry.
+ *
+ * minCandles (R3, 2026-12-24): deliberately NOT in the key — it derives
+ * from user settings and keying on it refetched everything on an edit.
+ * But a SHORT entry (source returned fewer bars than asked) must not be
+ * served to a DEEPER ask: each entry remembers `minAsked` (the deepest
+ * window it was fetched to satisfy). A hit serves minCandles only if
+ * candles.length >= minCandles (bars are there) OR entry.minAsked >=
+ * minCandles (the source already refused to go deeper — refetching
+ * cannot help and must not hammer the API). Same rule for in-flight
+ * joins: the pending fetch's minAsked must cover the joiner's ask.
  */
 
 const DEFAULT_TTL_MS = 90 * 1000;          // plan §9: 60–120s window
 const DEFAULT_MAX_ENTRIES = 4000;          // 500 assets × ~8 key shapes, headroom
 
 // ── Module-level state (single cache per page, like _cgMarketCache) ─────────
-const _cache = new Map();   // key → { candles, expiresAt } ; Map iteration order = insertion order (LRU basis)
+const _cache = new Map();   // key → { candles, expiresAt, minAsked } ; Map iteration order = insertion order (LRU basis)
 const _inflight = new Map(); // key → Promise<candles> ; concurrent identical fetches share one request
+                            // (the promise's creating ask's minCandles is tracked in _inflightMinAsked)
 const _stats = { hits: 0, misses: 0, evictions: 0 };
 
 let _now = () => Date.now();   // injectable clock for tests
 let _ttlMs = DEFAULT_TTL_MS;
 let _maxEntries = DEFAULT_MAX_ENTRIES;
+const _inflightMinAsked = new Map(); // key → minCandles of the ask that created the in-flight fetch
+
+// R3: can a cached/pending entry answer an ask of `minCandles`?
+// Yes iff the bars are there, or the entry was already fetched at a
+// depth-window the source refused to exceed (minAsked >= minCandles).
+function entrySatisfies(candlesLen, entryMinAsked, minCandles) {
+  if (minCandles == null) return true;
+  if (candlesLen >= minCandles) return true;
+  return entryMinAsked != null && entryMinAsked >= minCandles;
+}
 
 /**
  * Test hook: clear cache + counters, optionally inject a fake clock, TTL,
@@ -45,6 +66,7 @@ let _maxEntries = DEFAULT_MAX_ENTRIES;
 export function _resetCandleCacheForTests({ now, ttlMs, maxEntries }: { now?: () => number; ttlMs?: number; maxEntries?: number } = {}) {
   _cache.clear();
   _inflight.clear();
+  _inflightMinAsked.clear();
   _stats.hits = 0;
   _stats.misses = 0;
   _stats.evictions = 0;
@@ -89,7 +111,7 @@ export async function fetchCandlesCached(
   const now = _now();
   const entry = _cache.get(key);
 
-  if (entry && entry.expiresAt > now) {
+  if (entry && entry.expiresAt > now && entrySatisfies(entry.candles.length, entry.minAsked, minCandles)) {
     // LRU touch: delete+reinsert moves the key to the newest position.
     _cache.delete(key);
     _cache.set(key, entry);
@@ -104,8 +126,16 @@ export async function fetchCandlesCached(
   // Sharing the in-flight promise means one fetch for N waiters.
   const pending = _inflight.get(key);
   if (pending) {
-    _stats.hits++;
-    return pending;
+    // R3: only join if the in-flight fetch can answer OUR window. A join
+    // whose minCandles exceeds both the pending ask's minAsked and the
+    // (unknown-yet) result length must not piggyback — it would receive
+    // the same too-short series with no retry. It misses instead and
+    // fetches for itself; the dedupe still collapses the common case.
+    const pendingMin = _inflightMinAsked.get(key);
+    if (minCandles == null || pendingMin == null || pendingMin >= minCandles) {
+      _stats.hits++;
+      return pending;
+    }
   }
 
   _stats.misses++;
@@ -115,7 +145,7 @@ export async function fetchCandlesCached(
       // Only cache a real result. A null (unknown exchange / total failure) or
       // an empty array is NOT pinned — the next scan retries the live fetch.
       if (candles && candles.length > 0) {
-        _cache.set(key, { candles, expiresAt: _now() + _ttlMs });
+        _cache.set(key, { candles, expiresAt: _now() + _ttlMs, minAsked: minCandles ?? null });
         // LRU cap: evict from the OLDEST insertion-order end.
         while (_cache.size > _maxEntries) {
           const oldest = _cache.keys().next().value;
@@ -126,9 +156,11 @@ export async function fetchCandlesCached(
       return candles;
     } finally {
       _inflight.delete(key);
+      _inflightMinAsked.delete(key);
     }
   })();
   _inflight.set(key, p);
+  _inflightMinAsked.set(key, minCandles ?? null);
   return p;
 }
 

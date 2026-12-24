@@ -154,3 +154,103 @@ test('cache: concurrent identical fetches (same scan wave) dedupe to one call', 
   assert.equal(calls.length, 1, 'in-flight dedupe: one fetch for two waiters');
   assert.deepEqual(r1, r2);
 });
+
+// ═══ R3 (2026-12-24): a cached short series must not satisfy a deeper window ═══
+// The cache deliberately keeps minCandles OUT of the key (settings-stable
+// fetches). That means a source that returned fewer bars than asked (300 of
+// 600 — new listing, thin history) was cached as-is; when the scan's
+// `required` later rose past the cached length (settings edit: 30d VWAP on
+// 15m → 540), the SAME entry was served, the engine's gate dropped the
+// asset, and the cache pinned the wrong answer for the full 90s TTL while
+// refusing to refetch. Fix: remember minAsked per entry; serve a hit only
+// if candles.length >= minCandles (deep enough for THIS ask) or the entry
+// was itself fetched with minAsked >= minCandles (the source already
+// refused to go deeper — refetching cannot help).
+test('R3: short cached series (300 of 600) is NOT reused when minCandles rises to 540', async () => {
+  _resetCandleCacheForTests();
+  let fetches = 0;
+  let len = 300;   // first fetch: source returns only 300 of 600 asked
+  const fetcher = async (sym, ex, tf, limit, minCandles) => {
+    fetches++;
+    return Array.from({ length: Math.min(len, limit) }, (_, i) => ({ close: 100 + i }));
+  };
+  const r1 = await fetchCandlesCached(fetcher, 'BTC', 'auto', '15m', 600, 180);
+  assert.equal(r1.length, 300, 'first call returns the 300 available');
+  len = 600;      // source can now serve the full depth (fixture switched)
+  const r2 = await fetchCandlesCached(fetcher, 'BTC', 'auto', '15m', 600, 540);
+  assert.equal(fetches, 2, 'the 300-bar entry must NOT satisfy minCandles=540 — refetch');
+  assert.ok(r2.length >= 540, `refetched series must reach 540, got ${r2.length}`);
+});
+
+test('R3: a full-depth cached entry (minAsked 600) still satisfies a smaller window', async () => {
+  _resetCandleCacheForTests();
+  let fetches = 0;
+  const fetcher = async (sym, ex, tf, limit) => {
+    fetches++;
+    return Array.from({ length: limit }, (_, i) => ({ close: 100 + i }));
+  };
+  await fetchCandlesCached(fetcher, 'BTC', 'auto', '15m', 600, 600);
+  const r2 = await fetchCandlesCached(fetcher, 'BTC', 'auto', '15m', 600, 540);
+  assert.equal(fetches, 1, '600-bar entry serves the 540 window — no refetch');
+  assert.equal(r2.length, 600);
+});
+
+test('R3: an entry the SOURCE capped (short fetch, minAsked>=window) is reused, not pinned-refetched', async () => {
+  // The source returned 300 despite minAsked=600 (end of history — a
+  // newly-listed coin). Refetching cannot help, so the entry MUST be
+  // reused: otherwise every scan re-hammers the API for coins the source
+  // already said are short.
+  _resetCandleCacheForTests();
+  let fetches = 0;
+  const fetcher = async (sym, ex, tf, limit) => {
+    fetches++;
+    return Array.from({ length: 300 }, (_, i) => ({ close: 100 + i }));  // always short
+  };
+  const r1 = await fetchCandlesCached(fetcher, 'NEW', 'auto', '15m', 600, 600);
+  assert.equal(r1.length, 300);
+  const r2 = await fetchCandlesCached(fetcher, 'NEW', 'auto', '15m', 600, 540);
+  assert.equal(fetches, 1, 'minAsked=600 entry serves the 540 ask — the source already capped it');
+  assert.equal(r2.length, 300);
+});
+
+test('R3: in-flight dedupe carries minAsked (shallow pending ask cannot serve a deeper joiner)', async () => {
+  _resetCandleCacheForTests();
+  let fetches = 0;
+  let gate;
+  const gatePromise = new Promise(r => { gate = r; });
+  const fetcher = async (sym, ex, tf, limit) => {
+    fetches++;
+    if (fetches === 1) await gatePromise;   // hold fetch 1 open until both callers have decided
+    return Array.from({ length: 600 }, (_, i) => ({ close: 100 + i }));
+  };
+  const p1 = fetchCandlesCached(fetcher, 'BTC', 'auto', '1H', 600, 180);
+  const p2 = fetchCandlesCached(fetcher, 'BTC', 'auto', '1H', 600, 540);
+  gate();
+  const [r1, r2] = await Promise.all([p1, p2]);
+  // The pending fetch was created by a 180-window ask — its minAsked (180)
+  // cannot guarantee the 540 joiner's window, so p2 must NOT piggyback
+  // (it would receive the same series with no retry if the source came
+  // back short). Conservative and correct: 2 fetches, both deep here.
+  assert.equal(fetches, 2, 'deep joiner must not piggyback a shallow-asked in-flight fetch');
+  assert.equal(r1.length, 600);
+  assert.equal(r2.length, 600);
+});
+
+test('R3: in-flight dedupe still shares when the pending ask covers the joiner', async () => {
+  _resetCandleCacheForTests();
+  let fetches = 0;
+  let gate;
+  const gatePromise = new Promise(r => { gate = r; });
+  const fetcher = async (sym, ex, tf, limit) => {
+    fetches++;
+    await gatePromise;
+    return Array.from({ length: 600 }, (_, i) => ({ close: 100 + i }));
+  };
+  const p1 = fetchCandlesCached(fetcher, 'BTC', 'auto', '1H', 600, 600);
+  const p2 = fetchCandlesCached(fetcher, 'BTC', 'auto', '1H', 600, 540);
+  gate();
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.equal(fetches, 1, 'a 600-asked pending fetch serves the 540 joiner — one request');
+  assert.equal(r1.length, 600);
+  assert.equal(r2.length, 600);
+});
