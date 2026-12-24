@@ -46,20 +46,39 @@ async function _fetchCandlesForCategory(symbol, interval, limit, category) {
   }
 
   for (const sym of variants) {
-    const url = `${BASE}/kline?category=${category}&symbol=${sym}&interval=${interval}&limit=${Math.min(limit, 1000)}`;
+    // Paged fetch by `end` (R5, 2026-12-24). Bybit caps kline at
+    // 1000/request, so a 15m 30-day window (2880 bars) needs 3 pages.
+    // Walk backwards: page 1 (no end) → end = oldestTs - 1 → ... until
+    // `limit` bars or a short/empty page (end of history). `end` is
+    // inclusive (verified live 2026-12-24), so step back one bar.
+    const PAGE_CAP = 1000;
+    const MAX_PAGES = 8;   // 8 × 1000 = 8000 bars ≈ 83 days of 15m
     try {
-      const res = await fetchWithTimeout(url);
-      if (!res.ok) {
-        // Only 451 triggers global block (definitive geo-block signal).
-        // On 451, don't try other variants — the whole source is blocked.
-        if (res.status === 451) {
-          markGloballyBlocked(SOURCE_ID);
-          return null;
+      const byTs = new Map();
+      let end = null;
+      for (let page = 0; page < MAX_PAGES && byTs.size < limit; page++) {
+        let url = `${BASE}/kline?category=${category}&symbol=${sym}&interval=${interval}&limit=${Math.min(limit - byTs.size, PAGE_CAP)}`;
+        if (end != null) url += `&end=${end}`;
+        const res = await fetchWithTimeout(url);
+        if (!res.ok) {
+          // Only 451 triggers global block (definitive geo-block signal).
+          // On 451, don't try other variants — the whole source is blocked.
+          if (res.status === 451) {
+            markGloballyBlocked(SOURCE_ID);
+            return null;
+          }
+          break;   // this variant failed — keep what we have; outer loop may try the next variant if empty
         }
-        continue;
+        const d = await res.json();
+        if (d.retCode !== 0) break;
+        const list = d.result?.list;
+        if (!Array.isArray(list) || list.length === 0) break;   // end of history
+        for (const c of list) byTs.set(parseInt(c[0]), c);
+        const oldest = Math.min(...list.map(c => parseInt(c[0])));
+        if (list.length < Math.min(limit - byTs.size + list.length, PAGE_CAP)) break;  // short page
+        end = oldest - 1;
       }
-      const d = await res.json();
-      if (d.retCode !== 0 || !d.result?.list?.length) continue;
+      if (byTs.size === 0) continue;   // this variant has nothing — try the next
 
       // Determine price multiplier if this is a 1000x/1000000x symbol
       let priceMultiplier = 1;
@@ -69,7 +88,7 @@ async function _fetchCandlesForCategory(symbol, interval, limit, category) {
       // Bybit returns newest-first strings; reverse + convert.
       // For 1000x/1000000x symbols, divide OHLC by multiplier to get
       // per-token prices. Multiply volume by multiplier for actual token count.
-      return d.result.list.slice().reverse().map(c => ({
+      return [...byTs.entries()].sort((a, b) => a[0] - b[0]).slice(-limit).map(([, c]) => ({
         ts: parseInt(c[0]),
         open: parseFloat(c[1]) / priceMultiplier,
         high: parseFloat(c[2]) / priceMultiplier,

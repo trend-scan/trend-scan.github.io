@@ -260,7 +260,7 @@ export default function ResultsTable({ results, settings, isScanning, onSelectRo
       </div>
 
       {sorted.length === 0 ? (
-        <EmptyState isScanning={isScanning} hasScanned={hasScanned} />
+        <EmptyState isScanning={isScanning} hasScanned={hasScanned} settings={settings} />
       ) : (
         <div className="overflow-x-auto rounded-lg" style={{ border: '1px solid var(--scanner-border2)' }}>
           <table id="scanner-results-table" className={`board-table w-full border-collapse ${isTradFi ? 'min-w-[900px]' : 'min-w-[1300px]'}`}>
@@ -556,12 +556,25 @@ function PctBarCell({ value, barWidth, color }) {
   );
 }
 
-function EmptyState({ isScanning, hasScanned }) {
+function EmptyState({ isScanning, hasScanned, settings }) {
   // Three states:
   // 1. Never scanned (hasScanned=false, isScanning=false) → welcome message
   // 2. Currently scanning (isScanning=true) → scanning message
   // 3. Scanned but no results (hasScanned=true, isScanning=false) → no matches + rate-limit hint
+  //    (+ history-hint variant: 15m/30m default windows need more bars than
+  //     some sources have — say so instead of implying the market filtered
+  //     everything out. R5 2026-12-24.)
   const isWelcome = !isScanning && !hasScanned;
+  // Does the CURRENT config need more bars than the intraday sources can
+  // serve? Mirrors scanEngine's `required` math (30d VWAP default = the
+  // common trap; a 500-EMA at these tfs is equally deep).
+  const cpd = { '15m': 96, '30m': 48, '1H': 24, '4H': 6, '12H': 2, '1D': 1, '1W': 1 };
+  const tf = settings?.timeframe || '4H';
+  const vwapDays = settings?.slowType === 'vwap' ? (settings?.vwapDays || 30) : 0;
+  const emaSlow = settings?.slowType === 'ema' ? (settings?.emaSlow || 200) : 0;
+  const required = Math.max(vwapDays * (cpd[tf] || 6), emaSlow, 7 * (cpd[tf] || 6));
+  const SOURCE_CEILING = 2880;   // deepest verified intraday history (OKX two-tier, R1/R4)
+  const needsDeepHistory = required > SOURCE_CEILING;
 
   return (
     <div className="text-center py-20 rounded-lg" style={{ border: '1px solid var(--scanner-border2)', background: 'var(--scanner-bg1)' }}>
@@ -576,6 +589,18 @@ function EmptyState({ isScanning, hasScanned }) {
           ? 'Press SCAN to analyze the crypto universe across 8+ exchanges'
           : 'Try adjusting indicator periods or selecting a different exchange'}
       </div>
+      {!isScanning && !isWelcome && needsDeepHistory && (
+        <div className="text-[10px] px-4 py-2 mx-auto max-w-md rounded" style={{
+          background: 'rgba(59,130,246,0.06)',
+          border: '1px solid rgba(59,130,246,0.25)',
+          color: '#93c5fd',
+          marginBottom: 6,
+        }}>
+          Heads up: this configuration needs {required} candles on {tf}, deeper than the
+          ~{SOURCE_CEILING} bars of intraday history the exchanges serve. Assets with less
+          history are skipped honestly — try a shorter window, a higher timeframe, or EMA lines.
+        </div>
+      )}
       {!isScanning && !isWelcome && (
         <div className="text-[10px] px-4 py-2 mx-auto max-w-md rounded" style={{
           background: 'rgba(245,158,11,0.06)',

@@ -144,36 +144,53 @@ export async function fetchCandles(symbol, timeframe = '4H', limit = 300) {
     priceMultiplier = 1000;
   }
 
-  const url = `${BASE}/klines?symbol=${encodeURIComponent(binanceSymbol)}&interval=${interval}&limit=${Math.min(limit, 1500)}`;
-
+  // Paged fetch by endTime (R5, 2026-12-24). Binance caps klines at
+  // 1500/request, so a 15m 30-day window (2880 bars) needs 2 pages.
+  // Walk backwards: page 1 (no endTime) → end = oldestOpenTime - 1 → ...
+  // until `limit` bars or a short/empty page (end of history). `endTime`
+  // is inclusive on openTime (verified live 2026-12-24: rows land at or
+  // before the requested ts), so step back one bar to avoid re-serving.
+  const PAGE_CAP = 1500;
+  const MAX_PAGES = 8;    // 8 × 1500 = 12000 bars ≈ 125 days of 15m — plenty
+  const byTs = new Map();
+  let endTime = null;
   try {
-    const res = await fetchWithTimeout(url);
-    if (!res.ok) {
-      // 400 = invalid symbol; 429 = rate limit; 451 = geo-blocked.
-      // Only 451 triggers global block.
-      if (res.status === 451) markGloballyBlocked(SOURCE_ID);
-      return null;
+    for (let page = 0; page < MAX_PAGES && byTs.size < limit; page++) {
+      let url = `${BASE}/klines?symbol=${encodeURIComponent(binanceSymbol)}&interval=${interval}&limit=${Math.min(limit - byTs.size, PAGE_CAP)}`;
+      if (endTime != null) url += `&endTime=${endTime}`;
+      const res = await fetchWithTimeout(url);
+      if (!res.ok) {
+        // 400 = invalid symbol; 429 = rate limit; 451 = geo-blocked.
+        // Only 451 triggers global block.
+        if (res.status === 451) markGloballyBlocked(SOURCE_ID);
+        return byTs.size ? [...byTs.values()] : null;
+      }
+      const arr = await res.json();
+      if (!Array.isArray(arr) || arr.length === 0) break;   // end of history
+      for (const c of arr) byTs.set(parseInt(c[0]), c);
+      const oldest = Math.min(...arr.map(c => parseInt(c[0])));
+      if (arr.length < Math.min(limit - byTs.size + arr.length, PAGE_CAP)) break;  // short page
+      endTime = oldest - 1;   // next page: strictly older
     }
-    const arr = await res.json();
-    if (!Array.isArray(arr) || arr.length === 0) return null;
-
-    // Binance kline format: [openTime, open, high, low, close, volume, closeTime,
-    //                       quoteAssetVolume, trades, takerBuyBase, takerBuyQuote, ignore]
-    // For 1000x/1000000x symbols, divide OHLC by the multiplier to get
-    // per-token prices. Volume is already in basket units, so multiply
-    // by the multiplier to get actual token count.
-    return arr.map(c => ({
-      ts: parseInt(c[0]),
-      open: parseFloat(c[1]) / priceMultiplier,
-      high: parseFloat(c[2]) / priceMultiplier,
-      low: parseFloat(c[3]) / priceMultiplier,
-      close: parseFloat(c[4]) / priceMultiplier,
-      vol: parseFloat(c[5]) * priceMultiplier,
-    }));
   } catch (e) {
     console.warn(`[binance_perps] ${symbol} failed: ${e.message}`);
-    return null;
+    return byTs.size ? [...byTs.values()] : null;
   }
+  if (byTs.size === 0) return null;
+
+  // Binance kline format: [openTime, open, high, low, close, volume, closeTime,
+  //                       quoteAssetVolume, trades, takerBuyBase, takerBuyQuote, ignore]
+  // For 1000x/1000000x symbols, divide OHLC by the multiplier to get
+  // per-token prices. Volume is already in basket units, so multiply
+  // by the multiplier to get actual token count.
+  return [...byTs.entries()].sort((a, b) => a[0] - b[0]).slice(-limit).map(([, c]) => ({
+    ts: parseInt(c[0]),
+    open: parseFloat(c[1]) / priceMultiplier,
+    high: parseFloat(c[2]) / priceMultiplier,
+    low: parseFloat(c[3]) / priceMultiplier,
+    close: parseFloat(c[4]) / priceMultiplier,
+    vol: parseFloat(c[5]) * priceMultiplier,
+  }));
 }
 
 /**
