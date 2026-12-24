@@ -2,11 +2,11 @@
  "url": "https://www.okx.com/api/v5/public/instruments?instType=SWAP",
  "method": "GET",
  "status": 200,
- "recordedAt": "2026-12-23T05:12:04.244Z",
+ "recordedAt": "2026-12-24T21:45:52.301Z",
  "provenance": "synthesized",
  "meta": {
-  "label": "okx instruments SWAP (BTC + tradfi set, for analyzeAsset golden)",
-  "source": "fixture-set ticker list (okxTradfi TRADFI_TICKERS + BTC)"
+  "label": "R1 depth golden instruments (committed set + ETH)",
+  "source": "extends committed fixture 333e2f48"
  },
- "body": "{\"code\":\"0\",\"msg\":\"\",\"data\":[{\"instId\":\"BTC-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"SPY-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"QQQ-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"NVDA-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"TSLA-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"AAPL-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"XAU-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"XAG-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"}]}"
+ "body": "{\"code\":\"0\",\"data\":[{\"instId\":\"BTC-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"SPY-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"QQQ-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"NVDA-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"TSLA-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"AAPL-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"XAU-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"XAG-USDT-SWAP\",\"settleCcy\":\"USDT\",\"ctType\":\"linear\",\"state\":\"live\"},{\"instId\":\"ETH-USDT-SWAP\",\"settleCcy\":\"USDT\",\"state\":\"live\"}]}"
 }

@@ -582,20 +582,40 @@ export async function analyzeAsset(asset, settings, cgMarketData, oiData) {
     sparklineCandles
   );
 
-  // Deep fixed-depth fetch (2026-12-23, review findings 1+2). The old code
-  // fetched exactly `required` bars, so an EMA whose length equaled the
-  // fetch length had zero recurrence steps after its SMA seed ("EMA 200"
-  // on a 200-bar fetch = a plain 200-bar average; median 3.1% off the
-  // converged value on the 2026-12-23 shard, fast>mid flipped on 50/462
-  // series). It also keyed the candle cache by `required`, so editing the
-  // longest line refetched everything. Fix: fetch a FIXED depth per tf
-  // (SCAN_FETCH_DEPTH, 600) — deep enough that the max window (500, the UI
-  // cap) keeps ≥100 warmup bars, and settings-independent so the cache key
-  // is stable. Sources clamp to their ceilings; OKX pages via `after`.
-  // `required` remains the gate: a source must return at least the longest
-  // window or the asset is skipped (indicators on fewer bars than their
-  // period are dishonest — calcEMA refuses them).
-  const depth = scanFetchDepth(timeframe);
+  // Deep fetch (2026-12-23 findings 1+2; URGENT re-fix 2026-12-24, R1).
+  // History: the pre-2026-12-23 code fetched exactly `required` bars, so
+  // an EMA whose length equaled the fetch length had zero recurrence steps
+  // after its SMA seed ("EMA 200" on a 200-bar fetch = a plain 200-bar
+  // average; median 3.1% off converged on the 2026-12-23 shard, fast>mid
+  // flipped on 50/462 series), and the cache keyed on `required` refetched
+  // everything on a settings edit.
+  //
+  // The 2026-12-23 fix (fixed 600 for every tf) overcorrected: the default
+  // 30-day VWAP needs 720/1440/2880 bars on 1H/30m/15m, so every asset
+  // failed the `required` gate and those scans silently returned NOTHING
+  // (the gate doubles as the honest-skip for newly-listed coins, so the
+  // empty table looked legitimate). Correct shape (R1):
+  //
+  //   depth = max(scanFetchDepth(tf), required, 3 × longestEMA)
+  //
+  // - `required` in the max guarantees the fetch can satisfy the gate;
+  //   the gate itself is unchanged — a series genuinely shorter than the
+  //   window still skips (no dishonest indicator windows).
+  // - `3 × longestEMA` keeps deep-EMA warmup: a 500 EMA on a 600-bar
+  //     fetch had only 100 recurrence steps; 3× leaves 1000.
+  // - The fixed per-tf constant stays as the floor so shallow settings
+  //   still fetch deep (cache key stable when settings sit below it).
+  // Sources page to their ceilings: explicit okx/okx_perps page via
+  // `after` (fetchOKXCandlesPaged); the auto resolver's okxCrypto pages
+  // since R4 (2026-12-24). Sources with hard ceilings (Binance 1500/req,
+  // Bybit 1000/req) page by end time since R5; if a source still can't
+  // reach `depth`, it returns fewer and the gate skips the asset there.
+  const longestEma = Math.max(
+    fastType === 'ema' ? (emaFast || 21) : 0,
+    midType  === 'ema' ? (emaMid  || 100) : 0,
+    slowType === 'ema' ? (emaSlow || 200) : 0,
+  );
+  const depth = Math.max(scanFetchDepth(timeframe), required, 3 * longestEma);
   let candles = await fetchCandlesCached(fetchCandles, asset.symbol, exchange, timeframe, depth, required);
   if ((!candles || candles.length < required) && exchange !== 'auto') {
     // Retry once via the auto resolver (tries all sources in priority order)

@@ -1,0 +1,11 @@
+{
+ "url": "https://www.okx.com/api/v5/market/ticker?instId=ETH-USDT-SWAP",
+ "method": "GET",
+ "status": 200,
+ "recordedAt": "2026-12-24T21:45:52.301Z",
+ "provenance": "synthesized",
+ "meta": {
+  "label": "R1 depth golden ticker"
+ },
+ "body": "{\"code\":\"0\",\"data\":[{\"last\":\"207.19\",\"open24h\":\"200\"}]}"
+}

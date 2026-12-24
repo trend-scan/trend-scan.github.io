@@ -197,6 +197,123 @@ function sortKeys(o) {
   });
 }
 
+// ═══ 1z-2. CRYPTO SCANNER DEPTH GOLDEN (1H + 30m default settings) ═══════════
+// Review R1 (2026-12-24): the cryptoScan golden passed while 1H and 30m
+// returned NOTHING with default settings — the 30-day VWAP needs 720/1440
+// bars and the fetcher asked for 600. Coverage gap: no golden ran a
+// default-settings case on a timeframe whose `required` exceeds the fetch
+// depth. These two cases pin exactly that, on every replay:
+//   - the engine asks for >= required (a too-shallow ask hits the
+//     `required` gate and returns null → golden catches the regression);
+//   - the full math (30d VWAP on 720/1440 bars, EMAs, sparkline) runs.
+//
+// Deterministic synthetic fixtures (same discipline as the binance_perps
+// synth set): a monotonic rise, 200 + 0.01/bar toward the newest, saved
+// with provenance "synthesized". The URL set is the exact paging sequence
+// the okx_perps fetcher produces (page 1 no cursor, after=<oldest ts>
+// pages at 300/req on /market/candles, then /market/history-candles at
+// 100/req once market runs dry) — so any depth regression that changes
+// WHAT the engine asks either misses a fixture (REPLAY MISS, fail-closed)
+// or changes the served history and moves the golden.
+{
+  const { saveFixture } = await import('./http_replay.mjs');
+  const { analyzeAsset: analyzeAsset2 } = await import('../src/lib/scanner/scanEngine.ts');
+  const { _resetCandleCacheForTests } = await import('../src/lib/scanner/candleCache.ts');
+
+  const CASES = [
+    { name: '1H', bar: '1H', stepMs: 3600 * 1000, bars: 720 },       // 30d VWAP = 720
+    { name: '30m', bar: '30m', stepMs: 30 * 60 * 1000, bars: 1440 }, // 30d VWAP = 1440
+  ];
+  const OUT = {};
+  for (const c of CASES) {
+    // Synthesize `bars` candles ending at a FIXED anchor ts — no Date.now:
+    // the URL set must be stable forever or fixtures stop matching.
+    const ANCHOR = 1734000000000;
+    const STEP = c.stepMs;
+    const oldest = ANCHOR - (c.bars - 1) * STEP;
+    const rowsAll = [];
+    for (let i = 0; i < c.bars; i++) {
+      const ts = oldest + i * STEP;
+      const close = 200 + i * 0.01;
+      rowsAll.push([String(ts), '199', String(close + 1), String(close - 1), String(close), '1000', '1000', '100000', '1']);
+    }
+    const mkBody = (rows) => JSON.stringify({ code: '0', data: rows.slice().reverse() }); // newest-first
+    // ETH, not BTC: the instrument/ticker fixture URLs are symbol-level and
+    // must not collide with the BTC fixtures the other goldens replay.
+    const inst = 'ETH-USDT-SWAP';
+
+    // Serve rows in pages exactly as the real endpoints would, writing one
+    // fixture per URL the fetcher will request.
+    let served = 0;
+    let after = null;
+    while (served < c.bars) {
+      const take = Math.min(300, c.bars - served);
+      const pageRows = rowsAll.slice(served, served + take);
+      let url = `https://www.okx.com/api/v5/market/candles?instId=${inst}&bar=${c.bar}&limit=300`;
+      if (after) url += `&after=${after}`;
+      saveFixture({ method: 'GET', url, body: null, status: 200, respBody: mkBody(pageRows), provenance: 'synthesized', meta: { label: `R1 depth golden ${c.name} market page`, bars: take } });
+      served += take;
+      after = pageRows[0][0];
+      if (take < 300) break;
+      if (served >= 1440) break;   // the market endpoint's row wall → fetcher falls to history
+    }
+    if (served < c.bars) {
+      let hAfter = after;
+      while (served < c.bars) {
+        const take = Math.min(100, c.bars - served);
+        const pageRows = rowsAll.slice(served, served + take);
+        const url = `https://www.okx.com/api/v5/market/history-candles?instId=${inst}&bar=${c.bar}&limit=100&after=${hAfter}`;
+        saveFixture({ method: 'GET', url, body: null, status: 200, respBody: mkBody(pageRows), provenance: 'synthesized', meta: { label: `R1 depth golden ${c.name} history page`, bars: take } });
+        served += take;
+        hAfter = pageRows[0][0];
+        if (take < 100) break;
+      }
+    }
+    // instruments + ticker fixtures for the okx_perps path. The instruments
+    // fixture EXTENDS the committed one (same URL — process-global key:
+    // loadOKXPerpsInstruments caches per module) rather than replacing it,
+    // so the other goldens' tradfi entries keep replaying unchanged.
+    {
+      const committed = JSON.parse(readFileSync(join(ROOT, 'tests/fixtures/http/okx/333e2f48ee88a1aa5763be07732158c3dc6f2566.json'), 'utf8'));
+      const committedIds = JSON.parse(committed.body).data;
+      const merged = committedIds.some(i => i.instId === inst)
+        ? committedIds
+        : [...committedIds, { instId: inst, settleCcy: 'USDT', state: 'live' }];
+      saveFixture({ method: 'GET', url: 'https://www.okx.com/api/v5/public/instruments?instType=SWAP', body: null, status: 200, respBody: JSON.stringify({ code: '0', data: merged }), provenance: 'synthesized', meta: { label: 'R1 depth golden instruments (committed set + ETH)', source: 'extends committed fixture 333e2f48' } });
+    }
+    saveFixture({ method: 'GET', url: `https://www.okx.com/api/v5/market/ticker?instId=${inst}`, body: null, status: 200, respBody: JSON.stringify({ code: '0', data: [{ last: '207.19', open24h: '200' }] }), provenance: 'synthesized', meta: { label: 'R1 depth golden ticker' } });
+
+    // Run the engine in replay mode over exactly these fixtures.
+    const prevMode = process.env.TRENDSCAN_HTTP_MODE;
+    process.env.TRENDSCAN_HTTP_MODE = 'replay';
+    _resetCandleCacheForTests();
+    const settings = {
+      fastType: 'ema', emaFast: 21,
+      midType: 'ema', emaMid: 100,
+      slowType: 'vwap', vwapDays: 30,       // DEFAULT slow line — the R1 killer
+      exchange: 'okx_perps', timeframe: c.name,
+      priceAboveSlowEnabled: true, fastAboveMidEnabled: true,
+      minVolumeEnabled: false, minVolume: 0, minMarketCapEnabled: false, minMarketCap: 0,
+      rsiEnabled: false, rsiPeriod: 14, rsiTimeframe: '1D', rsiMin: 0, rsiMax: 100,
+      chainFilter: 'All', sectorFilter: 'All', maxSupplyFilter: 0,
+    };
+    const asset = { symbol: 'ETH', name: 'Ethereum', tags: [], rank: 2 };
+    const out = await analyzeAsset2(asset, settings, null, null);
+    process.env.TRENDSCAN_HTTP_MODE = prevMode;
+    OUT[c.name] = out && typeof out === 'object'
+      ? { ...out, sparkline: `<${out.sparkline?.length ?? 0} values>`, candlesServed: c.bars }
+      : out;
+  }
+  putGolden('cryptoScanDepth', {
+    engine: 'scanner/scanEngine.analyzeAsset (ETH 1H×720 + 30m×1440 synthetic paged fixtures, DEFAULT settings incl. 30d VWAP)',
+    inputs: {
+      settings: 'DEFAULT_SETTINGS (Scanner.jsx) — slow line 30d VWAP, gates ON, okx_perps',
+      candlesFrom: 'tests/fixtures/http/okx (synthesized, deterministic paging: market 300/req → history 100/req)',
+    },
+    output: OUT,
+  });
+}
+
 // ═══ 2. TRADFI SCAN GOLDENS (replay fixtures) ════════════════════════════════
 {
   const { runTradFiScan } = await import('../src/lib/scanner/tradfiScanEngine.ts');

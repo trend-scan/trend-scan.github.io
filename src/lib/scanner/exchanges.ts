@@ -96,24 +96,54 @@ async function loadOKXSpotInstruments() {
 // Guarded by a page cap so a misbehaving endpoint can't loop forever.
 const OKX_PAGE_SIZE = 300;
 const OKX_MAX_PAGES = 6;
+// /market/candles walls at ~1440 rows per bar regardless of paging (verified
+// live 2026-12-24: BTC-USDT-SWAP 15m and 1H both stop at exactly 1440; an
+// `after` older than the wall returns 0 rows — the data simply isn't on this
+// endpoint). /market/history-candles serves the older range (verified 41.7
+// days deep on 15m and still paging; 100 rows/req max there). The deep
+// fetcher below falls through from one to the other at the seam; both sides
+// overlap by ≥1 row (verified: same ts served by both endpoints), and the
+// ts-dedup merge absorbs it.
+const OKX_HIST_PAGE_SIZE = 100;
+const OKX_HIST_MAX_PAGES = 24;   // 2400 rows of history + 1440 market = 3840 ≥ 2880 (15m 30d VWAP)
 
 // Paged OKX candle fetch. Returns chronological candles (oldest→newest) or
 // null on the first failure (caller's source-priority fallback takes over).
-// A partial page (< 300) is the natural end of history.
+// A partial page (< 300) is the natural end of the RECENT endpoint; the
+// history endpoint takes over from there (R1/R5 2026-12-24 — see the
+// constants above for the wall numbers).
 async function fetchOKXCandlesPaged(instId: string, bar: string, limit: number, volCcyIdx = 5) {
-  const want = Math.min(Math.max(1, limit), OKX_PAGE_SIZE * OKX_MAX_PAGES);
+  const want = Math.max(1, limit);
   const rows: any[][] = [];
   let after: string | null = null;
+  // ── recent range: /market/candles, 300/req ──
   for (let page = 0; page < OKX_MAX_PAGES && rows.length < want; page++) {
     let url = `https://www.okx.com/api/v5/market/candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${OKX_PAGE_SIZE}`;
     if (after) url += `&after=${after}`;
     const res = await fetchWithTimeout(url);
     if (!res.ok) return null;
     const json = await res.json();
-    if (json.code !== '0' || !json.data?.length) return rows.length ? rows : null;
+    if (json.code !== '0' || !json.data?.length) break;    // wall / none here
     rows.push(...json.data);
-    if (json.data.length < OKX_PAGE_SIZE) break;           // end of history
+    if (json.data.length < OKX_PAGE_SIZE) break;           // end of recent range
     after = String(Math.min(...json.data.map((c: any[]) => parseInt(c[0]))));
+  }
+  // ── older range: /market/history-candles, 100/req ──
+  if (rows.length < want) {
+    let hAfter = rows.length
+      ? String(Math.min(...rows.map((c: any[]) => parseInt(c[0]))))
+      : null;
+    for (let page = 0; page < OKX_HIST_MAX_PAGES && rows.length < want; page++) {
+      let url = `https://www.okx.com/api/v5/market/history-candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${OKX_HIST_PAGE_SIZE}`;
+      if (hAfter) url += `&after=${hAfter}`;
+      const res = await fetchWithTimeout(url);
+      if (!res.ok) break;                                  // keep what we have
+      const json = await res.json();
+      if (json.code !== '0' || !json.data?.length) break;  // end of history
+      rows.push(...json.data);
+      if (json.data.length < OKX_HIST_PAGE_SIZE) break;
+      hAfter = String(Math.min(...json.data.map((c: any[]) => parseInt(c[0]))));
+    }
   }
   if (!rows.length) return null;
   // Newest-first across pages → chronological, dedupe by ts, cap at `want`.
