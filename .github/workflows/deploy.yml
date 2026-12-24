@@ -15,6 +15,14 @@
 #   4. Copies snapshot.json into dist/ (so it's served at /snapshot.json)
 #   5. Fetches snapshot.tradfi.json from the P4-1 archive (release store)
 #   6. Deploys dist/ through the Pages artifact API (actions/deploy-pages)
+#
+# WHICH CODE gets deployed (R2, 2026-12-24):
+#   push                → THIS SHA, gated on its own green ci.yml run
+#   schedule / dispatch → the NEWEST SHA on main with a green ci.yml run
+#                         (detached checkout), with the live data files
+#                         (public/snapshot.json, public/status.json)
+#                         overlaid from origin/main. Data-triggered deploys
+#                         can no longer ship code that failed CI.
 #      — the gh-pages data-shuttle branch is gone (P4/P9, 2026-12-23);
 #      nothing writes to any git branch in this workflow anymore.
 #
@@ -102,14 +110,76 @@ jobs:
               }
             }
 
+      # ── R2 (2026-12-24): non-push deploys ship the newest GREEN code ─────
+      # Scheduled/dispatched runs used to check out main HEAD unchecked —
+      # a push whose CI failed would ship to production at the next data
+      # refresh. Now: resolve the newest ci.yml SUCCESS on main and deploy
+      # THAT SHA (detached), overlaying the live data files from main so
+      # the data stays current. Fails closed if no green run exists.
+      - name: Resolve newest green CI SHA (schedule/dispatch, R2)
+        if: github.event_name != 'push'
+        id: green_sha
+        uses: actions/github-script@v9
+        with:
+          script: |
+            // Newest SUCCESSFUL ci.yml run whose head is on main. Filter by
+            // branch:main (ci.yml runs on push/PR; PR runs carry their own
+            // head SHA but ref ≠ main, so the branch filter keeps only
+            // merge-to-main candidates that actually passed).
+            const runs = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner, repo: context.repo.repo,
+              workflow_id: 'ci.yml', branch: 'main', status: 'success',
+              per_page: 5,
+            });
+            // status=success filters conclusion server-side; take the newest.
+            const green = runs.data.workflow_runs[0];
+            if (!green) {
+              core.setFailed(
+                'No green ci.yml run on main — refusing to deploy untested code. ' +
+                'Push a fix and let CI pass, then re-run this deploy.'
+              );
+              return;
+            }
+            core.info(`Newest green ci.yml run: #${green.run_number} at ${green.head_sha.slice(0, 7)} (${green.created_at})`);
+            core.setOutput('GREEN_SHA', green.head_sha);
+            core.setOutput('GREEN_RUN', String(green.run_number));
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # N-2b (2026-12-23): fetch-depth 1. The old comment ("need full
-          # history to push back to gh-pages") described the P4/P9-removed
-          # data shuttle; the deploy now ships dist/ via the Pages artifact
-          # API (actions/deploy-pages) — nothing reads history at all.
+          # R2 (2026-12-24): push runs check out the triggering SHA (CI-gated
+          # above); schedule/dispatch runs check out the resolved GREEN_SHA —
+          # never untested main HEAD.
+          ref: ${{ steps.green_sha.outputs.GREEN_SHA || github.sha }}
+          # N-2b (2026-12-23): fetch-depth 1 ... but non-push runs need
+          # origin/main reachable for the data overlay below, and green-SHA
+          # checkouts of older commits need their objects: fetch main's tip
+          # explicitly (the overlay only needs the tip's data files).
           fetch-depth: 1
+
+      # R2 (2026-12-24): the data files must be CURRENT even though the code
+      # is pinned to the green SHA. Overlay snapshot.json + status.json from
+      # origin/main's tip (refresh-snapshot commits them there ~hourly; the
+      # checkout above may predate the newest commit). tradfi is NOT overlaid
+      # — it is gitignored on main; the archive fetch step below is its only
+      # source, and it always fetches the newest published shard.
+      - name: Overlay live data files from main (R2)
+        if: github.event_name != 'push'
+        run: |
+          git remote set-branches --add origin main || true
+          git fetch origin main --depth 1
+          # Fail loudly if either data file is missing at main's tip: a
+          # schedule/dispatch deploy without them would silently ship a site
+          # whose snapshot is as old as the green SHA (potentially days).
+          for f in public/snapshot.json public/status.json; do
+            if git cat-file -e origin/main:$f 2>/dev/null; then
+              git checkout origin/main -- $f
+              echo "✓ overlaid $f from origin/main"
+            else
+              echo "✗ origin/main:$f missing — refusing to deploy stale data"
+              exit 1
+            fi
+          done
 
       - name: Setup Node
         uses: actions/setup-node@v4

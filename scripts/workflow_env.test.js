@@ -65,3 +65,56 @@ test('deploy: P2-4 gate comment no longer claims tradfi-missing degrades to a wa
   assert.doesNotMatch(gate.run, /--allow-missing-tradfi/,
     'the escape hatch must never appear in CI');
 });
+
+// ═══ R2 (2026-12-24): data-triggered deploys must ship the newest GREEN code ═══
+// The "Require green CI" gate only guarded push runs. Scheduled and
+// dispatched runs check out main HEAD — code that FAILED CI shipped to
+// production at the next data refresh. The fix: non-push deploys resolve
+// the newest successful ci.yml run on main, check out THAT SHA (detached),
+// and overlay the live data files from main. If no green CI exists, fail.
+test('deploy: non-push runs resolve the newest green CI SHA (R2)', () => {
+  const [resolve] = byName('Resolve newest green CI SHA (schedule/dispatch, R2)');
+  assert.ok(resolve, 'resolve step exists');
+  assert.equal(resolve.if, "github.event_name != 'push'",
+    'resolve runs only on schedule/dispatch');
+  // writes GREEN_SHA to the step output for the checkout step to consume
+  assert.match(resolve.with?.script || '', /conclusion.*success|success.*conclusion/,
+    'selects a successful ci.yml run');
+  assert.match(resolve.with?.script || '', /workflow_id: 'ci\.yml'/,
+    'queries ci.yml runs specifically');
+});
+
+test('deploy: non-push checkouts pin the green SHA, not main HEAD (R2)', () => {
+  const [checkout] = byName('Checkout');
+  assert.ok(checkout, 'checkout step exists');
+  const ref = checkout.with && checkout.with.ref;
+  assert.ok(
+    ref === '${{ steps.green_sha.outputs.GREEN_SHA }}' ||
+    (typeof ref === 'string' && ref.includes('GREEN_SHA')),
+    `checkout ref must be the resolved GREEN_SHA on non-push runs, got: ${ref}`,
+  );
+});
+
+test('deploy: non-push runs overlay live data from main (R2)', () => {
+  const [overlay] = byName('Overlay live data files from main (R2)');
+  assert.ok(overlay, 'overlay step exists');
+  assert.equal(overlay.if, "github.event_name != 'push'",
+    'overlay runs only on schedule/dispatch');
+  // snapshot.json + status.json come from origin/main; tradfi comes from
+  // the archive (its fetch step already runs) — assert the two data files
+  assert.match(overlay.run, /public\/snapshot\.json/, 'overlays snapshot.json');
+  assert.match(overlay.run, /public\/status\.json/, 'overlays status.json');
+  assert.match(overlay.run, /origin\/main/, 'sources them from origin/main');
+});
+
+test('deploy: green-SHA resolution fails closed when no green CI exists (R2)', () => {
+  const [resolve] = byName('Resolve newest green CI SHA (schedule/dispatch, R2)');
+  assert.match(resolve.with?.script || '', /setFailed|core\.setFailed/,
+    'no green ci.yml run on main → hard failure, never deploy untested code');
+});
+
+test('deploy: push gate unchanged (R2 — do not break the existing gate)', () => {
+  const [gate] = byName('Require green CI for this SHA (push runs only)');
+  assert.ok(gate, 'push gate step still exists');
+  assert.equal(gate.if, "github.event_name == 'push'", 'push gate still push-only');
+});
