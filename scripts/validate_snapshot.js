@@ -357,7 +357,12 @@ function checkSanity(snapPath, statusPath, snap, rep) {
     rep.violation('E5', 'status.json missing/unparseable alongside snapshot.json');
     return;
   }
-  const snapFlagged = Object.keys(snap.sections || {}).sort();
+  // R7 (2026-12-24): the envelope lists EVERY section (ok included, with
+  // as_of/source) — the flagged set is now the non-ok SUBSET, not all keys.
+  const snapFlagged = Object.entries(snap.sections || {})
+    .filter(([, st]) => st && st.status !== 'ok')
+    .map(([name]) => name)
+    .sort();
   const statusFlagged = (status.flagged_sections || []).sort();
   if (JSON.stringify(snapFlagged) !== JSON.stringify(statusFlagged)) {
     rep.violation('E5', `snapshot envelope flags [${snapFlagged.join(', ')}] but status.json flags [${statusFlagged.join(', ')}] — they must agree`);

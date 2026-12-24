@@ -84,7 +84,7 @@ test('contract: guardSnapshot + buildEnvelope output shape is legacy + 2 additiv
     binance_oi: Object.fromEntries(Array.from({ length: 150 }, (_, i) => [`S${i}`, { oiUsd: 1 }])),
     vix_realtime: null,   // simulate a CBOE outage
     fear_greed: [{ value: 14 }],
-    ken_french: [{ year: 2026, month: 12 }],
+    ken_french: [{ year: 2026, month: 11 }],  // Nov 30 vintage — month 12 would be a future stamp under R7's ok-section as_of
     etf_flows: { BTC: [{ date: '2026-12-21', total: -197.2 }] },
   };
   const prev = {

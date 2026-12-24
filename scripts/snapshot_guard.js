@@ -183,15 +183,21 @@ export function carryDictPerKey({ label, fresh, prev, prevSnapshot, maxAgeHours 
 
 /**
  * Build the ADDITIVE envelope keys for snapshot.json (plan §5.2).
- * Only non-ok sections are listed — a healthy snapshot carries
- * {"schema_version":"1.0.0","sections":{}} and costs ~50 bytes, so the 99%
- * case adds nothing consumers can trip over.
- * @param {Record<string, {status: string, detail?: string, series_status?: object}>} sectionStatus
+ * R7 (2026-12-24): EVERY section is listed, including ok ones — the plan
+ * promised as_of + source for every section, and a healthy snapshot had
+ * no machine-readable vintage/provenance anywhere. Ok entries carry
+ * {status:'ok', label, source, as_of?}; flagged entries unchanged.
+ * Absence from sections STILL means 'ok' (a section the guard doesn't
+ * manage — e.g. factor_watch_history — stays absent), so old readers
+ * that treat 'present' as 'problem' keep working on the sections they
+ * know. Cost: ~110 bytes per ok entry; an all-ok 14-section envelope is
+ * ~1.6KB (pinned by test).
+ * @param {Record<string, {status: string, label?: string, detail?: string, series_status?: object, source?: string, as_of?: string}>} sectionStatus
  */
 export function buildEnvelope(sectionStatus) {
   const sections = {};
   for (const [name, st] of Object.entries(sectionStatus || {})) {
-    if (!st || st.status === 'ok') continue;
+    if (!st) continue;
     sections[name] = st;
   }
   return { schema_version: SCHEMA_VERSION, sections };
@@ -461,7 +467,9 @@ export function guardSnapshot({ prevSnapshot, sections, preGuarded = {} }) {
     // the static map — the shipped data knows its real provenance (e.g.
     // vix_realtime derives from Yahoo's ^VIX daily bar when CBOE 403s, issue
     // #18; the static 'cboe' label was a machine-readable lie).
-    const asOfMs = r.status !== 'ok' ? deriveAsOf(name, r.value) : null;
+    // R7: as_of derives for EVERY status now (ok sections carry their
+    // vintage too — that's the point of the envelope change).
+    const asOfMs = deriveAsOf(name, r.value);
     const selfSource = r.value && typeof r.value === 'object' && typeof r.value.source === 'string' ? r.value.source : null;
     sectionStatus[name] = {
       status: r.status,
@@ -526,11 +534,13 @@ export function guardSnapshot({ prevSnapshot, sections, preGuarded = {} }) {
   for (const [name, status] of Object.entries(preGuarded)) {
     // N-5: same self-reported-source override as the wholeSections loop.
     const selfSource = sections[name] && typeof sections[name] === 'object' && typeof sections[name].source === 'string' ? sections[name].source : null;
+    // R7: as_of for every status (ok entries carry vintage too)
+    const pgAsOf = deriveAsOf(name, sections[name]);
     sectionStatus[name] = {
       status,
       label: name,
       ...((selfSource || SECTION_SOURCES[name]) ? { source: selfSource || SECTION_SOURCES[name] } : {}),
-      ...(status !== 'ok' && deriveAsOf(name, sections[name]) != null ? { as_of: new Date(deriveAsOf(name, sections[name])).toISOString() } : {}),
+      ...(pgAsOf != null ? { as_of: new Date(pgAsOf).toISOString() } : {}),
     };
   }
 

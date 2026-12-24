@@ -157,13 +157,18 @@ test('carryDictPerKey: includePrevKeys rescues a keyless total failure', () => {
 
 // ── buildEnvelope + buildStatusFile ──────────────────────────────────────────
 
-test('buildEnvelope: additive-only, lists non-ok sections only', () => {
+test('buildEnvelope: additive-only, lists every section (R7 contract)', () => {
+  // R7 (2026-12-24) changed the contract: ok sections are listed too
+  // (with source/as_of) so every section has machine-readable vintage +
+  // provenance. Flagged entries unchanged; absence still means 'ok' for
+  // sections the guard doesn't manage.
   const env = buildEnvelope({
-    fred: { status: 'ok' },
+    fred: { status: 'ok', label: 'fred', source: 'fred' },
     vix_realtime: { status: 'stale-carried', detail: 'carried (2.0h old)' },
   });
   assert.equal(env.schema_version, SCHEMA_VERSION);
-  assert.deepEqual(Object.keys(env.sections), ['vix_realtime']);
+  assert.deepEqual(Object.keys(env.sections).sort(), ['fred', 'vix_realtime']);
+  assert.equal(env.sections.vix_realtime.status, 'stale-carried');
 });
 
 test('buildStatusFile: aggregates flags + critical empties incl. dict keys', () => {
@@ -387,7 +392,7 @@ test('P5: preGuarded tradfi gets a REAL as_of (candles), not the null placeholde
   assert.notEqual(st.as_of, null);
 });
 
-test('P5: ok sections still get NO as_of in the envelope (failing-only, plan §4)', () => {
+test('P5→R7: all-ok snapshot has a FULL envelope with source/as_of (contract changed 2026-12-24)', () => {
   const { sectionStatus, values } = guardSnapshot({
     prevSnapshot: NOW(),
     sections: {
@@ -403,14 +408,20 @@ test('P5: ok sections still get NO as_of in the envelope (failing-only, plan §4
     },
   });
   const env = buildEnvelope(sectionStatus);
-  assert.equal(Object.keys(env.sections).length, 0, 'all-ok envelope stays empty');
-  // Status entries MAY carry source/as_of internally (status.json consumers
-  // can use them), but the ENVELOPE lists only non-ok — ok entries absent.
+  // R7: every guarded section appears, ok included, with source + as_of
+  // where derivable. (The pre-R7 contract pinned the opposite — an empty
+  // all-ok envelope — which left healthy sections with no vintage/
+  // provenance anywhere; that was the review's finding.)
   for (const [name, st] of Object.entries(sectionStatus)) {
-    if (st.status === 'ok') {
-      assert.equal(env.sections[name], undefined, `ok section ${name} must not appear in envelope`);
-    }
+    if (st.status !== 'ok') continue;
+    assert.ok(env.sections[name], `ok section ${name} must appear in the R7 envelope`);
+    assert.equal(env.sections[name].status, 'ok');
+    assert.ok(env.sections[name].source, `ok section ${name} carries its source`);
   }
+  // Sections with derivable dates carry as_of (fred rows have .time);
+  // dateless ones (coingecko_top etc.) honestly omit it.
+  assert.ok(env.sections.fred.as_of, 'fred (rows carry .time) has as_of');
+  assert.equal(env.sections.coingecko_top.as_of, undefined, 'dateless section omits as_of (no fabricated stamps)');
 });
 
 // ── N-4 (2026-12-23 review): factor_watch carry ages by VINTAGE, not scrape time ──
@@ -444,4 +455,73 @@ test('factorWatchCarryDecision: pre-as_of snapshots fall back to timestamp; garb
   const d = factorWatchCarryDecision(garbage, NOW);
   assert.ok(!d.carry, 'undeterminable vintage must refuse');
   assert.ok(!Number.isFinite(d.vintageAgeH));
+});
+
+
+// ═══ R7 (2026-12-24): the envelope lists EVERY section, with as_of + source ═══
+// The plan promised as_of/source for every section; the envelope listed
+// only flagged ones, so healthy sections had no machine-readable vintage
+// or provenance anywhere. New contract:
+//   - sections.<name> exists for EVERY guarded section, including ok ones
+//     ({status:'ok', label, source, as_of?}).
+//   - Absence from sections STILL means 'ok' for old readers (a section
+//     the guard doesn't know about — e.g. factor_watch_history — stays
+//     absent; absence was never a guarantee of presence).
+//   - Metadata-only rule unchanged; status.json's flagged_sections and
+//     critical_empty still EXCLUDE ok sections (paging semantics frozen).
+test('R7: buildEnvelope lists EVERY section, ok included, with source + as_of', () => {
+  const env = buildEnvelope({
+    fred: { status: 'ok', label: 'fred', source: 'fred', as_of: '2026-12-20T00:00:00.000Z' },
+    vix_realtime: { status: 'stale-carried', label: 'vix_realtime', source: 'cboe', detail: 'carried (2.0h old)' },
+    crypto_universe: { status: 'ok', label: 'crypto_universe', source: 'cmc' },
+  });
+  assert.equal(env.schema_version, SCHEMA_VERSION);
+  // ALL THREE present now — ok entries no longer dropped
+  assert.deepEqual(Object.keys(env.sections).sort(), ['crypto_universe', 'fred', 'vix_realtime']);
+  assert.equal(env.sections.fred.status, 'ok');
+  assert.equal(env.sections.fred.source, 'fred');
+  assert.equal(env.sections.fred.as_of, '2026-12-20T00:00:00.000Z');
+  assert.equal(env.sections.vix_realtime.status, 'stale-carried');
+  assert.equal(env.sections.crypto_universe.source, 'cmc');
+  // metadata-only still holds
+  assert.equal(env.sections.fred.value, undefined);
+});
+
+test('R7: guardSnapshot ok sections carry status/label/source (+as_of where derivable)', () => {
+  // A fresh, healthy section must come out of the guard with its
+  // provenance attached — not silently dropped from sectionStatus.
+  const fresh = {
+    sections: {
+      fear_greed: [{ time: Date.now() - 3.6e6, value: 40, classification: 'fear' }],
+    },
+    preGuarded: {},
+  };
+  const { sectionStatus } = guardSnapshot({ prevSnapshot: null, ...fresh });
+  assert.equal(sectionStatus.fear_greed.status, 'ok');
+  assert.equal(sectionStatus.fear_greed.label, 'fear_greed');
+  assert.equal(sectionStatus.fear_greed.source, 'alternative.me');
+  assert.ok(sectionStatus.fear_greed.as_of, 'as_of derivable from fear_greed rows (time field)');
+});
+
+test('R7: buildStatusFile flagged_sections still EXCLUDES ok sections under the new envelope', () => {
+  const status = buildStatusFile({
+    generatedAt: '2026-12-24T00:00:00Z',
+    sectionStatus: {
+      fred: { status: 'ok', label: 'fred', source: 'fred' },
+      vix_realtime: { status: 'stale-carried', label: 'vix_realtime', source: 'cboe' },
+    },
+    critical: ['fred', 'vix_realtime'],
+  });
+  assert.deepEqual(status.flagged_sections, ['vix_realtime'], 'ok sections must never page or flag');
+  assert.deepEqual(status.critical_empty, []);
+});
+
+test('R7: buildEnvelope ok-entry cost sanity (all-ok snapshot stays tiny)', () => {
+  const n = 14;   // ~the real section count
+  const sectionStatus = {};
+  for (let i = 0; i < n; i++) {
+    sectionStatus[`s_${i}`] = { status: 'ok', label: `s_${i}`, source: 'src', as_of: '2026-12-24T00:00:00.000Z' };
+  }
+  const envStr = JSON.stringify(buildEnvelope(sectionStatus));
+  assert.ok(envStr.length < 2500, `all-ok envelope with ok entries must stay small (got ${envStr.length} bytes)`);
 });
