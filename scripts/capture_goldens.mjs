@@ -241,6 +241,11 @@ function sortKeys(o) {
     // ETH, not BTC: the instrument/ticker fixture URLs are symbol-level and
     // must not collide with the BTC fixtures the other goldens replay.
     const inst = 'ETH-USDT-SWAP';
+    // Deterministic bodies mean a rewrite only churns recordedAt. In --check
+    // mode the fixtures are already committed — skip writing so the check
+    // never dirties the worktree (a dirty tree after `npm test` broke a
+    // rebase once; never again).
+    const saveFx = (fx) => { if (!CHECK_ONLY) saveFixture(fx); };
 
     // Serve rows in pages exactly as the real endpoints would, writing one
     // fixture per URL the fetcher will request.
@@ -251,7 +256,7 @@ function sortKeys(o) {
       const pageRows = rowsAll.slice(served, served + take);
       let url = `https://www.okx.com/api/v5/market/candles?instId=${inst}&bar=${c.bar}&limit=300`;
       if (after) url += `&after=${after}`;
-      saveFixture({ method: 'GET', url, body: null, status: 200, respBody: mkBody(pageRows), provenance: 'synthesized', meta: { label: `R1 depth golden ${c.name} market page`, bars: take } });
+      saveFx({ method: 'GET', url, body: null, status: 200, respBody: mkBody(pageRows), provenance: 'synthesized', meta: { label: `R1 depth golden ${c.name} market page`, bars: take } });
       served += take;
       after = pageRows[0][0];
       if (take < 300) break;
@@ -263,7 +268,7 @@ function sortKeys(o) {
         const take = Math.min(100, c.bars - served);
         const pageRows = rowsAll.slice(served, served + take);
         const url = `https://www.okx.com/api/v5/market/history-candles?instId=${inst}&bar=${c.bar}&limit=100&after=${hAfter}`;
-        saveFixture({ method: 'GET', url, body: null, status: 200, respBody: mkBody(pageRows), provenance: 'synthesized', meta: { label: `R1 depth golden ${c.name} history page`, bars: take } });
+        saveFx({ method: 'GET', url, body: null, status: 200, respBody: mkBody(pageRows), provenance: 'synthesized', meta: { label: `R1 depth golden ${c.name} history page`, bars: take } });
         served += take;
         hAfter = pageRows[0][0];
         if (take < 100) break;
@@ -279,9 +284,9 @@ function sortKeys(o) {
       const merged = committedIds.some(i => i.instId === inst)
         ? committedIds
         : [...committedIds, { instId: inst, settleCcy: 'USDT', state: 'live' }];
-      saveFixture({ method: 'GET', url: 'https://www.okx.com/api/v5/public/instruments?instType=SWAP', body: null, status: 200, respBody: JSON.stringify({ code: '0', data: merged }), provenance: 'synthesized', meta: { label: 'R1 depth golden instruments (committed set + ETH)', source: 'extends committed fixture 333e2f48' } });
+      saveFx({ method: 'GET', url: 'https://www.okx.com/api/v5/public/instruments?instType=SWAP', body: null, status: 200, respBody: JSON.stringify({ code: '0', data: merged }), provenance: 'synthesized', meta: { label: 'R1 depth golden instruments (committed set + ETH)', source: 'extends committed fixture 333e2f48' } });
     }
-    saveFixture({ method: 'GET', url: `https://www.okx.com/api/v5/market/ticker?instId=${inst}`, body: null, status: 200, respBody: JSON.stringify({ code: '0', data: [{ last: '207.19', open24h: '200' }] }), provenance: 'synthesized', meta: { label: 'R1 depth golden ticker' } });
+    saveFx({ method: 'GET', url: `https://www.okx.com/api/v5/market/ticker?instId=${inst}`, body: null, status: 200, respBody: JSON.stringify({ code: '0', data: [{ last: '207.19', open24h: '200' }] }), provenance: 'synthesized', meta: { label: 'R1 depth golden ticker' } });
 
     // Run the engine in replay mode over exactly these fixtures.
     const prevMode = process.env.TRENDSCAN_HTTP_MODE;
