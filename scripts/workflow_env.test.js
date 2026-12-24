@@ -118,3 +118,44 @@ test('deploy: push gate unchanged (R2 — do not break the existing gate)', () =
   assert.ok(gate, 'push gate step still exists');
   assert.equal(gate.if, "github.event_name == 'push'", 'push gate still push-only');
 });
+
+// ═══ R6 (2026-12-24): a failed archive publish must not be silent ═══
+// The publish step (id: archive_publish) has continue-on-error: true —
+// correct (an archive hiccup must not red-run a data run) — but NOTHING
+// read its outcome: Releases is the ONLY TradFi store, so a failing
+// publish meant the site redeploys older tradfi data while the run stays
+// green. The fix: a dedicated alert job that opens/updates ONE
+// deduplicated issue on failure and closes it on the next success.
+test('refresh: archive publish failure opens a deduplicated issue (R6)', () => {
+  assert.ok(refresh.jobs['alert-archive-publish'], 'alert-archive-publish job exists');
+  const job = refresh.jobs['alert-archive-publish'];
+  assert.equal(job.needs, 'refresh', 'runs after the refresh job');
+  assert.match(job.if || '', /always\(\)/, 'runs on always() so it sees failures');
+  assert.match(job.if || '', /archive_publish_outcome == 'failure'/, 'fires on the publish step outcome (via the job output)');
+  assert.ok(job.permissions && job.permissions.issues === 'write', 'issues: write');
+});
+
+test('refresh: archive publish alert dedups by label and comments on recurrence (R6)', () => {
+  const steps = refresh.jobs['alert-archive-publish'].steps || [];
+  const script = steps.map(s => (s.with && s.with.script) || '').join('\n');
+  assert.match(script, /listForRepo[\s\S]*?state: 'open'/, 'looks for an existing OPEN issue');
+  assert.match(script, /createComment/, 'comments on recurrence instead of opening a new issue');
+  assert.match(script, /archive-publish-failure/, 'label name pinned');
+});
+
+test('refresh: archive publish alert CLOSES the issue on recovery (R6)', () => {
+  const steps = refresh.jobs['alert-archive-publish'].steps || [];
+  const script = steps.map(s => (s.with && s.with.script) || '').join('\n');
+  assert.match(script, /update[\s\S]*?state: 'closed'|state: 'closed'[\s\S]*?update/, 'closes the open issue when publish succeeds again');
+});
+
+test('refresh: publish outcome is exported as a job output (R6 wiring)', () => {
+  assert.equal(
+    refresh.jobs.refresh.outputs && refresh.jobs.refresh.outputs.archive_publish_outcome,
+    "${{ steps.archive_publish_outcome.outputs.outcome }}",
+    'refresh job exports the outcome for the alert job',
+  );
+  const [capture] = refreshByName('Record archive publish outcome (R6)');
+  assert.ok(capture, 'outcome capture step exists');
+  assert.equal(capture.if, 'always()', 'captures even when the publish step failed');
+});
