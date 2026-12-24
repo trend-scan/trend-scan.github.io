@@ -119,34 +119,86 @@ export async function isSupported(symbol) {
   return universe.has(symbol.toUpperCase());
 }
 
+// Paging constants (R4, 2026-12-24 — mirrors exchanges.fetchOKXCandlesPaged,
+// which the explicit okx/okx_perps paths already used; the AUTO resolver
+// path made a single capped request until now). Verified live 2026-12-24:
+// /market/candles walls at ~1440 rows per bar regardless of paging (an
+// `after` older than the wall returns 0 rows); /market/history-candles
+// serves the older range at 100/req (verified 41.7 days deep on 15m).
+const PAGE = 300;
+const MAX_MARKET_PAGES = 6;     // 6 × 300 = 1800 ≥ the 1440 wall — enough to reach it
+const HIST_PAGE = 100;
+const MAX_HIST_PAGES = 24;      // 2400 history rows + 1440 market = 3840 ≥ 2880 (15m 30d VWAP)
+
+const rowToCandle = (c) => ({
+  ts: parseInt(c[0]),
+  open: parseFloat(c[1]),
+  high: parseFloat(c[2]),
+  low: parseFloat(c[3]),
+  close: parseFloat(c[4]),
+  vol: parseFloat(c[5]),
+  volCcy: parseFloat(c[7]),  // quote currency volume
+});
+
 /**
- * Internal: fetch candles from OKX for a specific instrument type.
+ * Internal: fetch candles from OKX for a specific instrument type, paged.
+ * Two-tier (R4): /market/candles 300/req until it walls or runs dry, then
+ * /market/history-candles 100/req for the remainder. Returns chronological,
+ * ts-deduped candles (oldest→newest) or null on the FIRST hard failure
+ * (the resolver's source-priority fallback takes over).
  * @param {string} instId  e.g. 'BTC-USDT-SWAP' or 'BTC-USDT'
  * @param {string} bar     e.g. '1D'
- * @param {number} limit
+ * @param {number} limit   total bars wanted
  * @returns {Promise<Array<{ts,open,high,low,close,vol}>|null>}
  */
 async function _fetchCandlesForInst(instId, bar, limit) {
-  const url = `${BASE}/market/candles?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${Math.min(limit, 300)}`;
-  const res = await fetchWithTimeout(url);
-  if (!res.ok) {
-    // Only 451 triggers global block (definitive geo-block signal).
-    // 403/429/5xx are NOT geo-blocks — could be rate limit, WAF, or transient.
-    if (res.status === 451) markGloballyBlocked(SOURCE_ID);
-    return null;
+  const want = Math.max(1, limit);
+  const byTs = new Map();   // ts → row (dedupes page seams; both endpoints overlap ≥1 row)
+  let oldest = null;        // oldest ts served so far (paging cursor)
+
+  async function requestPage(endpoint, pageLimit, after) {
+    let url = `${BASE}${endpoint}?instId=${encodeURIComponent(instId)}&bar=${bar}&limit=${pageLimit}`;
+    if (after != null) url += `&after=${after}`;
+    const res = await fetchWithTimeout(url);
+    if (!res.ok) {
+      // Only 451 triggers global block (definitive geo-block signal).
+      // 403/429/5xx are NOT geo-blocks — could be rate limit, WAF, or transient.
+      if (res.status === 451) markGloballyBlocked(SOURCE_ID);
+      return null;   // hard failure — caller stops and reports
+    }
+    const d = await res.json();
+    if (d.code !== '0' || !Array.isArray(d.data)) return null;
+    return d.data;
   }
-  const d = await res.json();
-  if (d.code !== '0' || !Array.isArray(d.data) || d.data.length === 0) return null;
-  // OKX returns newest-first; reverse for chronological order
-  return d.data.slice().reverse().map(c => ({
-    ts: parseInt(c[0]),
-    open: parseFloat(c[1]),
-    high: parseFloat(c[2]),
-    low: parseFloat(c[3]),
-    close: parseFloat(c[4]),
-    vol: parseFloat(c[5]),
-    volCcy: parseFloat(c[7]),  // quote currency volume
-  }));
+
+  // ── recent range: /market/candles ──
+  for (let p = 0; p < MAX_MARKET_PAGES && byTs.size < want; p++) {
+    const rows = await requestPage('/market/candles', PAGE, oldest);
+    if (rows === null) return byTs.size ? [...byTs.values()] : null;
+    if (rows.length === 0) break;               // wall / nothing on this endpoint
+    for (const r of rows) byTs.set(parseInt(r[0]), r);
+    oldest = Math.min(...rows.map(r => parseInt(r[0])));
+    if (rows.length < PAGE) break;              // end of history — no point paging on
+  }
+
+  // ── older range: /market/history-candles (only if still short) ──
+  if (byTs.size < want) {
+    for (let p = 0; p < MAX_HIST_PAGES && byTs.size < want; p++) {
+      const rows = await requestPage('/market/history-candles', HIST_PAGE, oldest);
+      if (rows === null) break;                 // keep what we have
+      if (rows.length === 0) break;
+      for (const r of rows) byTs.set(parseInt(r[0]), r);
+      oldest = Math.min(...rows.map(r => parseInt(r[0])));
+      if (rows.length < HIST_PAGE) break;       // end of history
+    }
+  }
+
+  if (byTs.size === 0) return null;
+  // newest-first pages → chronological, cap at `want`
+  return [...byTs.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .slice(-want)
+    .map(([, r]) => rowToCandle(r));
 }
 
 /**
