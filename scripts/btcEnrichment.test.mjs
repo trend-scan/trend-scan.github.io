@@ -152,7 +152,14 @@ function bsCallDelta(S, K, tYears, vol, r = 0) {
     }
     return hist.slice(-90);
   };
-  const d1 = '2026-11-21', d2 = '2026-11-22', d3 = '2026-11-23';
+  // d3 is TODAY — accumulate() stamps the live OI bar with the current
+  // date, so a hardcoded '2026-11-23' rotted the moment the calendar moved
+  // past it (found 2026-12-26 running this file directly; not in the npm
+  // test glob, so CI never saw it).
+  const today = new Date().toISOString().slice(0, 10);
+  const d3 = today;
+  const d2 = new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10);
+  const d1 = new Date(Date.parse(today) - 2 * 86400000).toISOString().slice(0, 10);
   let h = accumulate([{ date: d1, oi_usd: 200e9 }, { date: d2, oi_usd: 201e9 }], { oiUsd: 202e9 });
   assert.equal(h.length, 3, 'today appended');
   assert.equal(h[2].date, d3, 'sorted last');
@@ -165,3 +172,67 @@ function bsCallDelta(S, K, tYears, vol, r = 0) {
 }
 
 console.log('✓ all btcEnrichment unit validations passed');
+
+// ── mvrv_backfill carry (issue #22, refresh run #1770, 2026-12-26) ──────────
+// A CM 503 (Backend.max_conn reached) left mvrv_backfill null; E3 correctly
+// refused the silent-empty publish — but red-running the pipeline over a
+// HISTORICAL CSV is wrong: every sibling BTC section carries from the
+// previous snapshot on upstream failure (btc_onchain 7d, btc_derivatives
+// 24h), and this is the MOST carry-safe data in the snapshot (its own note:
+// "tail lags live by months"). fetchBtcEnrichment must carry
+// prevSnapshot.mvrv_backfill on failure, capped by the PREVIOUS SNAPSHOT's
+// age (it's a static backfill — a carried copy is only as old as the
+// snapshot that shipped it).
+{
+  // Shape check on the module's actual return: stub the CM CSV fetch to fail
+  // and confirm the carry. We import the module with fetchText intercepted at
+  // the global level (module uses global fetch via fetchText helper).
+  const MOD = await import('./btcEnrichment.js');
+  const realFetch = globalThis.fetch;
+  const prevRows = [{ date: '2026-11-30', mvrv: 2.1 }, { date: '2026-12-01', mvrv: 2.2 }];
+  const prevSnapshot = {
+    generated_at: new Date(Date.now() - 2 * 3.6e6).toISOString(),  // 2h old — carryable
+    mvrv_backfill: { source: 'coinmetrics/data CSV (CapMVRVCur)', rows: prevRows, note: 'historical backfill; tail lags live by months — use BD for current MVRV' },
+  };
+  // CM down: every coinmetrics request 503s like run #1770
+  globalThis.fetch = async () => new Response('Backend.max_conn reached', { status: 503 });
+  try {
+    const enrich = await MOD.fetchBtcEnrichment({}, prevSnapshot);
+    assert.ok(enrich.mvrv_backfill, 'mvrv_backfill must carry from prevSnapshot when CM 503s (issue #22)');
+    assert.equal(enrich.mvrv_backfill.rows.length, prevRows.length, 'carried rows intact');
+    assert.equal(enrich.mvrv_backfill.source, 'coinmetrics/data CSV (CapMVRVCur)');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  // Cap: a prev snapshot older than the carry cap must NOT carry (honest
+  // empty > unknowable vintage). 45d cap: the tail lags by months anyway,
+  // but a carried backfill older than ~6 weeks has lost its tail-honesty.
+  globalThis.fetch = async () => new Response('down', { status: 503 });
+  try {
+    const stalePrev = {
+      generated_at: new Date(Date.now() - 46 * 24 * 3.6e6).toISOString(),
+      mvrv_backfill: { source: 'x', rows: prevRows, note: 'x' },
+    };
+    const enrich2 = await MOD.fetchBtcEnrichment({}, stalePrev);
+    assert.equal(enrich2.mvrv_backfill, null, '46d-old prev snapshot must not carry (cap 45d)');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+
+  // Fresh CM win: no carry — live data always wins
+  globalThis.fetch = async (url) => {
+    if (String(url).includes('coinmetrics')) {
+      return new Response('time,CapMVRVCur\n2026-12-01,2.0\n2026-12-02,2.1\n', { status: 200 });
+    }
+    return new Response('{}', { status: 200 });
+  };
+  try {
+    const enrich3 = await MOD.fetchBtcEnrichment({}, prevSnapshot);
+    assert.ok(enrich3.mvrv_backfill, 'live CM data present');
+    assert.deepEqual(enrich3.mvrv_backfill.rows.map(r => r.date), ['2026-12-01', '2026-12-02'], 'live rows win over carry');
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  console.log('✓ mvrv_backfill carry: 503→carry, 46d→refuse, live→win');
+}

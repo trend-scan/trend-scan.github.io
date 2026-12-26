@@ -30,7 +30,7 @@ import os from 'os';
 import { execFileSync } from 'child_process';
 import { fileURLToPath } from 'url';
 
-import { SCHEMA_VERSION, guardSnapshot, buildEnvelope, buildStatusFile } from './snapshot_guard.js';
+import { SCHEMA_VERSION, guardSnapshot, buildEnvelope, buildStatusFile, markSection } from './snapshot_guard.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VALIDATOR = path.resolve(__dirname, 'validate_snapshot.js');
@@ -478,4 +478,32 @@ test('E2: dormant cmc_trending section passes the publish gate', () => {
   const { snapPath, statusPath } = writeCase({ snap, status });
   const r = run(snapPath, statusPath);
   assert.equal(r.code, 0, `dormant status must pass, got:\n${r.out}`);
+});
+
+// ═══ Issue #22 (2026-12-26): mvrv_backfill has an honest-empty path now ═══
+// Run #1770: CM 503 → mvrv_backfill null → E3 refused (silent-empty) —
+// correct gate behavior but no honest path: the section wasn't guard-managed
+// so nothing could flag it. build_snapshot now flags it empty-upstream when
+// live+carry both fail; this pins that the flagged shape PASSES the gate.
+test('E3: mvrv_backfill empty + flagged empty-upstream PASSES (issue #22 honest path)', () => {
+  const { snap, status } = buildValidSnapshot();
+  // The exact flag build_snapshot injects on the issue-#22 path
+  snap.sections.mvrv_backfill = markSection('mvrv_backfill', 'empty-upstream', {
+    detail: 'CM CSV fetch failed and no carryable previous snapshot (issue #22)',
+  });
+  snap.mvrv_backfill = null;   // the degraded reality, honestly flagged
+  // status.json must agree on the flagged set (E5) — recompute it
+  status.flagged_sections = [...new Set([...(status.flagged_sections || []), 'mvrv_backfill'])].sort();
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.equal(r.code, 0, `flagged empty mvrv_backfill must PASS the gate:\n${r.out}`);
+});
+
+test('E3 teeth: mvrv_backfill empty + UNflagged still REFUSES (issue #22 — the gate keeps its teeth)', () => {
+  const { snap, status } = buildValidSnapshot();
+  snap.mvrv_backfill = null;   // empty and NOT in sections — the silent-empty lie
+  const { snapPath, statusPath } = writeCase({ snap, status });
+  const r = run(snapPath, statusPath);
+  assert.notEqual(r.code, 0, 'unflagged empty mvrv_backfill must still refuse (run #1770 behavior)');
+  assert.match(r.out, /mvrv_backfill: empty in the data but declared ok\/absent/);
 });

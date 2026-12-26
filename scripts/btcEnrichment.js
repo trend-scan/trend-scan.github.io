@@ -523,11 +523,31 @@ export async function fetchBtcEnrichment(coingeckoTop, prevSnapshot) {
 
   const mvrvBackfill = await backfillMvrvHistory();
 
+  // mvrv_backfill carry (issue #22, run #1770, 2026-12-26): a CM 503
+  // (Backend.max_conn reached) left the section null and the P2-4 gate
+  // rightly refused the silent-empty publish — but red-running the whole
+  // data pipeline over a HISTORICAL CSV is wrong. Every sibling BTC section
+  // carries from prevSnapshot on failure (onchain 7d, derivatives 24h), and
+  // this is the most carry-safe data in the snapshot (its own note: the
+  // tail lags live by months). Carry the previous rows, capped by the
+  // PREVIOUS SNAPSHOT's age (the carried copy is only as fresh as the
+  // snapshot that shipped it). 45d cap ≈ 6 weeks: beyond that the tail
+  // loses its honesty for the weekly desk read's 8-week window.
+  const prevMvrv = prevSnapshot?.mvrv_backfill || null;
+  const prevAgeHSnap = (() => {
+    const t = Date.parse(prevSnapshot?.generated_at || '');
+    return Number.isFinite(t) ? (Date.now() - t) / 3.6e6 : Infinity;  // unparseable → refuse
+  })();
+  const mvrvCarryable = prevMvrv && Array.isArray(prevMvrv.rows) && prevMvrv.rows.length > 0 && prevAgeHSnap <= 45 * 24;
+  const mvrvSection = mvrvBackfill.length
+    ? { source: 'coinmetrics/data CSV (CapMVRVCur)', rows: mvrvBackfill, note: 'historical backfill; tail lags live by months — use BD for current MVRV' }
+    : (mvrvCarryable ? prevMvrv : null);
+
   return {
     btc_market: Object.keys(market).some(k => market[k] != null && k !== 'as_of') ? market : (prevSnapshot?.btc_market || null),
     btc_onchain: mergedOnchain && Object.keys(mergedOnchain).length ? mergedOnchain : null,
     btc_vol: vol,
     btc_derivatives: mergePrevious(derivatives, prevDerivs, 24),
-    mvrv_backfill: mvrvBackfill.length ? { source: 'coinmetrics/data CSV (CapMVRVCur)', rows: mvrvBackfill, note: 'historical backfill; tail lags live by months — use BD for current MVRV' } : null,
+    mvrv_backfill: mvrvSection,
   };
 }

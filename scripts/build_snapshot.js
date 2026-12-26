@@ -38,6 +38,7 @@ import { resolveVixRealtime } from './derive_vix_realtime.js';
 import {
   guardSnapshot,
   buildEnvelope,
+  markSection,
   buildStatusFile,
   prevAgeHours,
   deriveAsOf,
@@ -2650,6 +2651,20 @@ async function main() {
   // (BTC funding fix + L/S ratio + OI history). Runs AFTER the fallbacks
   // above so coingecko is already the carried-previous value if CG 429'd.
   const btcEnrich = await fetchBtcEnrichment(coingecko, _prevSnapshot);
+
+  // Issue #22 (run #1770): mvrv_backfill is the only BTC section the
+  // guard doesn't manage, and its CM upstream 503'd with no honest-flag
+  // path — the P2-4 gate could only refuse (silent-empty), red-running
+  // the pipeline. fetchBtcEnrichment now carries the previous rows on
+  // failure (45d cap); when BOTH live and carry fail, flag the section
+  // honestly here so the gate sees empty-upstream (the flagged-empty
+  // case PASSES — paging belongs to the health check) instead of a lie
+  // by omission.
+  if (!btcEnrich.mvrv_backfill) {
+    sectionStatus.mvrv_backfill = markSection('mvrv_backfill', 'empty-upstream', {
+      detail: 'CM CSV fetch failed and no carryable previous snapshot (issue #22)',
+    });
+  }
 
   // Small snapshot — loaded by every page (FRED proxy, CoinGecko fallback,
   // Fear&Greed, Ken French seasonality, CBOE put/call, ETF flows, FactorWatch,
